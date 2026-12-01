@@ -1,6 +1,5 @@
-# ESP32 USB Synth – Partitionstabelle für 16 MB Flash
-# NVS vergrößert (256 KB) für 64 Presets, 64 Patterns und WLAN-Daten
-# Name,    Type, SubType, Offset,   Size
-nvs,       data, nvs,     0x9000,   0x40000
-phy_init,  data, phy,     0x49000,  0x1000
-factory,   app,  factory, 0x50000,  0x300000
+# Name,   Type, SubType, Offset,   Size,     Flags
+# 1 MB NVS für 12 Preset-Bänke à 128 Plätze, 64 Patterns und WLAN-Daten
+nvs,      data, nvs,     0x9000,   0x100000,
+phy_init, data, phy,     0x109000, 0x1000,
+factory,  app,  factory, 0x110000, 0x300000,

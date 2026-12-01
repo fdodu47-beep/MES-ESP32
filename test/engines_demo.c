@@ -203,6 +203,78 @@ int main(int argc, char **argv)
       render(1.0); }
     check("Strings", t0); settle();
 
+    /* ---- Wavetable: Fläche mit wandernder Position ---- */
+    t0 = g_frames;
+    set(P_ENGINE, ENG_WT);
+    set(WT_TABLE, 1); set(WT_ENV_POS, 0.8f); set(WT_MA, 1.5f); set(WT_MD, 2); set(WT_MS, 0.6f); set(WT_AA, 0.3f); set(WT_AR, 1.2f);
+    set(P_REV_MIX, 0.3f); set(P_CHORUS_MODE, 1);
+    { int c[] = {45, 52, 57, 60, 64};
+      for (int i = 0; i < 5; i++) on(c[i], 100);
+      render(2.5);
+      for (int i = 0; i < 5; i++) off(c[i]);
+      render(1.0); }
+    set(WT_TABLE, 3); set(WT_POS, 0.1f); set(WT_ENV_POS, 0.7f); set(WT_MA, 0.001f); set(WT_MD, 0.4f); set(WT_MS, 0); set(WT_AA, 0.002f);
+    set(WT_AD, 0.4f); set(WT_AS, 0.3f); set(WT_AR, 0.2f); set(P_CHORUS_MODE, 0);
+    { int m[] = {48, 55, 60, 63, 67, 63, 60, 55};
+      for (int i = 0; i < 8; i++) { on(m[i], 100); render(STEP * 0.8); off(m[i]); render(STEP * 1.2); } }
+    check("Wavetable", t0); settle();
+
+    /* ---- Macro Osc: alle 8 Modelle nacheinander ---- */
+    t0 = g_frames;
+    set(P_ENGINE, ENG_MACRO);
+    set(P_REV_MIX, 0.2f);
+    for (int m = 0; m < 8; m++) {
+        set(MC_MODEL, m); set(MC_SUSTAIN, m % 2); set(MC_DECAY, 0.5f);
+        on(48 + m * 2, 110); render(0.45); off(48 + m * 2); render(0.15);
+    }
+    render(0.6);
+    check("Macro Osc", t0); settle();
+
+    /* ---- Saiten & Mallets ---- */
+    t0 = g_frames;
+    set(P_ENGINE, ENG_PLUCK);
+    for (int m = 0; m < 5; m++) {
+        set(PL_MODEL, m); set(PL_DECAY, m == 3 ? 5.f : 2.f); set(PL_TREMOLO, m == 2 ? 0.6f : 0.f);
+        int ar[] = {48, 55, 60, 64, 67};
+        for (int i = 0; i < 5; i++) { on(ar[i] + (m == 3 ? 12 : 0), 100); render(0.16); off(ar[i] + (m == 3 ? 12 : 0)); }
+        render(0.6);
+    }
+    render(0.6);
+    check("Saiten", t0); settle();
+
+    /* ---- Orgel: Akkorde, Rotor langsam → schnell ---- */
+    t0 = g_frames;
+    set(P_ENGINE, ENG_ORGAN);
+    set(P_REV_MIX, 0.15f); set(OR_PERC, 2); set(P_DRIVE, 0.2f);
+    { int c1[] = {48, 55, 60, 64, 67}, c2[] = {50, 57, 60, 65, 69};
+      for (int i = 0; i < 5; i++) on(c1[i], 100);
+      render(1.5);
+      set(OR_LESLIE, 2);
+      for (int i = 0; i < 5; i++) { off(c1[i]); on(c2[i], 100); }
+      render(2.0);
+      for (int i = 0; i < 5; i++) off(c2[i]);
+      render(0.4); }
+    set(P_DRIVE, 0);
+    check("Orgel", t0); settle();
+
+    /* ---- Chiptune: Arpeggio + Bass ---- */
+    t0 = g_frames;
+    set(P_ENGINE, ENG_CHIP);
+    set(P_REV_MIX, 0); set(P_DLY_MIX, 0.2f); set(CH_ARP, 1); set(CH_PWM_DEPTH, 0.6f);
+    { int c1[] = {60, 64, 67, 72}, c2[] = {57, 60, 64, 69};
+      for (int i = 0; i < 4; i++) on(c1[i], 100);
+      render(1.0);
+      for (int i = 0; i < 4; i++) off(c1[i]);
+      for (int i = 0; i < 4; i++) on(c2[i], 100);
+      render(1.0);
+      for (int i = 0; i < 4; i++) off(c2[i]);
+      render(0.3); }
+    set(CH_ARP, 0); set(CH_WAVE, 1); set(CH_BITS, 6);
+    { int b[] = {36, 36, 48, 36, 43, 36, 46, 48};
+      for (int i = 0; i < 8; i++) { on(b[i], 110); render(STEP * 0.6); off(b[i]); render(STEP * 0.4); } }
+    set(P_DLY_MIX, 0);
+    check("Chiptune", t0); settle();
+
     printf("Gesamt: Spitze %.2f, Samples an der Grenze: %ld\n", g_peak, g_clips);
 
     /* Rechenzeit je Engine bei voller Stimmenzahl */
@@ -215,10 +287,13 @@ int main(int argc, char **argv)
         if (e == ENG_FM) { set(FM_ALG, 0); set(FM_OP(2, OP_LVL), 0.5f); set(FM_OP(3, OP_LVL), 0.5f); set(FM_FB, 0.5f); }
         if (e == ENG_DRUM) { int dn[] = {36, 38, 39, 42, 45, 49, 56, 37}; for (int n = 0; n < 8; n++) on(dn[n], 100); }
         if (e == ENG_STR) { set(ST_PHASER, 1); for (int n = 0; n < 16; n++) on(40 + n * 2, 100); }
+        if (e == ENG_ORGAN) { set(OR_LESLIE, 2); for (int n = 0; n < 12; n++) on(40 + n * 2, 100); for (int k = 0; k < 9; k++) set(OR_D1 + k, 8); }
+        if (e == ENG_MACRO) set(MC_MODEL, 6);
+        if (e == ENG_WT) set(WT_DETUNE, 10);
         clock_t c0 = clock();
         for (int i = 0; i < 10 * SR / BLOCK; i++) synth_render(tmp, BLOCK);
         double cpu = (double)(clock() - c0) / CLOCKS_PER_SEC;
-        printf("Rechenzeit %-11s %.3f s für 10 s (%d Stimmen)\n", synth_engine_name(e), cpu, synth_active_voices());
+        printf("Rechenzeit %-16s %.3f s für 10 s (%d Stimmen)\n", synth_engine_name(e), cpu, synth_active_voices());
         synth_midi(0xB0, 120, 0); synth_render(tmp, BLOCK);
     }
 

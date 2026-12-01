@@ -116,10 +116,10 @@ static char s_serial[13] = "000000000000";
 static const char *s_strings[] = {
     (const char[]){0x09, 0x04},   /* 0: Sprache Englisch (0x0409) */
     "DIY",                        /* 1: Hersteller */
-    "ESP32 USB Synth",            /* 2: Produkt */
+    "MES",                        /* 2: Produkt */
     s_serial,                     /* 3: Seriennummer (MAC) */
-    "ESP32 Synth Audio",          /* 4: Audio-Funktion */
-    "ESP32 Synth MIDI",           /* 5: MIDI-Funktion */
+    "MES Audio",                  /* 4: Audio-Funktion */
+    "MES MIDI",                   /* 5: MIDI-Funktion */
 };
 
 void usb_desc_init_serial(void)

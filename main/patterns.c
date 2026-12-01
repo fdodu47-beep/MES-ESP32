@@ -102,6 +102,36 @@ esp_err_t pattern_erase(int slot)
 
 int pattern_current(void) { return s_current; }
 
+bool pattern_get(int slot, seq_pattern_t *p)
+{
+    if (slot < 0 || slot >= PATTERN_SLOTS) return false;
+    lock();
+    bool ok = get_slot(slot, p);
+    unlock();
+    return ok;
+}
+
+esp_err_t pattern_put(int slot, const seq_pattern_t *src)
+{
+    if (slot < 0 || slot >= PATTERN_SLOTS) return ESP_ERR_INVALID_ARG;
+    seq_pattern_t p;
+    memcpy(&p, src, sizeof(p));
+    p.magic = SEQ_MAGIC;
+    p.name[SEQ_NAME_LEN - 1] = 0;
+    lock();
+    nvs_handle_t h;
+    esp_err_t err = nvs_open(NVS_NS, NVS_READWRITE, &h);
+    if (err == ESP_OK) {
+        char key[8];
+        key_for(slot, key);
+        err = nvs_set_blob(h, key, &p, sizeof(p));
+        if (err == ESP_OK) err = nvs_commit(h);
+        nvs_close(h);
+    }
+    unlock();
+    return err;
+}
+
 static void json_safe(char *s)
 {
     for (; *s; s++) if (*s == '"' || *s == '\\' || (unsigned char)*s < 0x20) *s = '\'';

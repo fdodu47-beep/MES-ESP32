@@ -1,8 +1,8 @@
 /*
- * ESP32 USB Synth - Minimal-Variante
+ * MES - Multi-Engine Synth (ESP32-S3)
  *
  *   USB-C (native USB): Audio (UAC2, 48 kHz Stereo) + MIDI zum Rechner
- *   WLAN:               Weboberfläche unter http://esp32-synth.local
+ *   WLAN:               Weboberfläche unter http://mes.local
  *   Sequencer:          16 Schritte, startet per Oberfläche oder MIDI-Start/Clock
  *   BOOT-Taste:         kurz = nächstes Preset, 1-4 s = Panic, >5 s = WLAN zurücksetzen
  *   RGB-LED:            Blau blinkend = Access Point, Türkis = WLAN ok,
@@ -73,16 +73,24 @@ static void audio_task(void *arg)
 /* ------------------------------------------------------------------ */
 /* MIDI vom Rechner                                                    */
 /* ------------------------------------------------------------------ */
+static int s_bank_sel = -1;   /* per MIDI Bank Select (CC 0) gewählte Bank, -1 = Bank der aktuellen Engine */
+
 static void on_midi(uint8_t status, uint8_t d1, uint8_t d2)
 {
     if (status >= 0xF8) {                     /* MIDI-Clock, Start, Stop → Sequencer */
         seq_midi_realtime(status);
         return;
     }
-    if ((status & 0xF0) == 0xC0) {            /* Program Change → Preset */
-        if (preset_load(d1 % PRESET_SLOTS) == ESP_OK) {
+    if ((status & 0xF0) == 0xB0 && (d1 == 0 || d1 == 32)) {   /* Bank Select: CC 0 = Bank (Engine) */
+        if (d1 == 0) s_bank_sel = d2 < PRESET_BANKS ? d2 : -1;
+        return;
+    }
+    if ((status & 0xF0) == 0xC0) {            /* Program Change → Preset in der gewählten Bank */
+        int bank = s_bank_sel >= 0 ? s_bank_sel : (int)synth_get_param(P_ENGINE);
+        int index = PRESET_INDEX(bank, d1 % PRESET_SLOTS);
+        if (preset_load(index) == ESP_OK) {
             char msg[16];
-            snprintf(msg, sizeof(msg), "preset %d", d1 % PRESET_SLOTS);
+            snprintf(msg, sizeof(msg), "preset %d", index);
             web_broadcast(msg);
         }
         return;
@@ -130,8 +138,13 @@ static void ui_task(void *arg)
             }
         } else if (pressed_ms) {
             if (pressed_ms < 800) {
-                int next = (preset_current() + 1) % PRESET_SLOTS;
-                for (int i = 0; i < PRESET_SLOTS && preset_load(next) != ESP_OK; i++) next = (next + 1) % PRESET_SLOTS;
+                /* nächstes Preset in der Bank der aktuellen Engine */
+                int bank = (int)synth_get_param(P_ENGINE), cur = preset_current();
+                int slot = (cur >= 0 && cur / PRESET_SLOTS == bank) ? cur % PRESET_SLOTS : -1;
+                for (int i = 0; i < PRESET_SLOTS; i++) {
+                    slot = (slot + 1) % PRESET_SLOTS;
+                    if (preset_load(PRESET_INDEX(bank, slot)) == ESP_OK) break;
+                }
                 char msg[16];
                 snprintf(msg, sizeof(msg), "preset %d", preset_current());
                 web_broadcast(msg);

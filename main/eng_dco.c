@@ -138,7 +138,7 @@ static void dco_prepare(const float *p, const synth_ctx_t *c)
     K.lfo_pitch = p[J_LFO_PITCH] * p[J_LFO_PITCH] * 3.f + c->mod * 0.5f;
     K.bend = c->bend;
     K.lfo_dly_inc = p[J_LFO_DELAY] > 0.01f ? 1.f / (p[J_LFO_DELAY] * CTRL_RATE) : 1.f;
-    K.outgain = 0.95f * (1.f + 0.9f * K.reso);
+    K.outgain = 2.4f * (1.f + 0.9f * K.reso);
 }
 
 static void dco_block(float *mono)

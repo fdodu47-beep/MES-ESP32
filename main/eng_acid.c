@@ -134,7 +134,7 @@ static void acid_block(float *mono)
     lc.hp_a = 1.f - expf(-2.f * PI_F * 110.f / (2.f * SR));   /* Hochpass im Rückkopplungspfad */
 
     float gain = 1.f + (s_accent ? K.accent * 0.9f * s_meg : 0.f);
-    float target = s_aenv.level * gain * 1.25f * (1.f + 0.8f * K.reso);
+    float target = s_aenv.level * gain * 2.0f * (1.f + 0.8f * K.reso);
     float astep = (target - s_amp) * (1.f / CTRL_DIV);
 
     for (int i = 0; i < CTRL_DIV; i++) {

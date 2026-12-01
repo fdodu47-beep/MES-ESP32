@@ -38,8 +38,7 @@ typedef struct {
     float      gate;       /* 0.05..1 (Tonlänge relativ zum Schritt) */
     uint8_t    length;     /* 1..16 Schritte */
     uint8_t    base_note;  /* MIDI-Note der untersten Zeile, 12..96 */
-    int8_t     preset;     /* passendes Sound-Preset oder -1 */
-    uint8_t    _r;
+    int16_t    preset;     /* passendes Sound-Preset (Bank * 128 + Platz) oder -1 */
     seq_step_t steps[SEQ_STEPS];
 } seq_pattern_t;
 

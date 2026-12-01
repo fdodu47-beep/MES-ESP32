@@ -28,13 +28,16 @@ int main(void)
     }
     printf("],\"presets\":[");
     float v[NUM_PARAMS];
-    for (int i = 0; i < preset_factory_count(); i++) {
-        preset_factory_apply(i);
-        synth_get_all(v);
-        printf("%s{\"name\":", i ? "," : ""); str(preset_factory_name(i)); printf(",\"vals\":[");
-        for (int k = 0; k < NUM_PARAMS; k++) printf("%s%g", k ? "," : "", v[k]);
-        printf("]}");
-    }
+    int first = 1;
+    for (int b = 0; b < NUM_ENGINES; b++)
+        for (int s = 0; s < preset_factory_bank_count(b); s++) {
+            int idx = PRESET_INDEX(b, s);
+            preset_factory_values(idx, v);
+            printf("%s{\"index\":%d,\"name\":", first ? "" : ",", idx); str(preset_factory_name(idx)); printf(",\"vals\":[");
+            for (int k = 0; k < NUM_PARAMS; k++) printf("%s%g", k ? "," : "", v[k]);
+            printf("]}");
+            first = 0;
+        }
     printf("],\"patterns\":[");
     for (int i = 0; i < seq_factory_count(); i++) {
         seq_pattern_t p;

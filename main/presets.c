@@ -1,6 +1,6 @@
 /*
- * Presets: 64 Speicherplätze im NVS. Plätze 1-16 haben Werksklänge als Vorgabe
- * (presets_factory.c), 17-64 sind frei.
+ * Presets: je Engine eine Bank mit 128 Plätzen im NVS (siehe presets.h).
+ * Die ersten Plätze jeder Bank haben Werksklänge als Vorgabe (presets_factory.c).
  */
 #include <stdio.h>
 #include <string.h>
@@ -10,11 +10,10 @@
 #include "freertos/semphr.h"
 #include "synth.h"
 #include "presets.h"
-#include "presets_factory.h"
 
 static const char *TAG = "presets";
-#define NVS_NS     "presets"
-#define BLOB_MAGIC (0x53594E00u | NUM_PARAMS)   /* ändert sich, wenn Parameter dazukommen */
+#define NVS_NS     "mes_presets"
+#define BLOB_MAGIC (0x4D455300u | NUM_PARAMS)   /* "MES" + Parameterzahl */
 
 typedef struct {
     uint32_t magic;
@@ -32,80 +31,119 @@ static void lock(void)
 }
 static void unlock(void) { xSemaphoreGive(s_lock); }
 
-static void key_for(int slot, char *key) { snprintf(key, 8, "p%02d", slot); }
+static bool valid(int index) { return index >= 0 && index < PRESET_TOTAL; }
 
-static bool read_blob(int slot, preset_blob_t *b)
+static void key_for(int index, char *key)
+{
+    snprintf(key, 12, "e%02dp%03d", index / PRESET_SLOTS, index % PRESET_SLOTS);
+}
+
+static bool read_blob(int index, preset_blob_t *b)
 {
     nvs_handle_t h;
     if (nvs_open(NVS_NS, NVS_READONLY, &h) != ESP_OK) return false;
-    char key[8];
-    key_for(slot, key);
+    char key[12];
+    key_for(index, key);
     size_t len = sizeof(*b);
     esp_err_t err = nvs_get_blob(h, key, b, &len);
     nvs_close(h);
     return err == ESP_OK && len == sizeof(*b) && b->magic == BLOB_MAGIC;
 }
 
-esp_err_t preset_load(int slot)
+static esp_err_t write_blob(int index, const preset_blob_t *b)
 {
-    if (slot < 0 || slot >= PRESET_SLOTS) return ESP_ERR_INVALID_ARG;
-    preset_blob_t b;
-    lock();
-    esp_err_t ret = ESP_OK;
-    if (read_blob(slot, &b)) {
-        synth_set_all(b.p);
-    } else if (!preset_factory_apply(slot)) {
-        ret = ESP_ERR_NOT_FOUND;
-    }
-    if (ret == ESP_OK) {
-        s_current = slot;
-        ESP_LOGI(TAG, "Preset %d geladen", slot + 1);
-    }
-    unlock();
-    return ret;
-}
-
-esp_err_t preset_save(int slot, const char *name)
-{
-    if (slot < 0 || slot >= PRESET_SLOTS) return ESP_ERR_INVALID_ARG;
-    preset_blob_t b = { .magic = BLOB_MAGIC };
-    lock();
-    if (name && name[0]) {
-        strlcpy(b.name, name, sizeof(b.name));
-    } else {
-        preset_blob_t old;
-        if (read_blob(slot, &old)) strlcpy(b.name, old.name, sizeof(b.name));
-        else if (preset_factory_name(slot)) strlcpy(b.name, preset_factory_name(slot), sizeof(b.name));
-        else snprintf(b.name, sizeof(b.name), "Preset %d", slot + 1);
-    }
-    synth_get_all(b.p);
-
     nvs_handle_t h;
     esp_err_t err = nvs_open(NVS_NS, NVS_READWRITE, &h);
-    if (err == ESP_OK) {
-        char key[8];
-        key_for(slot, key);
-        err = nvs_set_blob(h, key, &b, sizeof(b));
-        if (err == ESP_OK) err = nvs_commit(h);
-        nvs_close(h);
+    if (err != ESP_OK) return err;
+    char key[12];
+    key_for(index, key);
+    err = nvs_set_blob(h, key, b, sizeof(*b));
+    if (err == ESP_OK) err = nvs_commit(h);
+    nvs_close(h);
+    return err;
+}
+
+static bool get_unlocked(int index, char *name, int name_len, float *values)
+{
+    preset_blob_t b;
+    if (read_blob(index, &b)) {
+        if (name) snprintf(name, name_len, "%s", b.name);
+        if (values) memcpy(values, b.p, sizeof(b.p));
+        return true;
     }
+    const char *fn = preset_factory_name(index);
+    if (!fn) return false;
+    if (name) snprintf(name, name_len, "%s", fn);
+    if (values) preset_factory_values(index, values);
+    return true;
+}
+
+esp_err_t preset_load(int index)
+{
+    if (!valid(index)) return ESP_ERR_INVALID_ARG;
+    float v[NUM_PARAMS];
+    lock();
+    bool ok = get_unlocked(index, NULL, 0, v);
+    if (ok) {
+        v[P_ENGINE] = (float)(index / PRESET_SLOTS);   /* Bank bestimmt die Engine */
+        synth_set_all(v);
+        s_current = index;
+        ESP_LOGI(TAG, "Preset %d/%d geladen", index / PRESET_SLOTS + 1, index % PRESET_SLOTS + 1);
+    }
+    unlock();
+    return ok ? ESP_OK : ESP_ERR_NOT_FOUND;
+}
+
+esp_err_t preset_save(int index, const char *name)
+{
+    if (!valid(index)) return ESP_ERR_INVALID_ARG;
+    if (index / PRESET_SLOTS != (int)synth_get_param(P_ENGINE)) return ESP_ERR_INVALID_STATE;
+    preset_blob_t b = { .magic = BLOB_MAGIC };
+    lock();
+    if (name && name[0]) strlcpy(b.name, name, sizeof(b.name));
+    else if (!get_unlocked(index, b.name, sizeof(b.name), NULL))
+        snprintf(b.name, sizeof(b.name), "Preset %d", index % PRESET_SLOTS + 1);
+    synth_get_all(b.p);
+    esp_err_t err = write_blob(index, &b);
     if (err == ESP_OK) {
-        s_current = slot;
-        ESP_LOGI(TAG, "Preset %d '%s' gespeichert", slot + 1, b.name);
+        s_current = index;
+        ESP_LOGI(TAG, "Preset %d/%d '%s' gespeichert", index / PRESET_SLOTS + 1, index % PRESET_SLOTS + 1, b.name);
     }
     unlock();
     return err;
 }
 
-esp_err_t preset_erase(int slot)
+esp_err_t preset_put(int index, const char *name, const float *values)
 {
-    if (slot < 0 || slot >= PRESET_SLOTS) return ESP_ERR_INVALID_ARG;
+    if (!valid(index) || !values) return ESP_ERR_INVALID_ARG;
+    preset_blob_t b = { .magic = BLOB_MAGIC };
+    strlcpy(b.name, (name && name[0]) ? name : "Import", sizeof(b.name));
+    memcpy(b.p, values, sizeof(b.p));
+    b.p[P_ENGINE] = (float)(index / PRESET_SLOTS);
+    lock();
+    esp_err_t err = write_blob(index, &b);
+    unlock();
+    return err;
+}
+
+bool preset_get(int index, char *name, int name_len, float *values)
+{
+    if (!valid(index)) return false;
+    lock();
+    bool ok = get_unlocked(index, name, name_len, values);
+    unlock();
+    return ok;
+}
+
+esp_err_t preset_erase(int index)
+{
+    if (!valid(index)) return ESP_ERR_INVALID_ARG;
     lock();
     nvs_handle_t h;
     esp_err_t err = nvs_open(NVS_NS, NVS_READWRITE, &h);
     if (err == ESP_OK) {
-        char key[8];
-        key_for(slot, key);
+        char key[12];
+        key_for(index, key);
         err = nvs_erase_key(h, key);
         if (err == ESP_ERR_NVS_NOT_FOUND) err = ESP_OK;
         if (err == ESP_OK) err = nvs_commit(h);
@@ -123,33 +161,30 @@ static void json_safe(char *s)
     for (; *s; s++) if (*s == '"' || *s == '\\' || (unsigned char)*s < 0x20) *s = '\'';
 }
 
-size_t preset_list_json(char *buf, size_t cap)
+size_t preset_list_json(int bank, char *buf, size_t cap)
 {
     size_t n = snprintf(buf, cap, "[");
+    if (bank < 0 || bank >= PRESET_BANKS) bank = 0;
     lock();
     for (int i = 0; i < PRESET_SLOTS && n < cap; i++) {
-        preset_blob_t b;
         char name[PRESET_NAME_LEN];
-        bool have = true;
-        if (read_blob(i, &b)) strlcpy(name, b.name, sizeof(name));
-        else if (preset_factory_name(i)) strlcpy(name, preset_factory_name(i), sizeof(name));
-        else have = false;
-        if (have) { json_safe(name); n += snprintf(buf + n, cap - n, "%s\"%s\"", i ? "," : "", name); }
-        else n += snprintf(buf + n, cap - n, "%snull", i ? "," : "");
+        if (get_unlocked(PRESET_INDEX(bank, i), name, sizeof(name), NULL)) {
+            json_safe(name);
+            n += snprintf(buf + n, cap - n, "%s\"%s\"", i ? "," : "", name);
+        } else {
+            n += snprintf(buf + n, cap - n, "%snull", i ? "," : "");
+        }
     }
     unlock();
     if (n < cap) n += snprintf(buf + n, cap - n, "]");
     return n;
 }
 
-bool preset_get_name(int slot, char *buf, int len)
+bool preset_get_name(int index, char *buf, int len)
 {
-    if (slot < 0 || slot >= PRESET_SLOTS) return false;
-    preset_blob_t b;
-    bool ok = false;
+    if (!valid(index)) return false;
     lock();
-    if (read_blob(slot, &b)) { snprintf(buf, len, "%s", b.name); ok = true; }
-    else if (preset_factory_name(slot)) { snprintf(buf, len, "%s", preset_factory_name(slot)); ok = true; }
+    bool ok = get_unlocked(index, buf, len, NULL);
     unlock();
     return ok;
 }

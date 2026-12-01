@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#16181d">
 <meta name="mobile-web-app-capable" content="yes">
-<title>ESP32 Synth</title>
+<title>MES – Multi-Engine Synth</title>
 <style>
 :root{--bg:#f4f4f2;--card:#fff;--line:#e2e1dc;--fg:#1d1d1b;--mut:#6c6b66;--acc:#2f7fd8;--acc2:#1d9e75;--warn:#c0392b;--keyw:#fff;--keyb:#26262a}
 @media(prefers-color-scheme:dark){:root{--bg:#141518;--card:#1d1f24;--line:#2d3038;--fg:#e8e8e6;--mut:#9a9ca3;--acc:#5aa2f0;--acc2:#3cc08e;--warn:#ef6f5e;--keyw:#e9e9ec;--keyb:#0d0d10}}
@@ -137,6 +137,27 @@ svg.g2 line{stroke:var(--pline)}
 .e6{--pbg:linear-gradient(180deg,#f1e6cc,#dccaa4);--pfg:#3b2a1a;--pmut:#6b5640;--pline:#bfa67c;--psec:#7a3e1d;--pbrand:#7a3e1d;
   --pacc:#a0522d;--paccfg:#fff;--kskirt:#3b2a1a;--krim:#1f150c;--kbody:#5a3d26;--kind:#f3e7cf;--karc:#a0522d;--btn:#e8dab9;--rkoff:#bfa67c;--rkon:#a0522d;--rkcap:#fff7e6}
 .e6 .brand b{font-family:Georgia,'Times New Roman',serif;font-style:italic;letter-spacing:.04em;font-size:22px}
+/* Wavetable: Stahlblau mit Cyan */
+.e7{--pbg:linear-gradient(170deg,#1f2b3a,#141c27);--pfg:#e3ecf5;--pmut:#93a6ba;--pline:#2f3f52;--psec:#4fc3f7;--pbrand:#4fc3f7;
+  --pacc:#d84343;--paccfg:#fff;--kskirt:#2a3646;--krim:#46586e;--kbody:#121a24;--kind:#e3ecf5;--karc:#4fc3f7;--btn:#223042;--rkoff:#2f3f52;--rkon:#4fc3f7;--rkcap:#e3ecf5}
+.e7 .brand b{font-family:'Courier New',monospace;letter-spacing:.18em}
+/* Macro Osc: schwarzes Modul-Panel mit gelben Akzenten */
+.e8{--pbg:#121212;--pfg:#f5f5f5;--pmut:#a8a8a8;--pline:#333;--psec:#ffcc00;--pbrand:#ffcc00;
+  --pacc:#ffcc00;--paccfg:#111;--kskirt:#e8e8e8;--krim:#9a9a9a;--kbody:#d6d6d6;--kind:#111;--karc:#ffcc00;--btn:#1f1f1f;--rkoff:#3a3a3a;--rkon:#ffcc00;--rkcap:#f5f5f5}
+.e8 .brand b{font-family:Arial,sans-serif;font-weight:300;letter-spacing:.3em}
+/* Saiten & Mallets: Nussbaum mit Messing */
+.e9{--pbg:linear-gradient(180deg,#4f3320,#3a2416);--pfg:#f3e9d8;--pmut:#cdbb9f;--pline:#6a4a33;--psec:#d9b44a;--pbrand:#d9b44a;
+  --pacc:#c9a227;--paccfg:#1b130c;--kskirt:#d9b44a;--krim:#8f7330;--kbody:#2a1b10;--kind:#f3e9d8;--karc:#d9b44a;--btn:#4a3020;--rkoff:#6a4a33;--rkon:#c9a227;--rkcap:#f3e9d8}
+.e9 .brand b{font-family:Georgia,serif;letter-spacing:.06em}
+/* Orgel: dunkles Rot, Zugriegel in Braun/Weiß/Schwarz */
+.e10{--pbg:linear-gradient(180deg,#5a1f1a,#3d1410);--pfg:#f7ecd9;--pmut:#d6bfa3;--pline:#7a3a30;--psec:#f2d08a;--pbrand:#f2d08a;
+  --pacc:#f2d08a;--paccfg:#3d1410;--kskirt:#f7ecd9;--krim:#b9a58a;--kbody:#2b0e0b;--kind:#f7ecd9;--karc:#f2d08a;--btn:#4c1b16;--rkoff:#7a3a30;--rkon:#f2d08a;--rkcap:#f7ecd9}
+.e10 .brand b{font-family:Georgia,serif;font-style:italic;letter-spacing:.05em;font-size:22px}
+.fd.db input{height:130px}
+/* Chiptune: Pixel-Optik */
+.e11{--pbg:#1a1c2c;--pfg:#f4f4f4;--pmut:#94b0c2;--pline:#333c57;--psec:#38b764;--pbrand:#ef7d57;
+  --pacc:#38b764;--paccfg:#1a1c2c;--kskirt:#333c57;--krim:#566c86;--kbody:#29366f;--kind:#ffcd75;--karc:#a7f070;--btn:#29366f;--rkoff:#333c57;--rkon:#ef7d57;--rkcap:#f4f4f4}
+.e11 .brand b,.e11 .sec h3{font-family:'Courier New',monospace;letter-spacing:.15em}
 svg.alg{width:190px;height:127px;display:block;align-self:center}
 svg.alg rect{fill:var(--btn);stroke:var(--karc);stroke-width:1.5}svg.alg rect.car{fill:var(--karc)}
 svg.alg text{fill:var(--pfg);font:bold 11px system-ui;text-anchor:middle}svg.alg rect.car+text{fill:var(--kbody)}
@@ -146,19 +167,20 @@ svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
 </head>
 <body>
 <header>
-  <h1>ESP32 Synth</h1>
+  <h1 title="Multi-Engine Synth">MES</h1>
   <span id="conn" class="pill bad">getrennt</span>
   <span id="usb" class="pill">USB –</span>
   <span id="voices" class="pill">0 Stimmen</span>
   <span class="sp"></span>
   <select id="preset" aria-label="Preset"></select>
   <button id="save">Speichern</button>
+  <button id="banks" title="Bänke exportieren, importieren, sichern">Bänke</button>
   <button id="panic" title="Alle Noten aus">Panic</button>
   <button id="settings" aria-label="Einstellungen">⚙</button>
 </header>
 
 <section id="synth" class="synth e0"><div class="pn">
-  <div class="phd"><div class="brand"><b id="engName">ESP32 Synth</b><small id="engSub">Lade Oberfläche …</small></div><div id="engSel" class="engsel"></div></div>
+  <div class="phd"><div class="brand"><b id="engName">MES</b><small id="engSub">Lade Oberfläche …</small></div><div id="engSel" class="engsel"></div></div>
   <div id="secs" class="secs"></div>
 </div></section>
 
@@ -200,6 +222,7 @@ svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
 
 <dialog id="dlgSave">
   <h3>Preset speichern</h3>
+  <p class="hint">Bank: <b id="saveBank"></b> (jede Engine hat ihre eigene Bank mit 128 Plätzen)</p>
   <div class="f"><label>Speicherplatz <select id="saveSlot"></select></label>
   <label>Name <input id="saveName" type="text" maxlength="23"></label></div>
   <div style="display:flex;gap:8px;justify-content:flex-end"><button id="saveCancel">Abbrechen</button><button id="saveOk" class="on">Speichern</button></div>
@@ -217,7 +240,19 @@ svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
     <button id="wifiForget">Access-Point-Modus</button><button id="setClose">Schließen</button><button id="wifiSave" class="on">WLAN speichern</button>
   </div>
   <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
-  <p class="hint">Drehknöpfe: ziehen nach oben/unten oder Mausrad, Umschalt-Taste = fein. Doppelklick setzt einen Regler auf den Standardwert zurück. Die kleinen Zahlen sind die MIDI-CC-Nummern, CC 3 wählt die Engine. MIDI-Program-Change 0–63 wählt die Presets. Leertaste startet/stoppt den Sequencer.</p>
+  <p class="hint">Drehknöpfe: ziehen nach oben/unten oder Mausrad, Umschalt-Taste = fein. Doppelklick setzt einen Regler auf den Standardwert zurück. Die kleinen Zahlen sind die MIDI-CC-Nummern, CC 3 wählt die Engine. MIDI: Bank Select (CC 0 = Engine-Nummer 0–11) und Program Change 0–127 wählen die Presets. Leertaste startet/stoppt den Sequencer.</p>
+</dialog>
+
+<dialog id="dlgBank">
+  <h3>Bänke &amp; Sicherung</h3>
+  <p class="hint">Jede Engine hat eine Bank mit 128 Plätzen. Eine Bank lässt sich als Datei sichern, tauschen und wieder laden. Die Komplettsicherung enthält alle Bänke und Patterns, z. B. vor einem Firmware-Update.</p>
+  <div class="f"><label>Bank <select id="bankSel"></select></label></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="bankExport">Bank exportieren</button><button id="bankImport">Bank importieren …</button></div>
+  <hr style="border:0;border-top:1px solid var(--line);margin:12px 0">
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="backupSave">Komplettsicherung herunterladen</button><button id="backupLoad">Sicherung wiederherstellen …</button></div>
+  <p class="hint" id="bankInfo" style="min-height:18px"></p>
+  <input type="file" id="bankFile" accept=".json,application/json" hidden><input type="file" id="backupFile" accept=".json,application/json" hidden>
+  <div style="display:flex;justify-content:flex-end"><button id="bankClose">Schließen</button></div>
 </dialog>
 
 <div id="toast"></div>
@@ -225,7 +260,7 @@ svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
-let ws=null,P=[],els={},presets=[],cur=-1,oct=4,built=false;
+let ws=null,P=[],els={},presets=[],cur=-1,bank=0,BS=128,oct=4,built=false;
 const pending=new Map();
 
 /* ---------- Werte ↔ Regler ---------- */
@@ -239,7 +274,7 @@ function fmt(p,v){
     case'%':return Math.round(v*100)+' %';
     case'st':case'ct':return(v>0&&p.min<0?'+':'')+(p.step>=1?Math.round(v):de(v.toFixed(2)))+' '+p.unit;
     case'oct':return(v>0&&p.min<0?'+':'')+de(v.toFixed(1))+' Okt';
-    default:return de(v.toFixed(2));
+    default:return p.step>=1?String(Math.round(v)):de(v.toFixed(2));
   }
 }
 
@@ -247,7 +282,10 @@ function fmt(p,v){
 const ENG_SUB=['8 Stimmen · 2 Oszillatoren · Multimode-Filter · LFO','3 Oszillatoren · 24-dB-Kaskadenfilter · Glide · Modulation',
   'Saw/Square · resonantes Filter · Accent · Slide','6 Stimmen · Saw + Puls + Sub · PWM · Hochpass · Chorus',
   '8 Stimmen · 4 Operatoren · 8 Algorithmen · Feedback','synthetisches Drumkit · Noten wie General MIDI (36 Bassdrum, 38 Snare, 42 Hi-Hat …)',
-  '16 Stimmen · Register 16\' 8\' 4\' · Ensemble · Phaser'];
+  '16 Stimmen · Register 16\' 8\' 4\' · Ensemble · Phaser',
+  '8 Stimmen · 4 Tabellen × 16 Wellen · Filter · Mod-Hüllkurve','6 Stimmen · 8 Klangmodelle · Harmonics/Timbre/Morph · Lowpass-Gate',
+  '8 Stimmen · Physical Modeling: Saite, Marimba, Vibraphon, Glocke, Röhre','12 Stimmen · 9 Zugriegel · Percussion · Klick · Rotor',
+  '4 Stimmen · Puls/Dreieck/Säge/Rauschen · Arpeggio · Bitcrusher'];
 /* FM-Algorithmen: Position [Spalte, Zeile] je Operator und Modulationswege */
 const ALG=[{p:{4:[0,0],3:[0,1],2:[0,2],1:[0,3]},e:[[4,3],[3,2],[2,1]]},{p:{3:[0,0],4:[1,0],2:[.5,1],1:[.5,2]},e:[[3,2],[4,2],[2,1]]},
   {p:{3:[0,0],2:[0,1],4:[1,1],1:[.5,2]},e:[[3,2],[2,1],[4,1]]},{p:{4:[1,0],3:[1,1],2:[0,1],1:[.5,2]},e:[[4,3],[3,1],[2,1]]},
@@ -282,10 +320,12 @@ function mkKnob(p){
   sv.addEventListener('dblclick',()=>setFromUser(p,p.def));
   els[p.id]={set:v=>{const n=clamp01(v2n(p,v));ind.setAttribute('transform',`rotate(${-135+270*n} 32 32)`);arc.setAttribute('d',arcPath(zero,n));vs.textContent=fmt(p,v)}};
   return el}
+const DBCOL=['#7a4a26','#7a4a26','#f2f2ee','#f2f2ee','#222','#f2f2ee','#222','#222','#f2f2ee'];
 function mkFader(p){
-  const el=document.createElement('div');el.className='fd';
+  const el=document.createElement('div');el.className='fd';const dm=/^or_d(\d)$/.exec(p.name);
   el.innerHTML=`<div class="kv"></div><input type="range" min="0" max="1000" step="1" aria-label="${p.label}"><div class="kl">${p.label}</div>`;
   const r=el.querySelector('input'),vs=el.querySelector('.kv');let active=false;
+  if(dm){el.classList.add('db');r.style.accentColor=DBCOL[+dm[1]]}
   r.addEventListener('pointerdown',()=>active=true);['pointerup','pointercancel','change'].forEach(t=>r.addEventListener(t,()=>active=false));
   r.oninput=()=>setFromUser(p,n2v(p,r.value/1000));r.ondblclick=()=>setFromUser(p,p.def);
   els[p.id]={set:(v,fromUser)=>{if(!fromUser&&!active)r.value=Math.round(v2n(p,v)*1000);vs.textContent=fmt(p,v)}};
@@ -332,7 +372,7 @@ function build(){
     if(p.id<EBASE||!p.name)continue;
     if(!S[p.group]){const d=document.createElement('div');d.className='sec';d.innerHTML=`<h3>${p.group}</h3><div class="ctl"></div>`;secs.appendChild(d);S[p.group]={el:d.querySelector('.ctl'),ps:[]}}
     S[p.group].ps.push(p);
-    S[p.group].el.appendChild(p.curve==2?mkSwitch(p):(engine==3?mkFader(p):mkKnob(p)));
+    S[p.group].el.appendChild(p.curve==2?mkSwitch(p):((engine==3||/^or_d\d$/.test(p.name))?mkFader(p):mkKnob(p)));
   }
   for(const g in S){ /* kleine Grafiken: Hüllkurve, Filterkurve */
     const ps=S[g].ps,nm=ps.map(p=>p.name),env=nm.find(n=>/_a$/.test(n)),cut=nm.find(n=>/cutoff$/.test(n));
@@ -378,16 +418,70 @@ function drawGraphs(){
 function fillPresets(){
   const s=$('preset'),ss=$('saveSlot');s.innerHTML='';ss.innerHTML='';
   presets.forEach((n,i)=>{
-    const o=new Option(`${String(i+1).padStart(2,'0')}  ${n??'– leer –'}`,i);o.disabled=n==null;s.add(o);
+    const o=new Option(`${String(i+1).padStart(3,'0')}  ${n??'– leer –'}`,i);o.disabled=n==null;s.add(o);
     ss.add(new Option(`${i+1}: ${n??'leer'}`,i));
   });
-  s.value=cur>=0?cur:'';
+  s.value=(cur>=0&&Math.floor(cur/BS)==bank)?cur%BS:'';
 }
-$('preset').onchange=e=>sendNow('load '+e.target.value);
-$('save').onclick=()=>{const sl=cur>=0?cur:presets.findIndex(n=>n==null);$('saveSlot').value=Math.max(0,sl);$('saveName').value=presets[sl]||'';$('dlgSave').showModal()};
+$('preset').onchange=e=>sendNow('load '+(bank*BS+ +e.target.value));
+$('save').onclick=()=>{const own=cur>=0&&Math.floor(cur/BS)==bank,sl=own?cur%BS:presets.findIndex(n=>n==null);
+  $('saveSlot').value=Math.max(0,sl);$('saveName').value=presets[sl]||'';$('saveBank').textContent=P[0].opts.split('|')[bank];$('dlgSave').showModal()};
 $('saveSlot').onchange=e=>$('saveName').value=presets[e.target.value]||'';
 $('saveCancel').onclick=()=>$('dlgSave').close();
-$('saveOk').onclick=()=>{const n=$('saveName').value.replace(/[\n\t"\\]/g,'').trim();sendNow(`save ${$('saveSlot').value} ${n}`);$('dlgSave').close()};
+$('saveOk').onclick=()=>{const n=$('saveName').value.replace(/[\n\t"\\]/g,'').trim();sendNow(`save ${bank*BS+ +$('saveSlot').value} ${n}`);$('dlgSave').close()};
+
+/* ---------- Bänke: Export, Import, Komplettsicherung ---------- */
+let waitAck=null;
+function ack(){return new Promise((res,rej)=>{waitAck={res,rej};setTimeout(()=>{if(waitAck){waitAck=null;rej(new Error('Keine Antwort vom Gerät'))}},4000)})}
+function download(name,obj){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,1)],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+const engNames=()=>P[0].opts.split('|');
+function bankProgress(t){$('bankInfo').textContent=t}
+async function getJSON(u){const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new Error(u+': '+r.status);return r.json()}
+async function importBank(data,b){
+  const defs=await getJSON('/api/defs?e='+b),idx={};defs.params.forEach((d,i)=>{if(d.name)idx[d.name]=i});
+  let n=0;
+  for(const pr of data.presets||[]){
+    if(!(pr.slot>=0&&pr.slot<BS))continue;
+    const v=defs.params.map(d=>d.def);v[0]=b;
+    for(const k in pr.values||{}){const i=idx[k];if(i!==undefined&&isFinite(pr.values[k]))v[i]=+pr.values[k]}
+    const name=String(pr.name||'Import').replace(/[\n\t"\\]/g,'').slice(0,23);
+    const w=ack();sendNow(`bput ${b*BS+pr.slot} ${v.map(x=>+(+x).toFixed(5)).join(' ')}\t${name}`);await w;n++;
+    bankProgress(`${engNames()[b]}: ${n} Presets übertragen …`);
+  }
+  return n}
+async function importPatterns(list){
+  let n=0;
+  for(const p of list||[]){
+    if(!(p.slot>=0&&p.slot<64)||!Array.isArray(p.steps))continue;
+    const st=p.steps.map(s=>`${s[0]>>>0} ${s[1]|0}`).join(' ');
+    const name=String(p.name||'Import').replace(/[\n\t"\\]/g,'').slice(0,19);
+    const w=ack();sendNow(`pput ${p.slot} ${p.bpm} ${p.swing} ${p.gate} ${p.length} ${p.base} ${p.preset} ${st}\t${name}`);await w;n++;
+    bankProgress(`Patterns: ${n} übertragen …`);
+  }
+  return n}
+async function bankAction(fn){const bs=document.querySelectorAll('#dlgBank button');bs.forEach(b=>b.disabled=true);
+  try{await fn()}catch(e){bankProgress('Fehler: '+e.message)}finally{bs.forEach(b=>b.disabled=false)}}
+$('banks').onclick=()=>{const s=$('bankSel');s.innerHTML='';engNames().forEach((n,i)=>s.add(new Option(`Bank ${i+1}: ${n}`,i)));s.value=bank;bankProgress('');$('dlgBank').showModal()};
+$('bankClose').onclick=()=>$('dlgBank').close();
+$('bankExport').onclick=()=>bankAction(async()=>{const b=+$('bankSel').value;bankProgress('Lade Bank …');
+  const d=await getJSON('/api/bank?b='+b);download(`MES-Bank-${String(b+1).padStart(2,'0')}-${engNames()[b].replace(/\W+/g,'_')}.json`,d);bankProgress(`${d.presets.length} Presets exportiert.`)});
+$('bankImport').onclick=()=>$('bankFile').click();
+$('bankFile').onchange=e=>bankAction(async()=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  const d=JSON.parse(await f.text()),b=+$('bankSel').value;
+  if(d.mes_bank===undefined)throw new Error('Keine MES-Bankdatei');
+  if(d.engine_id!==b&&!confirm(`Die Datei ist eine Bank für „${d.engine}“. Trotzdem in Bank ${b+1} (${engNames()[b]}) laden? Parameter mit anderen Namen werden auf Standard gesetzt.`))return;
+  if(!confirm(`Bank ${b+1} (${engNames()[b]}): vorhandene Plätze mit gleicher Nummer werden überschrieben. Fortfahren?`))return;
+  const n=await importBank(d,b);bankProgress(`${n} Presets importiert.`);loadState()});
+$('backupSave').onclick=()=>bankAction(async()=>{const out={mes_backup:1,date:new Date().toISOString(),banks:[],patterns:[]};
+  for(let b=0;b<engNames().length;b++){bankProgress(`Lade Bank ${b+1} von ${engNames().length} …`);out.banks.push(await getJSON('/api/bank?b='+b))}
+  bankProgress('Lade Patterns …');out.patterns=await getJSON('/api/patterns');
+  download(`MES-Sicherung-${new Date().toISOString().slice(0,10)}.json`,out);bankProgress('Sicherung heruntergeladen.')});
+$('backupLoad').onclick=()=>$('backupFile').click();
+$('backupFile').onchange=e=>bankAction(async()=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  const d=JSON.parse(await f.text());if(d.mes_backup===undefined)throw new Error('Keine MES-Sicherungsdatei');
+  if(!confirm('Alle Bänke und Patterns aus der Sicherung übernehmen? Plätze mit gleicher Nummer werden überschrieben.'))return;
+  let n=0;for(const bk of d.banks||[])if(bk.engine_id>=0&&bk.engine_id<engNames().length)n+=await importBank(bk,bk.engine_id);
+  const m=await importPatterns(d.patterns);bankProgress(`Wiederhergestellt: ${n} Presets, ${m} Patterns.`);loadState();sqLoad()});
 $('panic').onclick=()=>sendNow('panic');
 
 /* ---------- Einstellungen ---------- */
@@ -404,7 +498,7 @@ setInterval(()=>{if(!pending.size||!ws||ws.readyState!=1)return;let s='';for(con
 
 async function loadState(){
   const j=await(await fetch('/api/state',{cache:'no-store'})).json();
-  P=j.params;presets=j.presets;cur=j.preset;wifi=j.wifi;if(j.ebase)EBASE=j.ebase;
+  P=j.params;presets=j.presets;cur=j.preset;wifi=j.wifi;if(j.ebase)EBASE=j.ebase;bank=j.bank??0;if(j.banksize)BS=j.banksize;
   if(!built||Math.round(P[0].val)!==engine)build();
   P.forEach(p=>setLocal(p,p.val));fillPresets();
 }
@@ -416,7 +510,8 @@ function connect(){
   ws.onmessage=e=>{for(const line of e.data.split('\n')){
     const a=line.split(' ');
     if(a[0]=='p'){const id=+a[1];if(id==0&&Math.round(+a[2])!==engine){reloadSoon();continue}const p=P[id];if(p)setLocal(p,+a[2])}
-    else if(a[0]=='preset'){cur=+a[1];$('preset').value=cur}
+    else if(a[0]=='preset'){cur=+a[1];if(Math.floor(cur/BS)==bank)$('preset').value=cur%BS}
+    else if((a[0]=='bok'||a[0]=='pok')&&waitAck){const w=waitAck;waitAck=null;w.res()}
     else if(a[0]=='presets'){loadState()}
     else if(a[0]=='seqstep'){sqHighlight(+a[1]);if(SQ&&(+a[1]>=0)!==SQ.playing)sqPlayBtn(+a[1]>=0)}
     else if(a[0]=='seqreload'){sqLoad()}
@@ -424,7 +519,7 @@ function connect(){
     else if(a[0]=='stat'){$('voices').textContent=a[1]+(a[1]=='1'?' Stimme':' Stimmen');
       const u=$('usb');u.textContent=a[3]=='1'?'USB-Audio läuft':a[2]=='1'?'USB verbunden':'USB getrennt';u.className='pill'+(a[3]=='1'?' ok':'')}
     else if(a[0]=='msg')toast(line.slice(4));
-    else if(a[0]=='err')toast('⚠ '+line.slice(4));
+    else if(a[0]=='err'){if(waitAck){const w=waitAck;waitAck=null;w.rej(new Error(line.slice(4)))}toast('⚠ '+line.slice(4))}
   }};
 }
 

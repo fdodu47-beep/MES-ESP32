@@ -30,16 +30,19 @@ static const char *TAG = "panel";
 #endif
 
 /* ---- Rückrufe für panel_ui ---- */
+/* Das Panel blättert in der Bank der aktuellen Engine (Platz 0..127) */
+static int  cur_bank(void) { return (int)synth_get_param(P_ENGINE); }
 static bool hk_load_preset(int s)
 {
-    if (preset_load(s) != ESP_OK) return false;
+    int index = PRESET_INDEX(cur_bank(), s);
+    if (preset_load(index) != ESP_OK) return false;
     char m[16];
-    snprintf(m, sizeof(m), "preset %d", s);
+    snprintf(m, sizeof(m), "preset %d", index);
     web_broadcast(m);
     return true;
 }
-static int  hk_cur_preset(void) { return preset_current(); }
-static bool hk_preset_name(int s, char *b, int l) { return preset_get_name(s, b, l); }
+static int  hk_cur_preset(void) { int c = preset_current(); return (c >= 0 && c / PRESET_SLOTS == cur_bank()) ? c % PRESET_SLOTS : -1; }
+static bool hk_preset_name(int s, char *b, int l) { return preset_get_name(PRESET_INDEX(cur_bank(), s), b, l); }
 static bool hk_load_pattern(int s)
 {
     if (pattern_load(s, true) != ESP_OK) return false;

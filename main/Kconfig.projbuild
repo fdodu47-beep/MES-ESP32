@@ -1,4 +1,4 @@
-menu "ESP32 USB Synth"
+menu "MES Multi-Engine Synth"
 
     config SYNTH_WIFI_SSID
         string "WLAN-Name (optional, auch über die Weboberfläche einstellbar)"
@@ -10,7 +10,7 @@ menu "ESP32 USB Synth"
 
     config SYNTH_AP_SSID
         string "Name des eigenen Access Points"
-        default "ESP32-Synth"
+        default "MES-Synth"
 
     config SYNTH_AP_PASSWORD
         string "Passwort des Access Points (mind. 8 Zeichen, leer = offen)"
@@ -18,7 +18,7 @@ menu "ESP32 USB Synth"
 
     config SYNTH_HOSTNAME
         string "Hostname (Oberfläche unter http://<hostname>.local)"
-        default "esp32-synth"
+        default "mes"
 
     config SYNTH_LED_GPIO
         int "GPIO der RGB-LED (DevKitC-1 v1.1: 38, -1 = keine)"

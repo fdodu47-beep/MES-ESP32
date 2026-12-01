@@ -12,5 +12,9 @@ esp_err_t pattern_erase(int slot);
 int       pattern_current(void);
 size_t    pattern_list_json(char *buf, size_t cap);
 bool      pattern_get_name(int slot, char *buf, int len);
+/* Für Sicherung/Wiederherstellung: Pattern lesen (NVS oder Werks-Pattern) bzw. direkt schreiben */
+#include "seq.h"
+bool      pattern_get(int slot, seq_pattern_t *p);
+esp_err_t pattern_put(int slot, const seq_pattern_t *p);
 /* Aktuelles Pattern als JSON (für /api/seq) */
 size_t    pattern_state_json(char *buf, size_t cap);

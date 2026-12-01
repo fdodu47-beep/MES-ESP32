@@ -25,7 +25,7 @@ int main(int argc, char **argv)
     static uint16_t px[240 * 320];
     gfx_t g = { px, w, h };
     synth_init(); seq_init();
-    panel_hooks_t hk = { load_preset, cur_preset, preset_name, load_pattern, cur_pattern, pattern_name, 64, 64 };
+    panel_hooks_t hk = { load_preset, cur_preset, preset_name, load_pattern, cur_pattern, pattern_name, 128, 64 };
     panel_init(&hk);
     load_preset(2);
     seq_play(true);
@@ -44,7 +44,8 @@ int main(int argc, char **argv)
         panel_set_fine(false);
     }
     /* Engine-Seiten 1-3 für jede Engine (Werkspreset der Engine) */
-    static const int eng_preset[NUM_ENGINES] = {2, 17, 24, 34, 40, 48, 53};
+    int eng_preset[NUM_ENGINES];
+    for (int e = 0; e < NUM_ENGINES; e++) eng_preset[e] = PRESET_INDEX(e, 1);
     for (int e = 0; e < NUM_ENGINES; e++) {
         load_preset(eng_preset[e]);
         for (int pg = 0; pg < 3; pg++) {

@@ -25,6 +25,7 @@ typedef struct {
 typedef struct {
     const char        *name;
     const param_def_t *defs;                                   /* ENGINE_SLOTS Einträge */
+    void (*init)(void);                                        /* einmal beim Start (optional) */
     void (*reset)(void);                                       /* Engine wird aktiv     */
     void (*note_on)(uint8_t note, uint8_t vel, const float *p);
     void (*note_off)(uint8_t note, const float *p);
@@ -35,7 +36,12 @@ typedef struct {
     int  (*active)(void);
 } engine_t;
 
-extern const engine_t eng_va, eng_mono, eng_acid, eng_dco, eng_fm, eng_drum, eng_str;
+extern const engine_t eng_va, eng_mono, eng_acid, eng_dco, eng_fm, eng_drum, eng_str,
+                      eng_wt, eng_macro, eng_pluck, eng_organ, eng_chip;
+
+/* Speicher für große Puffer (PSRAM bevorzugt), nur bei der Initialisierung verwenden */
+#include <stddef.h>
+void *synth_alloc(size_t n);
 
 /* ------------------------------------------------------------------ */
 static inline float sine_lu(float t)

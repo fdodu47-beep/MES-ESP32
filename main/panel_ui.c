@@ -77,6 +77,42 @@ static const page_t s_eng_pages[NUM_ENGINES][3] = {
         {"MASTER", C3, {P_VOLUME, P_DRIVE, P_DLY_TIME, P_DLY_FB, P_DLY_MIX, P_REV_DAMP, P_BEND_RANGE, P_VEL_SENS},
          {0, 0, "Delay-Zeit", "Delay-Feedback", "Delay-Anteil", "Hall-Dämpfung", 0, 0}},
     },
+    [ENG_WT] = {
+        {"WAVETABLE", C1, {WT_TABLE, WT_POS, WT_ENV_POS, WT_LFO_POS, WT_LFO_RATE, WT_DETUNE, WT_SUB, WT_CUTOFF},
+         {0, 0, "Hüllk. → Position", 0, 0, 0, 0, 0}},
+        {"FILTER & MOD", C2, {WT_RESO, WT_FLT_ENV, WT_KEYTRACK, WT_MA, WT_MD, WT_MS, WT_MR, P_DRIVE},
+         {0, 0, 0, "Mod Attack", "Mod Decay", "Mod Sustain", "Mod Release", 0}},
+        {"AMP", C3, {WT_AA, WT_AD, WT_AS, WT_AR, P_VOLUME, P_VEL_SENS, P_CHORUS_MODE, P_REV_MIX},
+         {"Amp Attack", "Amp Decay", "Amp Sustain", "Amp Release", 0, 0, 0, "Hall-Anteil"}},
+    },
+    [ENG_MACRO] = {
+        {"MACRO OSC", C1, {MC_MODEL, MC_HARM, MC_TIMBRE, MC_MORPH, MC_ENV_TIMBRE, MC_ENV_MORPH, MC_DECAY, MC_LPG_COLOR},
+         {0, 0, 0, 0, "Hüllk. → Timbre", "Hüllk. → Morph", 0, "LPG-Farbe"}},
+        {"MODULATION", C2, {MC_SUSTAIN, MC_LFO_RATE, MC_LFO_TIMBRE, P_DRIVE, P_CHORUS_MODE, P_CHORUS_MIX, P_DLY_MIX, P_REV_MIX},
+         {0, 0, 0, 0, 0, 0, "Delay-Anteil", "Hall-Anteil"}},
+        {"MASTER", C3, {P_VOLUME, P_VEL_SENS, P_BEND_RANGE, P_DLY_TIME, P_DLY_FB, P_REV_SIZE, P_REV_DAMP, P_CHORUS_MIX},
+         {0, 0, 0, "Delay-Zeit", "Delay-Feedback", "Hall-Größe", "Hall-Dämpfung", 0}},
+    },
+    [ENG_PLUCK] = {
+        {"PHYS. MODELL", C1, {PL_MODEL, PL_DECAY, PL_BRIGHT, PL_STRUCT, PL_HARD, PL_POSITION, PL_DAMP, PL_TREMOLO}, {0}},
+        {"EFFEKTE", C2, {P_CHORUS_MODE, P_CHORUS_MIX, P_DLY_TIME, P_DLY_FB, P_DLY_MIX, P_REV_SIZE, P_REV_DAMP, P_REV_MIX},
+         {0, 0, "Delay-Zeit", "Delay-Feedback", "Delay-Anteil", "Hall-Größe", "Hall-Dämpfung", "Hall-Anteil"}},
+        {"MASTER", C3, {P_VOLUME, P_VEL_SENS, P_DRIVE, P_BEND_RANGE, PL_MODEL, PL_DECAY, PL_BRIGHT, PL_HARD}, {0}},
+    },
+    [ENG_ORGAN] = {
+        {"ZUGRIEGEL", C1, {OR_D1, OR_D1 + 1, OR_D1 + 2, OR_D1 + 3, OR_D1 + 4, OR_D1 + 5, OR_D1 + 6, OR_D1 + 7}, {0}},
+        {"PERC & ROTOR", C2, {OR_D1 + 8, OR_PERC, OR_PERC_FAST, OR_PERC_LVL, OR_CLICK, OR_LESLIE, OR_LESLIE_MIX, P_DRIVE},
+         {0, 0, "Percussion-Abklingen", 0, 0, 0, 0, "Übersteuerung"}},
+        {"MASTER", C3, {P_VOLUME, P_REV_MIX, P_REV_SIZE, P_CHORUS_MODE, P_CHORUS_MIX, P_DLY_MIX, P_BEND_RANGE, P_VEL_SENS},
+         {0, "Hall-Anteil", "Hall-Größe", 0, 0, "Delay-Anteil", 0, 0}},
+    },
+    [ENG_CHIP] = {
+        {"CHIP OSC", C1, {CH_WAVE, CH_PW, CH_PWM_RATE, CH_PWM_DEPTH, CH_A, CH_D, CH_S, CH_R}, {0}},
+        {"FILTER & ARP", C2, {CH_FLT, CH_CUTOFF, CH_RESO, CH_ARP, CH_ARP_RATE, CH_VIB, CH_VIB_DELAY, P_DLY_MIX},
+         {0, 0, 0, 0, 0, 0, 0, "Delay-Anteil"}},
+        {"LO-FI", C3, {CH_BITS, CH_DOWNSAMPLE, P_VOLUME, P_DRIVE, P_DLY_TIME, P_DLY_FB, P_REV_MIX, P_VEL_SENS},
+         {0, 0, 0, 0, "Delay-Zeit", "Delay-Feedback", "Hall-Anteil", 0}},
+    },
 };
 static const page_t s_fx_page =
     {"EFFEKTE", 0xA078F0, {P_CHORUS_MODE, P_CHORUS_MIX, P_DLY_TIME, P_DLY_FB, P_DLY_MIX, P_REV_SIZE, P_REV_DAMP, P_REV_MIX},
@@ -252,6 +288,8 @@ static void fmt_param(int id, char *out, int len)
         else snprintf(out, len, "%.2f %s", v, d->unit);
     } else if (!strcmp(d->unit, "oct")) {
         snprintf(out, len, "%s%.1f Okt", (v > 0 && d->min < 0) ? "+" : "", v);
+    } else if (d->step >= 1.f) {
+        snprintf(out, len, "%.0f", v);
     } else {
         snprintf(out, len, "%.2f", v);
     }
@@ -307,7 +345,7 @@ uint32_t panel_render(gfx_t *g)
     gfx_rect(g, 4, 4, 20, 20, bg);
     gfx_text(g, &font_bold, 14, 4, buf, accent, ALIGN_CENTER);
     gfx_text(g, &font_bold, 30, 4, pg->title, bg, ALIGN_LEFT);
-    static const char *const eng_tag[NUM_ENGINES] = {"VA", "MONO", "ACID", "DCO", "FM", "DRUM", "STR"};
+    static const char *const eng_tag[NUM_ENGINES] = {"VA", "MONO", "ACID", "DCO", "FM", "DRUM", "STR", "WT", "MACRO", "PHYS", "ORGEL", "CHIP"};
     int et = (int)synth_get_param(P_ENGINE);
     const char *tag = s_fine ? "FEIN" : eng_tag[(et >= 0 && et < NUM_ENGINES) ? et : 0];
     if (30 + gfx_text_width(&font_bold, pg->title) + 10 + gfx_text_width(&font_small, tag) <= g->w - 6)

@@ -151,7 +151,7 @@ void wifi_start(void)
 
     if (mdns_init() == ESP_OK) {
         mdns_hostname_set(CONFIG_SYNTH_HOSTNAME);
-        mdns_instance_name_set("ESP32 USB Synth");
+        mdns_instance_name_set("MES Multi-Engine Synth");
         mdns_service_add(NULL, "_http", "_tcp", 80, NULL, 0);
     }
 }

@@ -143,7 +143,7 @@ static void str_block(float *mono)
 
         float dt = clampf(note_hz((float)v->note - 12.f + pitch) / SR, 1e-6f, 0.12f);   /* Phase in 16'-Lage */
         float d8 = 2.f * dt, d4 = 4.f * dt, i16 = 1.f / dt, i8 = 1.f / d8, i4 = 1.f / d4;
-        float target = v->env * v->velgain * 0.4f;
+        float target = v->env * v->velgain * 0.3f;
         float astep = (target - v->amp) * (1.f / CTRL_DIV), amp = v->amp, ph = v->ph;
         for (int i = 0; i < CTRL_DIV; i++) {
             float t8 = 2.f * ph, t4 = 4.f * ph;

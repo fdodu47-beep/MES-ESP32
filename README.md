@@ -1,13 +1,14 @@
-# ESP32 USB Synth (Minimal-Variante)
+# MES – Multi-Engine Synth (ESP32-S3)
 
-Synthesizer mit **sieben umschaltbaren Klangerzeugungen** für den **ESP32-S3**:
+**MES** ist ein Synthesizer mit **zwölf umschaltbaren Klangerzeugungen** für den **ESP32-S3**:
 
-- **Engines:** Poly VA (8 Stimmen), Mono 3-OSC (im Stil der klassischen Mono-Synths der 70er), Acid Bass (im Stil der Bass-Maschinen der 80er, mit Accent und Slide), Poly DCO (im Stil der Poly-Synths der frühen 80er), FM 4-OP (4-Operator-FM), Drums (synthetisches Drumkit), String Machine (String-Ensemble der 70er). Die Engine gehört zum Preset und wechselt beim Laden mit.
+- **Engines:** Poly VA, Mono 3-OSC (im Stil der klassischen Mono-Synths der 70er), Acid Bass (im Stil der Bass-Maschinen der 80er, mit Accent und Slide), Poly DCO (im Stil der Poly-Synths der frühen 80er), FM 4-OP, Drums (synthetisches Drumkit), String Machine, Wavetable, Macro Osc (8 Klangmodelle), Saiten & Mallets (Physical Modeling), Orgel (Zugriegel + Rotor), Chiptune.
+- **Presets:** je Engine eine Bank mit **128 Plätzen**, davon 16 Werksklänge (insgesamt 192), lautheitsausgeglichen. Bänke als Datei exportieren/importieren, Komplettsicherung aller Bänke und Patterns, MIDI Bank Select. Die Engine gehört zum Preset und wechselt beim Laden mit.
 
-- **Audio über USB:** Der Synth meldet sich als USB-Soundkarte (UAC2, 48 kHz, 16 Bit, Stereo) an und erscheint in der DAW als Aufnahmequelle „ESP32 USB Synth“.
-- **MIDI über USB:** treiberloses USB-MIDI-Gerät (Noten, Velocity, Pitchbend, Modwheel, Sustain, CCs, Program Change).
+- **Audio über USB:** Der Synth meldet sich als USB-Soundkarte (UAC2, 48 kHz, 16 Bit, Stereo) an und erscheint in der DAW als Aufnahmequelle „MES“.
+- **MIDI über USB:** treiberloses USB-MIDI-Gerät (Noten, Velocity, Pitchbend, Modwheel, Sustain, CCs, Bank Select, Program Change).
 - **Step-Sequencer im Gerät:** 16 Schritte, Akkorde, Accent und Tie (bei Mono-Engines = Slide), Swing, synchron zur DAW per MIDI-Clock, 17 Beispiel-Patterns, Drum-Ansicht mit Instrumentnamen.
-- **Weboberfläche über WLAN:** pro Engine ein eigenes Bedienfeld im Stil des Vorbilds, 64 Presets (56 Werksklänge), 64 Patterns, Sequencer-Raster, Klaviatur, WLAN-Einstellungen. Eine **Vorschau ohne Gerät** mit dem echten Klang gibt es als HTML-Datei (siehe unten).
+- **Weboberfläche über WLAN:** pro Engine ein eigenes Bedienfeld im Stil des Vorbilds, Preset-Bänke, 64 Patterns, Sequencer-Raster, Klaviatur, WLAN-Einstellungen. Eine **Vorschau ohne Gerät** mit dem echten Klang gibt es als HTML-Datei (siehe unten).
 - Kein Treiber nötig unter Windows 10/11, macOS und Linux.
 
 Zielhardware: **ESP32-S3-DevKitC-1-N16R8** (Original von Espressif, z. B. bei Reichelt). Andere S3-Boards mit PSRAM gehen auch, siehe „Andere Boards“.
@@ -28,12 +29,17 @@ Die Engine wählst du in der Weboberfläche, am Panel (Seite 5, Regler 7), per M
 | **FM 4-OP** | 8 Stimmen, 4 Operatoren mit Ratio + Fein, Pegel, Wellenform (Sine/Half/Abs/Quarter) und eigener ADSR, 8 Algorithmen (Grafik in der Oberfläche), Feedback auf Operator 4, Velocity → Modulatoren (Helligkeit), LFO auf Tonhöhe und Lautstärke |
 | **Drums** | synthetisches Kit: Bassdrum (Tune, Decay, Punch, Klick), Snare (zwei Töne + Rauschen, Snappy), Clap, drei Toms, Hi-Hat zu/offen (offene wird abgewürgt), Becken (sechs unharmonische Rechtecke wie bei den Analog-Vorbildern), Rimshot, Cowbell. Noten wie General MIDI: 36 Bassdrum, 37 Rimshot, 38 Snare, 39 Clap, 41/45/48 Toms, 42 Hi-Hat zu, 46 offen, 49 Becken, 56 Cowbell |
 | **String Machine** | 16 Stimmen, Register 16'/8'/4' (Strings = Sägezahn, Brass = Rechteck), gemeinsames Klangfilter, AR-Hüllkurve, Vibrato, Ensemble mit drei um 120° versetzten Verzögerungen, 4-stufiger Phaser mit Rückkopplung |
+| **Wavetable** | 8 Stimmen, 4 Tabellen (Analog, Formant, Glas, Digital) mit je 16 Wellen, beim Start additiv erzeugt und bandbegrenzt, Position per Mod-Hüllkurve und LFO, Unisono-Verstimmung, Sub-Sinus, resonanter Tiefpass |
+| **Macro Osc** | 6 Stimmen, 8 Klangmodelle (VA, Wavefolder, FM 2-OP, Formant/Vokale, Additiv, Akkord, Schwarm, Rauschfilter) mit Harmonics/Timbre/Morph, Lowpass-Gate (perkussiv oder gehalten), Hüllkurve und LFO auf Timbre/Morph. Angelehnt an moderne Makro-Oszillator-Module, eigener Code |
+| **Saiten & Mallets** | 8 Stimmen, Physical Modeling: Saite (Karplus-Strong mit Anzupfpunkt und Steifigkeit), Marimba, Vibraphon, Glocke, Röhre (Modal-Synthese mit 6 Resonatoren), Härte, Position, Dämpfung, Tremolo |
+| **Orgel** | 12 Stimmen, 9 Zugriegel (16' bis 1', je 0–8), Percussion 2nd/3rd (Single Trigger), Tastenklick, Drive als Übersteuerung, Rotor-Effekt mit Horn und Bass-Rotor (langsam/schnell mit Hochlaufzeit, Modwheel schaltet um) |
+| **Chiptune** | 4 Stimmen, Puls (PWM), 4-Bit-Dreieck, Säge, Rauschen (LFSR), Puls+Dreieck, ADSR, Multimode-Filter, Arpeggio (auf, auf+ab), verzögertes Vibrato, Bitcrusher, Samplerate-Teiler |
 | **Poly DCO** | 6 Stimmen, Sägezahn + Puls + Sub-Oszillator gleichzeitig, PWM aus LFO/Hüllkurve/manuell, Rauschen, Hochpass in 4 Stufen, 24-dB-Filter mit Hüllkurve (normal/invers), LFO und Keytracking, eine ADSR für Filter und VCA (VCA wahlweise Gate), Dreieck-LFO mit Einschwing-Verzögerung |
 
 | Baustein | Details |
 |---|---|
 | Effekte | Kette: Chorus → Delay → Hall. Chorus im Juno-Stil (Modi I, II, I+II, mono → stereo), Stereo-Ping-Pong-Delay (bis 0,75 s), Hall nach Freeverb-Prinzip (Raumgröße, Dämpfung, Anteil; braucht PSRAM) |
-| Presets | 64 Plätze im Flash. Werksklänge: **1–16 Poly VA** (Init, Warm Pad, Acid Bass, Square Lead, Pluck, Soft Keys, Sub Bass, Brass, Strings, Reso Sweep, Glocke, Chord Stab, Trance Saw, Wobble Bass, Saw Bass, Orgel), **17–24 Mono 3-OSC** (Fat Bass, Classic Lead, Mono Brass, Funk Bass, Filter Sweep, Soft Flute, Vibrato Lead, Noise Perc), **25–32 Acid Bass** (Acid Classic, Acid Square, Squelch, Deep Acid, Rubber, Screamer, Acid Pluck, Dub Acid), **33–40 Poly DCO** (DCO Strings, PWM Pad, Poly Brass, DCO Bass, Pulse Keys, Chorus Lead, Glass Pad, Gate Organ), **41–48 FM 4-OP** (E-Piano, FM Bass, Röhrenglocke, Marimba, FM Brass, Glass Pad, Clavi, Metal Lead), **49–52 Drums** (Kit 909, Kit 808, Tight Kit, Lo-Fi Kit), **53–56 String Machine** (Ensemble Strings, Phaser Strings, Cello Ensemble, Brass Ensemble). Plätze 57–64 sind frei. |
+| Presets | **Je Engine eine Bank mit 128 Plätzen** (12 × 128 = 1536) im Flash, jeweils Platz 1–16 mit Werksklängen. Gespeichert wird immer in die Bank der aktuellen Engine. Die Werksklänge sind lautheitsausgeglichen (`tools/normalize_presets.py`). |
 
 Die Engine-Namen sind bewusst neutral gehalten; die Vorbilder sind eingetragene Marken ihrer Hersteller.
 
@@ -93,7 +99,7 @@ Ohne Panel läuft alles wie gehabt über Web und MIDI. Angeschlossen wird:
 | **M5Stack Unit 8Encoder** (I²C, Grove-Kabel) | Rot → **5V**, Schwarz → **GND**, Gelb (SDA) → **GPIO1**, Weiß (SCL) → **GPIO2** |
 | **ST7789-Display** (z. B. Waveshare 1,3" 240×240) | VCC → **3V3**, GND → **GND**, DIN → **GPIO11**, CLK → **GPIO12**, CS → **GPIO10**, DC → **GPIO9**, RST → **GPIO14**, BL → **GPIO13** |
 
-Die Firmware erkennt beim Start, was angeschlossen ist. Pins, Displaygröße (240×240 oder 240×320), Drehrichtung und Empfindlichkeit lassen sich in `menuconfig` unter „ESP32 USB Synth → Bedienpanel“ ändern.
+Die Firmware erkennt beim Start, was angeschlossen ist. Pins, Displaygröße (240×240 oder 240×320), Drehrichtung und Empfindlichkeit lassen sich in `menuconfig` unter „MES Multi-Engine Synth → Bedienpanel“ ändern.
 
 **Bedienung**
 
@@ -108,6 +114,14 @@ Die Firmware erkennt beim Start, was angeschlossen ist. Pins, Displaygröße (24
 Auf Seite 5 wählen Regler 1/2 Preset und Pattern (wird nach kurzer Pause geladen), 3–5 Tempo, Swing, Gate. Die LEDs leuchten in der Farbe der Seite, der gedrehte Regler heller, beim laufenden Sequencer wandert ein Lichtpunkt mit. Alle Änderungen erscheinen sofort auch in der Weboberfläche.
 
 **Falls etwas nicht passt:** Regler reagieren doppelt so schnell → „Zählschritte pro Rastung“ auf 2 stellen. Falsche Drehrichtung → „Drehrichtung umkehren“. Farben falsch → „Farben invertieren“ umschalten. Bild steht auf dem Kopf → „Anzeige um 180° drehen“.
+
+## Presets, Bänke und Sicherung
+
+- **Bänke:** Jede Engine hat ihre eigene Bank mit 128 Plätzen. Die Preset-Auswahl oben in der Weboberfläche zeigt immer die Bank der aktiven Engine; am Gerät blättert Regler 1 auf Seite 5 durch dieselbe Bank, die BOOT-Taste springt zum nächsten belegten Platz.
+- **Speichern:** „Speichern“ legt den aktuellen Klang in der Bank seiner Engine ab. Ein Werksklang, den du überschreibst, kommt nach „Löschen“ des Platzes wieder zum Vorschein.
+- **Bänke (Knopf „Bänke“):** Bank auswählen und als `.json`-Datei **exportieren** oder eine Bankdatei **importieren**. Die Werte stehen in der Datei mit Parameternamen, dadurch bleiben Bänke auch nach Firmware-Updates lesbar. Plätze mit gleicher Nummer werden beim Import überschrieben.
+- **Komplettsicherung:** lädt alle 12 Bänke und alle 64 Patterns in eine Datei (`MES-Sicherung-<Datum>.json`); „Sicherung wiederherstellen“ spielt sie zurück. Empfohlen vor jedem Firmware-Update, das die Partitionstabelle ändert.
+- **Speicherplatz:** 1 MB Flash (NVS) für Presets, Patterns und WLAN-Daten.
 
 ## Gehäuse und Montage
 
@@ -187,25 +201,25 @@ Voraussetzung: **ESP-IDF 5.3 oder neuer (5.x)**, siehe die [Installationsanleitu
 ```bash
 cd esp32-usb-synth
 idf.py set-target esp32s3
-idf.py menuconfig          # optional: Menü "ESP32 USB Synth"
+idf.py menuconfig          # optional: Menü "MES Multi-Engine Synth"
 idf.py build
 idf.py -p <UART-Port> flash monitor
 ```
 
 Beim ersten `build` lädt der Komponenten-Manager TinyUSB, mDNS und led_strip automatisch herunter (`main/idf_component.yml`).
 
-In `menuconfig` → „ESP32 USB Synth“ kannst du einstellen:
+In `menuconfig` → „MES Multi-Engine Synth“ kannst du einstellen:
 - WLAN-Name/-Passwort (optional, geht auch später in der Oberfläche)
-- Name und Passwort des eigenen Access Points (Standard: `ESP32-Synth` / `synth1234`)
-- Hostname (Standard: `esp32-synth` → `http://esp32-synth.local`)
+- Name und Passwort des eigenen Access Points (Standard: `MES-Synth` / `synth1234`)
+- Hostname (Standard: `mes` → `http://mes.local`)
 - GPIOs der RGB-LED (Standard: 38 und 48, passt zu beiden Board-Revisionen)
 
 ## Erste Schritte
 
 1. Firmware flashen, dann die **USB**-Buchse mit dem Rechner verbinden. Die UART-Buchse darf zusätzlich stecken, wenn du das Log sehen willst.
-2. Der Rechner erkennt „ESP32 USB Synth“ als Audio-Eingang und als MIDI-Gerät.
-3. **WLAN:** Ohne gespeicherten Zugang öffnet der Synth den Access Point `ESP32-Synth`. Verbinde dich damit und öffne `http://192.168.4.1`. Unter ⚙ trägst du dein Heim-WLAN ein, danach ist der Synth unter `http://esp32-synth.local` erreichbar. Klappt `.local` nicht (manche Android-Geräte), nimm die IP aus dem Log oder dem Einstellungsdialog.
-4. **DAW:** eine Audiospur mit Eingang „ESP32 USB Synth“ (Stereo) anlegen und Monitoring einschalten. Eine MIDI-Spur mit Ausgang „ESP32 Synth MIDI“ anlegen.
+2. Der Rechner erkennt „MES“ als Audio-Eingang und als MIDI-Gerät.
+3. **WLAN:** Ohne gespeicherten Zugang öffnet der Synth den Access Point `MES-Synth` (Passwort `synth1234`). Verbinde dich damit und öffne `http://192.168.4.1`. Unter ⚙ trägst du dein Heim-WLAN ein, danach ist der Synth unter `http://mes.local` erreichbar. Klappt `.local` nicht (manche Android-Geräte), nimm die IP aus dem Log oder dem Einstellungsdialog.
+4. **DAW:** eine Audiospur mit Eingang „MES“ (Stereo) anlegen und Monitoring einschalten. Eine MIDI-Spur mit Ausgang „MES“ (bzw. „MES MIDI“) anlegen.
 
 ### Bedienung am Gerät
 
@@ -232,7 +246,7 @@ Omni (alle Kanäle). Die CC-Nummer steht in der Oberfläche auch neben jedem Reg
 | CC | Parameter | CC | Parameter |
 |---|---|---|---|
 | 1 | Modwheel (Vibrato bzw. Mod-Anteil) | 64 | Sustain-Pedal |
-| 3 | Engine (Poly VA / Mono 3-OSC / Acid Bass / Poly DCO / FM 4-OP / Drums / String Machine) | 7 | Lautstärke |
+| 3 | Engine (0–11, Reihenfolge wie bei Bank Select) | 7 | Lautstärke |
 | 85 | Velocity-Empfindlichkeit | 86 | Pitchbend-Bereich |
 | 89 | Drive | 95 / 93 | Chorus-Modus / -Anteil |
 | 30 / 31 / 94 | Delay Zeit / Feedback / Anteil | 87 / 88 / 91 | Hall Raumgröße / Dämpfung / Anteil |
@@ -246,9 +260,14 @@ Omni (alle Kanäle). Die CC-Nummer steht in der Oberfläche auch neben jedem Reg
 **FM 4-OP:** 102 Algorithmus, 103 Feedback, 104 Velocity → Modulatoren, 105 LFO → Lautstärke, 108–111 Pegel Op 1–4, 112–115 Ratio Op 1–4.
 **Drums:** 102–106 Bassdrum (Tune, Decay, Punch, Klick, Pegel), 107–111 Snare, 112–114 Clap, 115–117 Toms, 118/119 Hi-Hat Tune/Klang, 24/25 Hi-Hat Decay zu/offen, 26 Hi-Hat-Pegel, 27/28 Becken, 29 Rimshot, 20/21 Cowbell.
 **String Machine:** 102–104 Register 16'/8'/4', 105 Klangfarbe, 106 Ensemble, 107 Phaser, 108/109 Phaser-Rate/Feedback.
+**Wavetable:** 102 Tabelle, 103 Position, 104 Hüllkurve → Position, 105 LFO → Position, 106 Unisono, 107 Sub, 24–27 Mod-Hüllkurve.
+**Macro Osc:** 102 Modell, 103 Harmonics, 104 Timbre, 105 Morph, 106/107 Hüllkurve → Timbre/Morph, 108 LFO → Timbre, 109 Halten, 110 LPG-Farbe.
+**Saiten & Mallets:** 102 Modell, 103 Struktur, 104 Härte, 105 Position, 106 Tremolo, 74 Helligkeit, 75 Ausklang, 72 Dämpfung.
+**Orgel:** 102–110 Zugriegel 16' bis 1', 111 Percussion, 112 Percussion schnell, 113 Percussion-Pegel, 114 Klick, 115 Rotor, 116 Rotor-Intensität.
+**Chiptune:** 102 Wellenform, 103 Pulsbreite, 104/105 PWM Rate/Tiefe, 106 Filter, 107 Arpeggio, 108 Arp-Tempo, 109 Vibrato-Verzögerung, 110 Bits, 111 Samplerate-Teiler.
 **Poly DCO:** 102 Lage, 103 Sägezahn, 104 Puls, 105 Pulsbreite, 106 PWM-Quelle, 107 Sub, 108 Rauschen, 109 Hochpass, 110 Hüllkurven-Polarität, 111 VCA-Modus, 112 LFO-Delay, 29 LFO → Cutoff.
 
-Program Change 0–63 lädt Preset 1–64. MIDI-Clock (0xF8), Start (0xFA), Continue (0xFB) und Stop (0xFC) steuern den Sequencer.
+**Bank Select (CC 0)** wählt die Bank = Engine (0 Poly VA, 1 Mono 3-OSC, 2 Acid Bass, 3 Poly DCO, 4 FM 4-OP, 5 Drums, 6 String Machine, 7 Wavetable, 8 Macro Osc, 9 Saiten & Mallets, 10 Orgel, 11 Chiptune), danach lädt **Program Change 0–127** den Platz 1–128 dieser Bank. Ohne Bank Select gilt die Bank der aktuellen Engine. MIDI-Clock (0xF8), Start (0xFA), Continue (0xFB) und Stop (0xFC) steuern den Sequencer.
 
 ## WebSocket-Protokoll
 
@@ -267,11 +286,16 @@ main/
   eng_fm.c              Engine FM 4-OP
   eng_drum.c            Engine Drums
   eng_str.c             Engine String Machine
+  eng_wt.c              Engine Wavetable
+  eng_macro.c           Engine Macro Osc
+  eng_pluck.c           Engine Saiten & Mallets
+  eng_organ.c           Engine Orgel
+  eng_chip.c            Engine Chiptune
   usb_audio_midi.c/.h   TinyUSB: Audio-Takt, MIDI-Empfang, Steuerrequests
   usb_descriptors.c     USB-Deskriptoren (UAC2 + MIDI, Composite)
   tusb_config.h         TinyUSB-Konfiguration
-  presets.c/.h          Presets im NVS
-  presets_factory.c/.h  56 Werksklänge (plattformunabhängig)
+  presets.c/.h          Preset-Bänke im NVS (12 × 128 Plätze), Import/Export
+  presets_factory.c/.h  192 Werksklänge, 16 je Engine (plattformunabhängig)
   seq.c/.h              Step-Sequencer (plattformunabhängig)
   seq_factory.c         Beispiel-Patterns
   patterns.c/.h         Pattern-Speicher im NVS
@@ -285,11 +309,13 @@ main/
   web/index.html        Weboberfläche (wird in die Firmware eingebettet)
   main.c                Tasks, BOOT-Taste, Status-LED
 test/host_test.c        PC-Test der Klangerzeugung (rendert eine WAV-Datei)
-partitions.csv          Partitionstabelle (256 KB NVS für Presets/Patterns)
+partitions.csv          Partitionstabelle (1 MB NVS für Preset-Bänke, Patterns, WLAN)
 test/panel_render.c     PC-Test der Display-Seiten (Rohbilder)
 tools/gen_font.py       erzeugt main/font_data.c (DejaVu Sans, Bitstream-Vera-Lizenz)
 test/seq_demo.c         PC-Test des Sequencers (alle Beispiel-Patterns als WAV)
 test/engines_demo.c     PC-Test aller Engines (Pegel, Stabilität, Rechenzeit, WAV)
+test/presets_check.c    PC-Test aller Werksklänge (Pegel, Übersteuerung, hängende Töne)
+tools/normalize_presets.py  Lautheitsausgleich der Werksklänge
 tools/preview/          baut die Web-Vorschau mit der Klangerzeugung als WebAssembly
 ```
 

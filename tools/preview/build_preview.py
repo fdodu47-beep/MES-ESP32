@@ -12,7 +12,7 @@ import base64, json, os, subprocess, sys, tempfile
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 MAIN = os.path.join(ROOT, 'main')
 T = os.path.dirname(os.path.abspath(__file__))
-SRCS = ['synth.c', 'eng_va.c', 'eng_mono.c', 'eng_acid.c', 'eng_dco.c', 'eng_fm.c', 'eng_drum.c', 'eng_str.c', 'seq.c', 'seq_factory.c', 'presets_factory.c']
+SRCS = ['synth.c'] + sorted(f for f in os.listdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'main')) if f.startswith('eng_') and f.endswith('.c')) + ['seq.c', 'seq_factory.c', 'presets_factory.c']
 EXPORTS = ['synth_midi', 'synth_set_param', 'synth_get_param', 'synth_active_voices', 'preset_factory_apply',
            'seq_play', 'seq_set_cell', 'seq_set_flag', 'seq_set_bpm', 'seq_set_swing', 'seq_set_gate',
            'seq_set_length', 'seq_set_base', 'seq_current_step', 'seq_clear']
@@ -84,16 +84,25 @@ MOCK = r'''<script>
 (function(){
 const D=__DATA__,EB=D.ebase,WASM='__WASM__',WORKLET=__WORKLET__,HOSTCLASS=__HOSTJS__;
 let V=D.presets[0].vals.slice(),voices=0,emit=()=>{};
-const ST={presets:D.presets.map(p=>p.name).concat(Array(64-D.presets.length).fill(null)),preset:0,
-  wifi:{mode:'sta',ssid:'Heimnetz',ip:'192.168.178.42',host:'esp32-synth.local'}};
+const BS=128,NE=D.engines.length,PR={};      /* PR[nr] = {name, vals}: Werksklänge + in der Vorschau gespeicherte */
+D.presets.forEach(p=>PR[p.index]={name:p.name,vals:p.vals});
+const ST={cur:0,wifi:{mode:'sta',ssid:'Heimnetz',ip:'192.168.178.42',host:'mes.local'}};
 const defs=e=>D.shared.concat(D.engines[e]);
-const state=()=>{const e=Math.round(V[0]);return{params:defs(e).map((d,i)=>Object.assign({id:i,val:V[i]},d)),ebase:EB,presets:ST.presets,preset:ST.preset,wifi:ST.wifi}};
+const bankList=b=>Array.from({length:BS},(_,i)=>PR[b*BS+i]?PR[b*BS+i].name:null);
+const state=()=>{const e=Math.round(V[0]);return{params:defs(e).map((d,i)=>Object.assign({id:i,val:V[i]},d)),ebase:EB,bank:e,banksize:BS,presets:bankList(e),preset:ST.cur,wifi:ST.wifi}};
 const pat=i=>Object.assign(JSON.parse(JSON.stringify(D.patterns[i])),{slot:i});
+const PAT=D.patterns.map((p,i)=>Object.assign(JSON.parse(JSON.stringify(p)),{slot:i}));
 let SQ=Object.assign(pat(0),{playing:false,ext:false,patterns:D.patterns.map(p=>p.name).concat(Array(64-D.patterns.length).fill(null))});
+const bankJSON=b=>({mes_bank:1,engine_id:b,engine:D.engines.length?D.shared[0].opts.split('|')[b]:'',presets:Object.keys(PR).map(Number).filter(n=>Math.floor(n/BS)==b).sort((x,y)=>x-y)
+  .map(n=>{const d=defs(b),vals={};PR[n].vals.forEach((v,i)=>{if(i>0&&d[i].name)vals[d[i].name]=v});return{slot:n%BS,name:PR[n].name,values:vals}})});
 const realFetch=window.fetch.bind(window);
 window.fetch=(u,o)=>{u=String(u);
   if(u.includes('/api/state'))return Promise.resolve(new Response(JSON.stringify(state())));
   if(u.includes('/api/seq'))return Promise.resolve(new Response(JSON.stringify(SQ)));
+  const q=k=>+(new URL(u,location.href).searchParams.get(k)||0);
+  if(u.includes('/api/defs'))return Promise.resolve(new Response(JSON.stringify({engine:q('e'),params:defs(q('e')).map(d=>({name:d.name,def:d.def}))})));
+  if(u.includes('/api/bank'))return Promise.resolve(new Response(JSON.stringify(bankJSON(q('b')))));
+  if(u.includes('/api/patterns'))return Promise.resolve(new Response(JSON.stringify(PAT.filter(Boolean))));
   return realFetch(u,o)};
 
 /* --- Audio: AudioWorklet mit der Klangerzeugung, sonst ScriptProcessor (z. B. bei file://) --- */
@@ -124,7 +133,7 @@ function audio(){
 
 function setEngine(e){const old=Math.round(V[0]);V[0]=e;if(e!==old)for(let i=EB;i<64;i++)V[i]=D.engines[e][i-EB].def;
   post({t:'all',v:V});let s='';V.forEach((v,i)=>s+=`p ${i} ${v}\n`);emit(s)}
-function loadPreset(i){const p=D.presets[i];if(!p)return false;V=p.vals.slice();ST.preset=i;post({t:'all',v:V});
+function loadPreset(i){const p=PR[i];if(!p)return false;V=p.vals.slice();V[0]=Math.floor(i/BS);ST.cur=i;post({t:'all',v:V});
   let s='';V.forEach((v,k)=>s+=`p ${k} ${v}\n`);return s+'preset '+i}
 
 class FakeWS{
@@ -134,7 +143,14 @@ class FakeWS{
     if(a[0]=='p'){const id=+a[1],v=+a[2];if(id==0)setEngine(Math.round(v));else{V[id]=v;post({t:'p',id,v})}}
     else if(a[0]=='n'){audio();const n=+a[1],v=+a[2];post({t:'midi',a:v>0?0x90:0x80,b:n,c:v})}
     else if(a[0]=='load'){const r=loadPreset(+a[1]);emit(r||'err Speicherplatz ist leer')}
-    else if(a[0]=='save'){const s=+a[1];ST.presets[s]=a.slice(2).join(' ')||('Preset '+(s+1));ST.preset=s;emit(`preset ${s}\npresets\nmsg Gespeichert auf Platz ${s+1} (nur in der Vorschau)`)}
+    else if(a[0]=='save'){const s=+a[1];if(Math.floor(s/BS)!=Math.round(V[0])){emit('err Nur in die Bank der aktuellen Engine speicherbar');continue}
+      PR[s]={name:a.slice(2).join(' ')||('Preset '+(s%BS+1)),vals:V.slice()};ST.cur=s;emit(`preset ${s}\npresets\nmsg Gespeichert auf Platz ${s%BS+1} (nur in der Vorschau)`)}
+    else if(a[0]=='erase'){delete PR[+a[1]];emit('presets')}
+    else if(a[0]=='bput'){const [head,name]=line.split('\t'),f=head.split(' ').slice(1).map(Number),n=f[0],vals=f.slice(1);
+      if(vals.length==64&&n>=0&&n<NE*BS){vals[0]=Math.floor(n/BS);PR[n]={name:name||'Import',vals};emit('bok')}else emit('err Preset-Import fehlgeschlagen')}
+    else if(a[0]=='pput'){const [head,name]=line.split('\t'),f=head.split(' ').slice(1).map(Number),sl=f[0];
+      if(sl>=0&&sl<64&&f.length>=7+32){PAT[sl]={slot:sl,name:name||'Import',bpm:f[1],swing:f[2],gate:f[3],length:f[4],base:f[5],preset:f[6],
+        steps:Array.from({length:16},(_,i)=>[f[7+2*i],f[8+2*i]])};SQ.patterns[sl]=PAT[sl].name;emit('pok')}else emit('err Pattern-Import fehlgeschlagen')}
     else if(a[0]=='panic'){SQ.playing=false;post({t:'call',f:'seq_play',a:[0]});post({t:'midi',a:0xB0,b:120,c:0});emit('seq stop')}
     else if(a[0]=='seq'){const c=a[1];
       if(c=='play'||c=='stop'){audio();SQ.playing=c=='play';post({t:'call',f:'seq_play',a:[SQ.playing?1:0]});emit(line)}
@@ -144,10 +160,11 @@ class FakeWS{
       else if(c=='cell'){const s=+a[2],r=+a[3],on=+a[4];SQ.steps[s][0]=on?SQ.steps[s][0]|(1<<r):SQ.steps[s][0]&~(1<<r);post({t:'call',f:'seq_set_cell',a:[s,r,on]});emit(line)}
       else if(c=='flag'){const s=+a[2],b=a[3]=='a'?1:2,on=+a[4];SQ.steps[s][1]=on?SQ.steps[s][1]|b:SQ.steps[s][1]&~b;post({t:'call',f:'seq_set_flag',a:[s,b,on]});emit(line)}
       else if(c=='clear'){SQ.steps.forEach(s=>{s[0]=0;s[1]=0});post({t:'call',f:'seq_clear',a:[]});emit('seqreload')}
-      else if(c=='load'){const i=+a[2];if(!D.patterns[i]){emit('err Pattern-Platz ist leer');continue}
-        Object.assign(SQ,pat(i));let out='seqreload';if(!line.includes('nosound'))out+='\n'+loadPreset(D.patterns[i].preset);
+      else if(c=='load'){const i=+a[2];if(!PAT[i]){emit('err Pattern-Platz ist leer');continue}
+        Object.assign(SQ,JSON.parse(JSON.stringify(PAT[i])),{slot:i});let out='seqreload';if(!line.includes('nosound')&&PAT[i].preset>=0)out+='\n'+(loadPreset(PAT[i].preset)||'');
         post({t:'seqsync',s:SQ});emit(out)}
-      else if(c=='save'){const i=+a[2];SQ.patterns[i]=a.slice(3).join(' ')||('Pattern '+(i+1));SQ.slot=i;emit(`seqreload\nmsg Pattern auf Platz ${i+1} gespeichert (nur in der Vorschau)`)}
+      else if(c=='save'){const i=+a[2];SQ.patterns[i]=a.slice(3).join(' ')||('Pattern '+(i+1));SQ.slot=i;
+        PAT[i]={slot:i,name:SQ.patterns[i],bpm:SQ.bpm,swing:SQ.swing,gate:SQ.gate,length:SQ.length,base:SQ.base,preset:ST.cur,steps:JSON.parse(JSON.stringify(SQ.steps))};emit(`seqreload\nmsg Pattern auf Platz ${i+1} gespeichert (nur in der Vorschau)`)}
     }
     else if(a[0]=='wifi'||a[0]=='wififorget')emit('msg Vorschau: WLAN wird nur am Gerät geändert');
   }}
@@ -174,7 +191,7 @@ def main():
     marker = "<script>\n'use strict';"
     assert marker in html, 'Skript-Anfang in index.html nicht gefunden'
     html = html.replace(marker, mock + marker, 1)
-    html = html.replace('<title>ESP32 Synth</title>', '<title>ESP32 Synth – Vorschau</title>')
+    html = html.replace('<title>MES – Multi-Engine Synth</title>', '<title>MES – Vorschau</title>')
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     open(out, 'w', encoding='utf-8').write(html)
     print(f'{out}: {len(html) // 1024} KB (WebAssembly {len(wasm) // 1024} KB)')

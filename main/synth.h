@@ -1,5 +1,5 @@
 /*
- * ESP32 USB Synth - Klangerzeugung mit umschaltbaren Engines
+ * MES - Multi-Engine Synth: Klangerzeugung mit umschaltbaren Engines
  *
  *   0  Poly VA     8 Stimmen, 2 Oszillatoren, Multimode-Filter, LFO
  *   1  Mono 3-OSC  3 Oszillatoren, 24-dB-Kaskadenfilter, Glide (im Stil der
@@ -13,6 +13,13 @@
  *   5  Drums       synthetisches Drumkit (im Stil der Drumcomputer der 80er)
  *   6  String Machine  16 Stimmen, Register 16'/8'/4', Ensemble, Phaser
  *                  (im Stil der String-Ensembles der 70er)
+ *   7  Wavetable   8 Stimmen, 4 Tabellen mit je 16 Wellen, Filter, Mod-Hüllkurve
+ *   8  Macro Osc   6 Stimmen, 8 Klangmodelle mit Harmonics/Timbre/Morph und
+ *                  Lowpass-Gate (angelehnt an moderne Makro-Oszillator-Module)
+ *   9  Saiten & Mallets  8 Stimmen, Physical Modeling (Karplus-Strong, modal)
+ *  10  Orgel       12 Stimmen, 9 Zugriegel, Percussion, Klick, Rotor-Effekt
+ *  11  Chiptune    4 Stimmen, Puls/Dreieck/Säge/Rauschen, Arpeggio, Bitcrusher
+ *                  (im Stil der 8-Bit-Soundchips)
  *
  * Parameter: 64 Plätze. 0..P_ENGINE_BASE-1 gelten für alle Engines
  * (Engine-Wahl, Drive, Effekte, Master), die übrigen Plätze haben je
@@ -51,7 +58,8 @@ typedef struct {
     int8_t        cc;       /* MIDI-CC-Nummer, -1 = keine      */
 } param_def_t;
 
-enum { ENG_VA = 0, ENG_MONO, ENG_ACID, ENG_DCO, ENG_FM, ENG_DRUM, ENG_STR, NUM_ENGINES };
+enum { ENG_VA = 0, ENG_MONO, ENG_ACID, ENG_DCO, ENG_FM, ENG_DRUM, ENG_STR,
+       ENG_WT, ENG_MACRO, ENG_PLUCK, ENG_ORGAN, ENG_CHIP, NUM_ENGINES };
 
 /* ---- gemeinsame Parameter ---- */
 enum {
@@ -129,6 +137,45 @@ enum {
     STR_END
 };
 
+/* ---- Wavetable ---- */
+enum {
+    WT_TABLE = P_ENGINE_BASE, WT_POS, WT_ENV_POS, WT_LFO_POS, WT_LFO_RATE, WT_DETUNE, WT_SUB,
+    WT_CUTOFF, WT_RESO, WT_FLT_ENV, WT_KEYTRACK,
+    WT_MA, WT_MD, WT_MS, WT_MR, WT_AA, WT_AD, WT_AS, WT_AR,
+    WT_END
+};
+
+/* ---- Macro Osc ---- */
+enum {
+    MC_MODEL = P_ENGINE_BASE, MC_HARM, MC_TIMBRE, MC_MORPH, MC_ENV_TIMBRE, MC_ENV_MORPH,
+    MC_DECAY, MC_SUSTAIN, MC_LPG_COLOR, MC_LFO_RATE, MC_LFO_TIMBRE,
+    MACRO_END
+};
+
+/* ---- Saiten & Mallets ---- */
+enum {
+    PL_MODEL = P_ENGINE_BASE, PL_DECAY, PL_BRIGHT, PL_POSITION, PL_HARD, PL_STRUCT, PL_DAMP, PL_TREMOLO,
+    PLUCK_END
+};
+
+/* ---- Orgel ---- */
+enum {
+    OR_D1 = P_ENGINE_BASE,   /* 9 Zugriegel: 16' 5 1/3' 8' 4' 2 2/3' 2' 1 3/5' 1 1/3' 1' */
+    OR_PERC = OR_D1 + 9, OR_PERC_FAST, OR_PERC_LVL, OR_CLICK, OR_LESLIE, OR_LESLIE_MIX,
+    ORGAN_END
+};
+
+/* ---- Chiptune ---- */
+enum {
+    CH_WAVE = P_ENGINE_BASE, CH_PW, CH_PWM_RATE, CH_PWM_DEPTH,
+    CH_A, CH_D, CH_S, CH_R,
+    CH_FLT, CH_CUTOFF, CH_RESO,
+    CH_ARP, CH_ARP_RATE, CH_VIB, CH_VIB_DELAY, CH_BITS, CH_DOWNSAMPLE,
+    CHIP_END
+};
+
+_Static_assert((int)WT_END <= (int)NUM_PARAMS && (int)MACRO_END <= (int)NUM_PARAMS && (int)PLUCK_END <= (int)NUM_PARAMS &&
+               (int)ORGAN_END <= (int)NUM_PARAMS && (int)CHIP_END <= (int)NUM_PARAMS, "zu viele Engine-Parameter");
 _Static_assert((int)FM_END <= (int)NUM_PARAMS && (int)DRUM_END <= (int)NUM_PARAMS && (int)STR_END <= (int)NUM_PARAMS,
                "zu viele Engine-Parameter");
 _Static_assert((int)VA_END <= (int)NUM_PARAMS && (int)MONO_END <= (int)NUM_PARAMS &&

@@ -6,9 +6,12 @@
  *     p <id> <wert>          Parameter setzen
  *     n <note> <velocity>    Note an (velocity 0 = aus)
  *     m <status> <d1> <d2>   beliebige MIDI-Nachricht
- *     load <slot>            Preset laden (0..15)
- *     save <slot> [name]     Preset speichern
- *     erase <slot>           Preset löschen
+ *     load <nr>              Preset laden (nr = Bank * 128 + Platz, Bank = Engine)
+ *     save <nr> [name]       aktuellen Klang speichern (Platz in der Bank der aktuellen Engine)
+ *     erase <nr>             Preset löschen
+ *     bput <nr> <64 Werte>\t<name>   Preset direkt schreiben (Bank-Import)
+ *     pput <platz> <bpm> <swing> <gate> <länge> <grundton> <preset> {<noten> <flags>}×16\t<name>
+ *                            Pattern direkt schreiben (Wiederherstellung)
  *     panic                  alle Noten aus
  *     wifi <ssid>\t<pass>    WLAN-Zugang speichern und neu starten
  *     wififorget             WLAN-Zugang löschen (Access-Point-Modus) und neu starten
@@ -18,12 +21,16 @@
  *     seq load <slot> [nosound], seq save <slot> [name], seq erase <slot>
  *   Gerät → Client
  *     p <id> <wert>          Parameter hat sich geändert
- *     preset <slot>          aktuelles Preset
+ *     preset <nr>            aktuelles Preset
  *     presets                Preset-Liste neu laden (/api/state)
  *     stat <stimmen> <usb> <stream>
  *     seqstep <n>            aktueller Schritt (-1 = gestoppt)
  *     seq ...                Änderung am Pattern (wie oben), seqreload = /api/seq neu laden
  *     msg <text> / err <text>
+ *
+ * HTTP: /api/state (Parameter der aktuellen Engine, Presets ihrer Bank),
+ *       /api/seq, /api/defs?e=<engine>, /api/bank?b=<bank> (Export als JSON),
+ *       /api/patterns (alle Patterns als JSON)
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -163,26 +170,62 @@ static void handle_line(httpd_req_t *req, char *line)
         if (sscanf(line + 2, "%d %d %d", &st, &d1, &d2) == 3 && st >= 0x80 && st < 0xF0)
             synth_midi((uint8_t)st, (uint8_t)d1, (uint8_t)d2);
     } else if (!strncmp(line, "load ", 5)) {
-        int slot = atoi(line + 5);
-        if (preset_load(slot) == ESP_OK) {
-            snprintf(out, sizeof(out), "preset %d", slot);
+        int index = atoi(line + 5);
+        if (preset_load(index) == ESP_OK) {
+            snprintf(out, sizeof(out), "preset %d", index);
             web_broadcast(out);
         } else {
-            snprintf(out, sizeof(out), "err Speicherplatz %d ist leer", slot + 1);
+            snprintf(out, sizeof(out), "err Speicherplatz %d ist leer", index % PRESET_SLOTS + 1);
             ws_reply(req, out);
         }
     } else if (!strncmp(line, "save ", 5)) {
         char *name = NULL;
-        int slot = (int)strtol(line + 5, &name, 10);
+        int index = (int)strtol(line + 5, &name, 10);
         while (name && *name == ' ') name++;
-        if (preset_save(slot, name) == ESP_OK) {
-            snprintf(out, sizeof(out), "preset %d\npresets\nmsg Gespeichert auf Platz %d", slot, slot + 1);
+        esp_err_t e = preset_save(index, name);
+        if (e == ESP_OK) {
+            snprintf(out, sizeof(out), "preset %d\npresets\nmsg Gespeichert auf Platz %d", index, index % PRESET_SLOTS + 1);
             web_broadcast(out);
         } else {
-            ws_reply(req, "err Speichern fehlgeschlagen");
+            ws_reply(req, e == ESP_ERR_INVALID_STATE ? "err Nur in die Bank der aktuellen Engine speicherbar"
+                                                     : "err Speichern fehlgeschlagen");
         }
     } else if (!strncmp(line, "erase ", 6)) {
         if (preset_erase(atoi(line + 6)) == ESP_OK) web_broadcast("presets");
+    } else if (!strncmp(line, "bput ", 5)) {
+        char *name = strchr(line, '\t');
+        if (name) *name++ = 0;
+        char *s = line + 5, *end;
+        int index = (int)strtol(s, &end, 10);
+        float v[NUM_PARAMS];
+        int n = 0;
+        for (s = end; n < NUM_PARAMS; n++) {
+            v[n] = strtof(s, &end);
+            if (end == s || !isfinite(v[n])) break;
+            s = end;
+        }
+        if (n == NUM_PARAMS && preset_put(index, name, v) == ESP_OK) ws_reply(req, "bok");
+        else ws_reply(req, "err Preset-Import fehlgeschlagen");
+    } else if (!strncmp(line, "pput ", 5)) {
+        char *name = strchr(line, '\t');
+        if (name) *name++ = 0;
+        seq_pattern_t p;
+        memset(&p, 0, sizeof(p));
+        int slot, len, base, preset, used = 0;
+        char *s = line + 5;
+        bool ok = sscanf(s, "%d %f %f %f %d %d %d%n", &slot, &p.bpm, &p.swing, &p.gate, &len, &base, &preset, &used) == 7;
+        s += used;
+        for (int i = 0; ok && i < SEQ_STEPS; i++) {
+            unsigned long notes; unsigned fl;
+            ok = sscanf(s, " %lu %u%n", &notes, &fl, &used) == 2;
+            s += used;
+            p.steps[i].notes = (uint32_t)notes;
+            p.steps[i].flags = (uint8_t)fl;
+        }
+        p.length = (uint8_t)len; p.base_note = (uint8_t)base; p.preset = (int16_t)preset;
+        strlcpy(p.name, name ? name : "Import", sizeof(p.name));
+        if (ok && pattern_put(slot, &p) == ESP_OK) ws_reply(req, "pok");
+        else ws_reply(req, "err Pattern-Import fehlgeschlagen");
     } else if (!strncmp(line, "seq ", 4)) {
         handle_seq(req, line + 4);
     } else if (!strcmp(line, "panic")) {
@@ -238,7 +281,7 @@ static esp_err_t index_handler(httpd_req_t *req)
 
 static esp_err_t state_handler(httpd_req_t *req)
 {
-    const size_t cap = 24576;
+    const size_t cap = 32768;
     char *b = malloc(cap);
     if (!b) return httpd_resp_send_500(req);
     size_t n = snprintf(b, cap, "{\"params\":[");
@@ -250,8 +293,9 @@ static esp_err_t state_handler(httpd_req_t *req)
                       i ? "," : "", i, d->name, d->label, d->group, d->unit, d->min, d->max, d->def, d->step,
                       (int)d->curve, d->options ? d->options : "", d->cc, synth_get_param(i));
     }
-    if (n < cap) n += snprintf(b + n, cap - n, "],\"ebase\":%d,\"presets\":", P_ENGINE_BASE);
-    if (n < cap) n += preset_list_json(b + n, cap - n);
+    int bank = (int)synth_get_param(P_ENGINE);
+    if (n < cap) n += snprintf(b + n, cap - n, "],\"ebase\":%d,\"bank\":%d,\"banksize\":%d,\"presets\":", P_ENGINE_BASE, bank, PRESET_SLOTS);
+    if (n < cap) n += preset_list_json(bank, b + n, cap - n);
     if (n < cap) n += snprintf(b + n, cap - n, ",\"preset\":%d,\"wifi\":", preset_current());
     if (n < cap) n += wifi_status_json(b + n, cap - n);
     if (n < cap) n += snprintf(b + n, cap - n, "}");
@@ -261,6 +305,105 @@ static esp_err_t state_handler(httpd_req_t *req)
     esp_err_t r = httpd_resp_send(req, b, n);
     free(b);
     return r;
+}
+
+static int query_int(httpd_req_t *req, const char *key, int def)
+{
+    char q[48], v[12];
+    if (httpd_req_get_url_query_str(req, q, sizeof(q)) == ESP_OK && httpd_query_key_value(q, key, v, sizeof(v)) == ESP_OK)
+        return atoi(v);
+    return def;
+}
+
+static void json_str(char *dst, size_t cap, const char *s)
+{
+    size_t n = 0;
+    for (; s && *s && n + 1 < cap; s++) dst[n++] = (*s == '"' || *s == '\\' || (unsigned char)*s < 0x20) ? '\'' : *s;
+    dst[n] = 0;
+}
+
+/* Namen und Standardwerte der Parameter einer Engine (für den Bank-Import im Browser) */
+static esp_err_t defs_handler(httpd_req_t *req)
+{
+    int e = query_int(req, "e", 0);
+    if (e < 0 || e >= NUM_ENGINES) return httpd_resp_send_404(req);
+    const size_t cap = 6144;
+    char *b = malloc(cap);
+    if (!b) return httpd_resp_send_500(req);
+    size_t n = snprintf(b, cap, "{\"engine\":%d,\"name\":\"%s\",\"params\":[", e, synth_engine_name(e));
+    for (int i = 0; i < NUM_PARAMS && n < cap; i++) {
+        const param_def_t *d = synth_param_def_for(e, i);
+        n += snprintf(b + n, cap - n, "%s{\"name\":\"%s\",\"def\":%g}", i ? "," : "", d->name, d->def);
+    }
+    if (n < cap) n += snprintf(b + n, cap - n, "]}");
+    if (n >= cap) { free(b); return httpd_resp_send_500(req); }
+    httpd_resp_set_type(req, "application/json; charset=utf-8");
+    esp_err_t r = httpd_resp_send(req, b, n);
+    free(b);
+    return r;
+}
+
+/* Bank-Export: alle belegten Plätze einer Bank, Werte nach Parameternamen */
+static esp_err_t bank_handler(httpd_req_t *req)
+{
+    int bank = query_int(req, "b", 0);
+    if (bank < 0 || bank >= PRESET_BANKS) return httpd_resp_send_404(req);
+    char *b = malloc(3072);
+    if (!b) return httpd_resp_send_500(req);
+    httpd_resp_set_type(req, "application/json; charset=utf-8");
+    char fn[96];
+    snprintf(fn, sizeof(fn), "attachment; filename=\"MES-Bank-%02d.json\"", bank + 1);
+    httpd_resp_set_hdr(req, "Content-Disposition", fn);
+    int n = snprintf(b, 3072, "{\"mes_bank\":1,\"engine_id\":%d,\"engine\":\"%s\",\"presets\":[", bank, synth_engine_name(bank));
+    httpd_resp_send_chunk(req, b, n);
+    bool first = true;
+    for (int slot = 0; slot < PRESET_SLOTS; slot++) {
+        char name[PRESET_NAME_LEN], safe[PRESET_NAME_LEN];
+        float v[NUM_PARAMS];
+        if (!preset_get(PRESET_INDEX(bank, slot), name, sizeof(name), v)) continue;
+        json_str(safe, sizeof(safe), name);
+        n = snprintf(b, 3072, "%s{\"slot\":%d,\"name\":\"%s\",\"values\":{", first ? "" : ",", slot, safe);
+        bool f2 = true;
+        for (int i = 1; i < NUM_PARAMS && n < 3000; i++) {
+            const param_def_t *d = synth_param_def_for(bank, i);
+            if (!d->name[0]) continue;
+            n += snprintf(b + n, 3072 - n, "%s\"%s\":%g", f2 ? "" : ",", d->name, v[i]);
+            f2 = false;
+        }
+        n += snprintf(b + n, 3072 - n, "}}");
+        httpd_resp_send_chunk(req, b, n);
+        first = false;
+    }
+    httpd_resp_send_chunk(req, "]}", 2);
+    free(b);
+    return httpd_resp_send_chunk(req, NULL, 0);
+}
+
+/* Alle Patterns (für die Komplettsicherung) */
+static esp_err_t patterns_handler(httpd_req_t *req)
+{
+    char *b = malloc(1024);
+    if (!b) return httpd_resp_send_500(req);
+    httpd_resp_set_type(req, "application/json; charset=utf-8");
+    httpd_resp_send_chunk(req, "[", 1);
+    bool first = true;
+    for (int slot = 0; slot < PATTERN_SLOTS; slot++) {
+        seq_pattern_t p;
+        if (!pattern_get(slot, &p)) continue;
+        char safe[SEQ_NAME_LEN];
+        p.name[SEQ_NAME_LEN - 1] = 0;
+        json_str(safe, sizeof(safe), p.name);
+        int n = snprintf(b, 1024, "%s{\"slot\":%d,\"name\":\"%s\",\"bpm\":%g,\"swing\":%g,\"gate\":%g,\"length\":%d,\"base\":%d,\"preset\":%d,\"steps\":[",
+                         first ? "" : ",", slot, safe, p.bpm, p.swing, p.gate, p.length, p.base_note, p.preset);
+        for (int i = 0; i < SEQ_STEPS; i++)
+            n += snprintf(b + n, 1024 - n, "%s[%lu,%u]", i ? "," : "", (unsigned long)p.steps[i].notes, (unsigned)p.steps[i].flags);
+        n += snprintf(b + n, 1024 - n, "]}");
+        httpd_resp_send_chunk(req, b, n);
+        first = false;
+    }
+    httpd_resp_send_chunk(req, "]", 1);
+    free(b);
+    return httpd_resp_send_chunk(req, NULL, 0);
 }
 
 static esp_err_t seq_handler(httpd_req_t *req)
@@ -313,6 +456,7 @@ void web_server_start(void)
     cfg.lru_purge_enable = true;
     cfg.core_id = 0;
     cfg.stack_size = 6144;
+    cfg.max_uri_handlers = 12;
     if (httpd_start(&s_server, &cfg) != ESP_OK) {
         ESP_LOGE(TAG, "HTTP-Server konnte nicht starten");
         return;
@@ -321,6 +465,9 @@ void web_server_start(void)
         { .uri = "/",          .method = HTTP_GET, .handler = index_handler },
         { .uri = "/api/state", .method = HTTP_GET, .handler = state_handler },
         { .uri = "/api/seq",   .method = HTTP_GET, .handler = seq_handler },
+        { .uri = "/api/defs",  .method = HTTP_GET, .handler = defs_handler },
+        { .uri = "/api/bank",  .method = HTTP_GET, .handler = bank_handler },
+        { .uri = "/api/patterns", .method = HTTP_GET, .handler = patterns_handler },
         { .uri = "/ws",        .method = HTTP_GET, .handler = ws_handler, .is_websocket = true },
     };
     for (size_t i = 0; i < sizeof(uris) / sizeof(uris[0]); i++) httpd_register_uri_handler(s_server, &uris[i]);
