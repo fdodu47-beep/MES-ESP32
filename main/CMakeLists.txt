@@ -2,9 +2,11 @@ idf_component_register(
     SRCS "main.c" "synth.c" "usb_audio_midi.c" "usb_descriptors.c"
          "presets.c" "presets_factory.c" "seq.c" "seq_factory.c" "patterns.c"
          "wifi.c" "web_server.c"
+         "gfx.c" "font_data.c" "panel_ui.c" "panel_task.c" "encoder8.c" "display.c"
     INCLUDE_DIRS "."
     EMBED_FILES "web/index.html"
     REQUIRES usb esp_wifi esp_netif esp_event esp_http_server nvs_flash esp_driver_gpio
+             esp_driver_i2c esp_driver_spi esp_lcd
 )
 
 # tusb_config.h aus diesem Verzeichnis an TinyUSB übergeben

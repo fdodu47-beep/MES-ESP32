@@ -15,3 +15,5 @@ esp_err_t preset_erase(int slot);
 int       preset_current(void);
 /* JSON-Array mit PRESET_SLOTS Einträgen: Name oder null für leere Slots */
 size_t    preset_list_json(char *buf, size_t cap);
+/* Name eines Slots (NVS oder Werksklang); false = leer */
+bool      preset_get_name(int slot, char *buf, int len);

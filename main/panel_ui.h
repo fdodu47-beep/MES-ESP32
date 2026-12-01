@@ -1,0 +1,46 @@
+/*
+ * Bedienoberfläche am Gerät: 8 Drehregler + Display (plattformunabhängig).
+ *
+ * 5 Seiten mit je 8 Reglern. Regler drücken: 1-5 = Seite wählen,
+ * 6/7 = Preset zurück/vor, 8 = Sequencer Start/Stop.
+ * Kippschalter = Feineinstellung (Shift).
+ */
+#pragma once
+#include <stdint.h>
+#include <stdbool.h>
+#include "gfx.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define PANEL_KNOBS 8
+#define PANEL_PAGES 5
+
+/* Rückrufe in die Firmware (Presets/Patterns liegen im NVS) */
+typedef struct {
+    bool (*load_preset)(int slot);
+    int  (*current_preset)(void);
+    bool (*preset_name)(int slot, char *buf, int len);   /* false = Platz leer */
+    bool (*load_pattern)(int slot);
+    int  (*current_pattern)(void);
+    bool (*pattern_name)(int slot, char *buf, int len);
+    int  preset_slots, pattern_slots;
+} panel_hooks_t;
+
+void panel_init(const panel_hooks_t *hooks);
+void panel_tick(uint32_t now_ms);                /* regelmäßig aufrufen */
+void panel_encoder(int knob, int detents);       /* knob 0..7 */
+void panel_button(int knob);                     /* Druck auf Regler */
+void panel_set_fine(bool fine);                  /* Kippschalter */
+int  panel_page(void);
+
+/* Zeichnet den aktuellen Zustand. Rückgabe: Prüfsumme des Bildes */
+uint32_t panel_render(gfx_t *g);
+
+/* Wunschfarben der 9 LEDs (8 Regler + Schalter) als 0xRRGGBB */
+void panel_leds(uint32_t rgb[9]);
+
+#ifdef __cplusplus
+}
+#endif

@@ -29,6 +29,7 @@
 #include "presets.h"
 #include "wifi.h"
 #include "web_server.h"
+#include "panel_task.h"
 
 static const char *TAG = "main";
 
@@ -179,6 +180,7 @@ void app_main(void)
 
     wifi_start();
     web_server_start();
+    panel_task_start();
 
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(10000));

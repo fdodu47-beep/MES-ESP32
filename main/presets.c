@@ -141,3 +141,15 @@ size_t preset_list_json(char *buf, size_t cap)
     if (n < cap) n += snprintf(buf + n, cap - n, "]");
     return n;
 }
+
+bool preset_get_name(int slot, char *buf, int len)
+{
+    if (slot < 0 || slot >= PRESET_SLOTS) return false;
+    preset_blob_t b;
+    bool ok = false;
+    lock();
+    if (read_blob(slot, &b)) { snprintf(buf, len, "%s", b.name); ok = true; }
+    else if (preset_factory_name(slot)) { snprintf(buf, len, "%s", preset_factory_name(slot)); ok = true; }
+    unlock();
+    return ok;
+}

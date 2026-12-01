@@ -1,0 +1,303 @@
+/*
+ * Bedienoberfläche am Gerät (siehe panel_ui.h)
+ *
+ * Layout 240 x 240 (passt auch auf 240 x 320, dann mit mehr Abstand):
+ *   Kopfzeile:  Seitennummer + Seitenname in Seitenfarbe
+ *   Zeile 2:    Preset-Name, rechts Sequencer-Lauflicht
+ *   8 Zeilen:   Reglernummer, Bezeichnung, Wert, Balken
+ */
+#include <stdio.h>
+#include <string.h>
+#include <math.h>
+#include <stdlib.h>
+#include "panel_ui.h"
+#include "synth.h"
+#include "seq.h"
+
+/* Sonderfunktionen neben normalen Parametern */
+enum { SP_NONE = 1000, SP_PRESET, SP_PATTERN, SP_BPM, SP_SWING, SP_GATE };
+
+typedef struct { const char *title; uint32_t color; int knob[PANEL_KNOBS]; const char *label[PANEL_KNOBS]; } page_t;
+
+static const page_t s_pages[PANEL_PAGES] = {
+    {"OSZILLATOREN", 0xFF8A3D, {P_OSC1_WAVE, P_OSC2_WAVE, P_OSC2_SEMI, P_OSC2_FINE, P_OSC_MIX, P_PW, P_NOISE, P_DRIVE}, {0}},
+    {"FILTER", 0x5AA2F0, {P_FLT_TYPE, P_CUTOFF, P_RESO, P_FLT_ENV, P_FENV_A, P_FENV_D, P_FENV_S, P_FENV_R},
+     {0, 0, 0, 0, "Hüllkurve Attack", "Hüllkurve Decay", "Hüllkurve Sustain", "Hüllkurve Release"}},
+    {"AMP & LFO", 0x3CC08E, {P_AENV_A, P_AENV_D, P_AENV_S, P_AENV_R, P_LFO_RATE, P_LFO_WAVE, P_LFO_PITCH, P_LFO_FILTER},
+     {"Amp Attack", "Amp Decay", "Amp Sustain", "Amp Release", "LFO-Rate", "LFO-Form", 0, 0}},
+    {"EFFEKTE", 0xA078F0, {P_CHORUS_MODE, P_CHORUS_MIX, P_DLY_TIME, P_DLY_FB, P_DLY_MIX, P_REV_SIZE, P_REV_DAMP, P_REV_MIX},
+     {"Chorus", "Chorus-Anteil", "Delay-Zeit", "Delay-Feedback", "Delay-Anteil", "Hall-Größe", "Hall-Dämpfung", "Hall-Anteil"}},
+    {"PRESET & SEQ", 0xE6BE50, {SP_PRESET, SP_PATTERN, SP_BPM, SP_SWING, SP_GATE, P_VOLUME, P_KEYTRACK, P_VEL_SENS}, {0}},
+};
+
+static panel_hooks_t s_h;
+static int      s_page;
+static bool     s_fine;
+static uint32_t s_now, s_touch_ms[PANEL_KNOBS];
+static int      s_touched = -1;
+/* Preset/Pattern-Auswahl wird erst nach kurzer Pause geladen */
+static int      s_sel_preset = -1, s_sel_pattern = -1;
+static uint32_t s_sel_ms;
+static uint32_t s_msg_until;
+static char     s_msg[48];
+
+static uint16_t c565(uint32_t rgb) { return RGB565((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255); }
+
+void panel_init(const panel_hooks_t *hooks) { s_h = *hooks; }
+int  panel_page(void) { return s_page; }
+void panel_set_fine(bool fine) { s_fine = fine; }
+
+static void flash(const char *m) { snprintf(s_msg, sizeof(s_msg), "%s", m); s_msg_until = s_now + 1200; }
+
+/* ------------------------------------------------------------------ */
+/* Werte ändern                                                        */
+/* ------------------------------------------------------------------ */
+static float to_norm(const param_def_t *d, float v)
+{
+    if (d->curve == CURVE_LOG) return logf(v / d->min) / logf(d->max / d->min);
+    return (v - d->min) / (d->max - d->min);
+}
+
+static float from_norm(const param_def_t *d, float n)
+{
+    if (n < 0.f) n = 0.f;
+    if (n > 1.f) n = 1.f;
+    if (d->curve == CURVE_LOG) return d->min * powf(d->max / d->min, n);
+    return d->min + n * (d->max - d->min);
+}
+
+static int next_slot(int cur, int dir, int count, bool (*name)(int, char *, int))
+{
+    char tmp[4];
+    int s = cur;
+    for (int i = 0; i < count; i++) {
+        s = (s + dir + count) % count;
+        if (name(s, tmp, sizeof(tmp))) return s;
+    }
+    return cur;
+}
+
+void panel_encoder(int knob, int detents)
+{
+    if (knob < 0 || knob >= PANEL_KNOBS || detents == 0) return;
+    s_touch_ms[knob] = s_now;
+    s_touched = knob;
+    int id = s_pages[s_page].knob[knob];
+    /* schnelles Drehen beschleunigt */
+    float accel = (abs(detents) >= 3) ? 4.f : 1.f;
+
+    if (id < NUM_PARAMS) {
+        const param_def_t *d = &g_param_defs[id];
+        float v = synth_get_param(id);
+        if (d->step >= 1.f) {
+            v += (float)detents * d->step;
+        } else {
+            float step = s_fine ? 0.002f : 0.01f;
+            v = from_norm(d, to_norm(d, v) + (float)detents * step * accel);
+        }
+        synth_set_param(id, v);
+        return;
+    }
+    const seq_pattern_t *p = seq_get();
+    int dir = detents > 0 ? 1 : -1;
+    switch (id) {
+    case SP_PRESET: {
+        int base = s_sel_preset >= 0 ? s_sel_preset : s_h.current_preset();
+        for (int i = 0; i < abs(detents); i++) base = next_slot(base, dir, s_h.preset_slots, s_h.preset_name);
+        s_sel_preset = base; s_sel_ms = s_now;
+        break;
+    }
+    case SP_PATTERN: {
+        int base = s_sel_pattern >= 0 ? s_sel_pattern : s_h.current_pattern();
+        for (int i = 0; i < abs(detents); i++) base = next_slot(base, dir, s_h.pattern_slots, s_h.pattern_name);
+        s_sel_pattern = base; s_sel_ms = s_now;
+        break;
+    }
+    case SP_BPM:   seq_set_bpm(p->bpm + (float)detents * (s_fine ? 0.1f : 1.f) * accel); break;
+    case SP_SWING: seq_set_swing(p->swing + (float)detents * 0.01f); break;
+    case SP_GATE:  seq_set_gate(p->gate + (float)detents * 0.01f); break;
+    default: break;
+    }
+}
+
+void panel_button(int knob)
+{
+    char m[48];
+    if (knob >= 0 && knob < PANEL_PAGES) {
+        s_page = knob;
+        s_touched = -1;
+        return;
+    }
+    if (knob == 5 || knob == 6) {
+        int s = next_slot(s_h.current_preset(), knob == 5 ? -1 : 1, s_h.preset_slots, s_h.preset_name);
+        if (s_h.load_preset(s)) {
+            char n[24] = "";
+            s_h.preset_name(s, n, sizeof(n));
+            snprintf(m, sizeof(m), "%02d %s", s + 1, n);
+            flash(m);
+        }
+        return;
+    }
+    if (knob == 7) {
+        bool play = !seq_is_playing();
+        seq_play(play);
+        flash(play ? "Sequencer Start" : "Sequencer Stop");
+    }
+}
+
+void panel_tick(uint32_t now_ms)
+{
+    s_now = now_ms;
+    /* Preset/Pattern 400 ms nach dem letzten Drehen laden */
+    if ((s_sel_preset >= 0 || s_sel_pattern >= 0) && now_ms - s_sel_ms > 400) {
+        if (s_sel_preset >= 0 && s_sel_preset != s_h.current_preset()) s_h.load_preset(s_sel_preset);
+        if (s_sel_pattern >= 0 && s_sel_pattern != s_h.current_pattern()) s_h.load_pattern(s_sel_pattern);
+        s_sel_preset = s_sel_pattern = -1;
+    }
+    if (s_touched >= 0 && now_ms - s_touch_ms[s_touched] > 2500) s_touched = -1;
+}
+
+/* ------------------------------------------------------------------ */
+/* Anzeige                                                             */
+/* ------------------------------------------------------------------ */
+static void fmt_param(int id, char *out, int len)
+{
+    const param_def_t *d = &g_param_defs[id];
+    float v = synth_get_param(id);
+    if (d->curve == CURVE_ENUM) {
+        int idx = (int)lroundf(v - d->min), i = 0;
+        const char *o = d->options;
+        while (i < idx && (o = strchr(o, '|'))) { o++; i++; }
+        const char *e = o ? strchr(o, '|') : NULL;
+        int n = o ? (e ? (int)(e - o) : (int)strlen(o)) : 0;
+        if (n >= len) n = len - 1;
+        memcpy(out, o ? o : "", n);
+        out[n] = 0;
+        return;
+    }
+    if (!strcmp(d->unit, "Hz")) {
+        if (v >= 1000.f) snprintf(out, len, "%.2f kHz", v / 1000.f);
+        else if (v < 10.f) snprintf(out, len, "%.2f Hz", v);
+        else snprintf(out, len, "%.0f Hz", v);
+    } else if (!strcmp(d->unit, "s")) {
+        if (v < 1.f) snprintf(out, len, "%.0f ms", v * 1000.f);
+        else snprintf(out, len, "%.2f s", v);
+    } else if (!strcmp(d->unit, "%")) {
+        snprintf(out, len, "%.0f %%", v * 100.f);
+    } else if (!strcmp(d->unit, "st") || !strcmp(d->unit, "ct")) {
+        if (d->step >= 1.f) snprintf(out, len, "%s%.0f %s", (v > 0 && d->min < 0) ? "+" : "", v, d->unit);
+        else snprintf(out, len, "%.2f %s", v, d->unit);
+    } else if (!strcmp(d->unit, "oct")) {
+        snprintf(out, len, "%s%.1f Okt", (v > 0 && d->min < 0) ? "+" : "", v);
+    } else {
+        snprintf(out, len, "%.2f", v);
+    }
+    for (char *c = out; *c; c++) if (*c == '.') *c = ',';   /* deutsches Komma */
+}
+
+static void knob_text(int id, char *label, int llen, char *val, int vlen, float *norm)
+{
+    char tmp[24];
+    const seq_pattern_t *p = seq_get();
+    *norm = -1.f;
+    if (id < NUM_PARAMS) {
+        const param_def_t *d = &g_param_defs[id];
+        snprintf(label, llen, "%s", d->label);
+        fmt_param(id, val, vlen);
+        *norm = to_norm(d, synth_get_param(id));
+        return;
+    }
+    switch (id) {
+    case SP_PRESET: {
+        int s = s_sel_preset >= 0 ? s_sel_preset : s_h.current_preset();
+        snprintf(label, llen, "Preset");
+        if (s >= 0 && s_h.preset_name(s, tmp, sizeof(tmp))) snprintf(val, vlen, "%02d %s", s + 1, tmp);
+        else snprintf(val, vlen, "–");
+        break;
+    }
+    case SP_PATTERN: {
+        int s = s_sel_pattern >= 0 ? s_sel_pattern : s_h.current_pattern();
+        snprintf(label, llen, "Pattern");
+        if (s >= 0 && s_h.pattern_name(s, tmp, sizeof(tmp))) snprintf(val, vlen, "%02d %s", s + 1, tmp);
+        else snprintf(val, vlen, "–");
+        break;
+    }
+    case SP_BPM:   snprintf(label, llen, "Tempo"); snprintf(val, vlen, "%.0f BPM", p->bpm); *norm = (p->bpm - 40.f) / 200.f; break;
+    case SP_SWING: snprintf(label, llen, "Swing"); snprintf(val, vlen, "%.0f %%", p->swing * 100.f); *norm = p->swing * 2.f; break;
+    case SP_GATE:  snprintf(label, llen, "Gate");  snprintf(val, vlen, "%.0f %%", p->gate * 100.f); *norm = p->gate; break;
+    default: label[0] = val[0] = 0; break;
+    }
+}
+
+uint32_t panel_render(gfx_t *g)
+{
+    const page_t *pg = &s_pages[s_page];
+    const uint16_t bg = RGB565(16, 18, 22), fg = RGB565(235, 235, 232), mut = RGB565(130, 134, 142);
+    const uint16_t accent = c565(pg->color), line = RGB565(44, 48, 56);
+    char buf[48], label[32], val[48];
+
+    gfx_fill(g, bg);
+
+    /* Kopfzeile */
+    gfx_rect(g, 0, 0, g->w, 28, accent);
+    snprintf(buf, sizeof(buf), "%d", s_page + 1);
+    gfx_rect(g, 4, 4, 20, 20, bg);
+    gfx_text(g, &font_bold, 14, 4, buf, accent, ALIGN_CENTER);
+    gfx_text(g, &font_bold, 30, 4, pg->title, bg, ALIGN_LEFT);
+    if (s_fine) gfx_text(g, &font_small, g->w - 6, 6, "FEIN", bg, ALIGN_RIGHT);
+
+    /* Zeile 2: Preset + Sequencer */
+    int pr = s_h.current_preset();
+    char name[24] = "";
+    if (pr >= 0) s_h.preset_name(pr, name, sizeof(name));
+    snprintf(buf, sizeof(buf), "%02d %s", pr + 1, name);
+    gfx_text(g, &font_small, 6, 31, buf, fg, ALIGN_LEFT);
+    int step = seq_current_step(), len = seq_get()->length;
+    for (int i = 0; i < SEQ_STEPS; i++) {
+        int x = g->w - 6 - (SEQ_STEPS - i) * 6;
+        uint16_t c = (i >= len) ? bg : (i == step ? accent : (step >= 0 ? line : RGB565(30, 33, 39)));
+        gfx_rect(g, x, 36, 5, 7, c);
+    }
+
+    /* 8 Regler */
+    int top = 50, rowh = (g->h - top) / PANEL_KNOBS;
+    for (int k = 0; k < PANEL_KNOBS; k++) {
+        int y = top + k * rowh;
+        float norm;
+        knob_text(pg->knob[k], label, sizeof(label), val, sizeof(val), &norm);
+        if (pg->label[k]) snprintf(label, sizeof(label), "%s", pg->label[k]);
+        bool hot = (k == s_touched);
+        if (hot) gfx_rect(g, 0, y, g->w, rowh - 1, RGB565(34, 38, 46));
+        snprintf(buf, sizeof(buf), "%d", k + 1);
+        gfx_text(g, &font_small, 10, y + 2, buf, hot ? accent : mut, ALIGN_CENTER);
+        gfx_text(g, &font_small, 22, y + 2, label, hot ? fg : RGB565(200, 202, 206), ALIGN_LEFT);
+        gfx_text(g, hot ? &font_bold : &font_small, g->w - 6, y + (hot ? 1 : 2), val, hot ? accent : fg, ALIGN_RIGHT);
+        int bw = g->w - 28;
+        gfx_rect(g, 22, y + rowh - 4, bw, 2, line);
+        if (norm >= 0.f) gfx_rect(g, 22, y + rowh - 4, (int)(bw * (norm > 1.f ? 1.f : norm)), 2, hot ? accent : mut);
+    }
+
+    /* kurze Meldung (Preset geladen, Start/Stop) */
+    if (s_now < s_msg_until) {
+        int w = gfx_text_width(&font_bold, s_msg) + 24, x = (g->w - w) / 2, y = g->h / 2 - 18;
+        gfx_rect(g, x, y, w, 36, accent);
+        gfx_text(g, &font_bold, g->w / 2, y + 8, s_msg, bg, ALIGN_CENTER);
+    }
+
+    /* Prüfsumme (nur neu senden, wenn sich etwas geändert hat) */
+    uint32_t h = 2166136261u;
+    for (int i = 0; i < g->w * g->h; i += 3) h = (h ^ g->px[i]) * 16777619u;
+    return h;
+}
+
+void panel_leds(uint32_t rgb[9])
+{
+    uint32_t c = s_pages[s_page].color;
+    uint32_t dim = ((c >> 16 & 255) / 10) << 16 | ((c >> 8 & 255) / 10) << 8 | ((c & 255) / 10);
+    uint32_t mid = ((c >> 16 & 255) / 4) << 16 | ((c >> 8 & 255) / 4) << 8 | ((c & 255) / 4);
+    for (int k = 0; k < PANEL_KNOBS; k++) rgb[k] = (k == s_touched) ? mid : dim;
+    /* Lauflicht: bei laufendem Sequencer blinkt LED (Schritt % 8) kurz */
+    int st = seq_current_step();
+    if (st >= 0) rgb[st % 8] = 0x303030;
+    rgb[8] = s_fine ? 0x202020 : 0;
+}

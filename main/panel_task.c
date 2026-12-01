@@ -1,0 +1,134 @@
+/*
+ * Verbindet die Geräte-Oberfläche (panel_ui.c) mit der Hardware:
+ * 8Encoder über I²C, ST7789-Display über SPI. Läuft auf Kern 0.
+ * Fehlt eine Komponente, läuft der Rest trotzdem.
+ */
+#include <stdio.h>
+#include <string.h>
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "esp_log.h"
+#include "sdkconfig.h"
+#include "panel_ui.h"
+#include "panel_task.h"
+#include "encoder8.h"
+#include "display.h"
+#include "presets.h"
+#include "patterns.h"
+#include "seq.h"
+#include "web_server.h"
+
+static const char *TAG = "panel";
+
+/* ---- Rückrufe für panel_ui ---- */
+static bool hk_load_preset(int s)
+{
+    if (preset_load(s) != ESP_OK) return false;
+    char m[16];
+    snprintf(m, sizeof(m), "preset %d", s);
+    web_broadcast(m);
+    return true;
+}
+static int  hk_cur_preset(void) { return preset_current(); }
+static bool hk_preset_name(int s, char *b, int l) { return preset_get_name(s, b, l); }
+static bool hk_load_pattern(int s)
+{
+    if (pattern_load(s, true) != ESP_OK) return false;
+    char m[32];
+    snprintf(m, sizeof(m), "seqreload\npreset %d", preset_current());
+    web_broadcast(m);
+    return true;
+}
+static int  hk_cur_pattern(void) { return pattern_current(); }
+static bool hk_pattern_name(int s, char *b, int l) { return pattern_get_name(s, b, l); }
+
+static void panel_task(void *arg)
+{
+    (void)arg;
+    static gfx_t fb;
+    bool have_disp = false, have_enc = false;
+
+#if CONFIG_SYNTH_DISPLAY_ENABLE
+    have_disp = display_init(&fb) == ESP_OK;
+    if (!have_disp) ESP_LOGW(TAG, "Display nicht verfügbar");
+#endif
+#if CONFIG_SYNTH_ENC8_ENABLE
+    have_enc = encoder8_init(CONFIG_SYNTH_ENC8_SDA, CONFIG_SYNTH_ENC8_SCL) == ESP_OK;
+#endif
+    if (!have_disp && !have_enc) {
+        ESP_LOGI(TAG, "Weder Display noch 8Encoder angeschlossen - Panel-Task beendet");
+        vTaskDelete(NULL);
+    }
+
+    panel_hooks_t hk = { hk_load_preset, hk_cur_preset, hk_preset_name,
+                         hk_load_pattern, hk_cur_pattern, hk_pattern_name,
+                         PRESET_SLOTS, PATTERN_SLOTS };
+    panel_init(&hk);
+
+    int32_t cnt[8] = {0}, last[8] = {0}, acc[8] = {0};
+    uint8_t btn[8], btn_rest[8], btn_prev[8] = {0}, sw = 0;
+    uint32_t leds_prev[9] = {0xFFFFFFFF}, leds[9], last_sum = 0;
+    float seq_snap[3] = {0};
+    uint32_t seq_notify_ms = 0;
+    int frame = 0;
+
+    if (have_enc) {
+        encoder8_read_counters(last);
+        /* Ruhezustand der Tasten beim Start merken (Polarität unbekannt) */
+        encoder8_read_buttons(btn_rest);
+        memcpy(btn_prev, btn_rest, sizeof(btn_prev));
+    }
+
+    for (;;) {
+        uint32_t now = (uint32_t)(xTaskGetTickCount() * portTICK_PERIOD_MS);
+        panel_tick(now);
+
+        if (have_enc && encoder8_read_counters(cnt) == ESP_OK) {
+            for (int k = 0; k < 8; k++) {
+                acc[k] += cnt[k] - last[k];
+                last[k] = cnt[k];
+                int det = acc[k] / CONFIG_SYNTH_ENC8_COUNTS_PER_DETENT;
+                if (det) {
+                    acc[k] -= det * CONFIG_SYNTH_ENC8_COUNTS_PER_DETENT;
+                    panel_encoder(k, CONFIG_SYNTH_ENC8_REVERSE ? -det : det);
+                }
+            }
+            if (encoder8_read_buttons(btn) == ESP_OK) {
+                for (int k = 0; k < 8; k++) {
+                    bool down = btn[k] != btn_rest[k], was = btn_prev[k] != btn_rest[k];
+                    if (down && !was) panel_button(k);
+                    btn_prev[k] = btn[k];
+                }
+            }
+            if (encoder8_read_switch(&sw) == ESP_OK) panel_set_fine(sw != 0);
+        }
+
+        /* Sequencer-Werte am Gerät geändert? Dann Weboberfläche nachladen lassen */
+        const seq_pattern_t *p = seq_get();
+        if ((p->bpm != seq_snap[0] || p->swing != seq_snap[1] || p->gate != seq_snap[2]) && now - seq_notify_ms > 300) {
+            seq_snap[0] = p->bpm; seq_snap[1] = p->swing; seq_snap[2] = p->gate;
+            seq_notify_ms = now;
+            web_broadcast("seqreload");
+        }
+
+        /* Display mit ca. 20 Bildern/s, nur bei Änderung senden */
+        if (have_disp && (++frame & 1) == 0) {
+            uint32_t sum = panel_render(&fb);
+            if (sum != last_sum) { display_flush(&fb); last_sum = sum; }
+        }
+
+        if (have_enc) {
+            panel_leds(leds);
+            if (memcmp(leds, leds_prev, sizeof(leds))) {
+                encoder8_set_leds(leds);
+                memcpy(leds_prev, leds, sizeof(leds));
+            }
+        }
+        vTaskDelay(pdMS_TO_TICKS(25));
+    }
+}
+
+void panel_task_start(void)
+{
+    xTaskCreatePinnedToCore(panel_task, "panel", 6144, NULL, 3, NULL, 0);
+}

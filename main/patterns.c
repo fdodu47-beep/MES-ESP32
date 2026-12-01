@@ -145,3 +145,14 @@ size_t pattern_state_json(char *buf, size_t cap)
     if (n < cap) n += snprintf(buf + n, cap - n, "}");
     return n;
 }
+
+bool pattern_get_name(int slot, char *buf, int len)
+{
+    if (slot < 0 || slot >= PATTERN_SLOTS) return false;
+    seq_pattern_t p;
+    lock();
+    bool ok = get_slot(slot, &p);
+    unlock();
+    if (ok) { p.name[SEQ_NAME_LEN - 1] = 0; snprintf(buf, len, "%s", p.name); }
+    return ok;
+}
