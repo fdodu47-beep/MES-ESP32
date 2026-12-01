@@ -67,6 +67,31 @@ Die zwei Buchsen haben verschiedene Aufgaben:
 | UART | „UART“ / „COM“ | Flashen und Log-Ausgabe |
 | USB | „USB“ | Audio + MIDI zum Rechner (nach dem Flashen) |
 
+## Bedienpanel: 8 Drehregler + Display (optional)
+
+Ohne Panel läuft alles wie gehabt über Web und MIDI. Angeschlossen wird:
+
+| Teil | Anschluss am DevKitC |
+|---|---|
+| **M5Stack Unit 8Encoder** (I²C, Grove-Kabel) | Rot → **5V**, Schwarz → **GND**, Gelb (SDA) → **GPIO1**, Weiß (SCL) → **GPIO2** |
+| **ST7789-Display** (z. B. Waveshare 1,3" 240×240) | VCC → **3V3**, GND → **GND**, DIN → **GPIO11**, CLK → **GPIO12**, CS → **GPIO10**, DC → **GPIO9**, RST → **GPIO14**, BL → **GPIO13** |
+
+Die Firmware erkennt beim Start, was angeschlossen ist. Pins, Displaygröße (240×240 oder 240×320), Drehrichtung und Empfindlichkeit lassen sich in `menuconfig` unter „ESP32 USB Synth → Bedienpanel“ ändern.
+
+**Bedienung**
+
+| Aktion | Wirkung |
+|---|---|
+| Regler 1–8 drehen | Parameter der aktuellen Seite ändern (schnell drehen = größere Schritte) |
+| Regler 1–5 drücken | Seite wählen: 1 Oszillatoren, 2 Filter, 3 Amp & LFO, 4 Effekte, 5 Preset & Sequencer |
+| Regler 6 / 7 drücken | Preset zurück / vor |
+| Regler 8 drücken | Sequencer Start/Stop |
+| Kippschalter | Feineinstellung (10× feinere Schritte, Anzeige „FEIN“) |
+
+Auf Seite 5 wählen Regler 1/2 Preset und Pattern (wird nach kurzer Pause geladen), 3–5 Tempo, Swing, Gate. Die LEDs leuchten in der Farbe der Seite, der gedrehte Regler heller, beim laufenden Sequencer wandert ein Lichtpunkt mit. Alle Änderungen erscheinen sofort auch in der Weboberfläche.
+
+**Falls etwas nicht passt:** Regler reagieren doppelt so schnell → „Zählschritte pro Rastung“ auf 2 stellen. Falsche Drehrichtung → „Drehrichtung umkehren“. Farben falsch → „Farben invertieren“ umschalten. Bild steht auf dem Kopf → „Anzeige um 180° drehen“.
+
 ## Ohne Installation: Firmware aus der Cloud, Flashen im Browser
 
 Jeder Push baut die Firmware automatisch mit GitHub Actions (siehe `.github/workflows/build.yml`).
@@ -168,12 +193,19 @@ main/
   seq.c/.h              Step-Sequencer (plattformunabhängig)
   seq_factory.c         Beispiel-Patterns
   patterns.c/.h         Pattern-Speicher im NVS
+  panel_ui.c/.h         Bedienoberfläche am Gerät (plattformunabhängig)
+  panel_task.c/.h       Anbindung 8Encoder + Display
+  encoder8.c/.h         Treiber M5Stack 8Encoder (I²C)
+  display.c/.h          Treiber ST7789 (SPI, esp_lcd)
+  gfx.c/.h, font_data.c Grafik und Schriften
   wifi.c/.h             WLAN (Heimnetz / Access Point), mDNS
   web_server.c/.h       HTTP + WebSocket
   web/index.html        Weboberfläche (wird in die Firmware eingebettet)
   main.c                Tasks, BOOT-Taste, Status-LED
 test/host_test.c        PC-Test der Klangerzeugung (rendert eine WAV-Datei)
 partitions.csv          Partitionstabelle (256 KB NVS für Presets/Patterns)
+test/panel_render.c     PC-Test der Display-Seiten (Rohbilder)
+tools/gen_font.py       erzeugt main/font_data.c (DejaVu Sans, Bitstream-Vera-Lizenz)
 test/seq_demo.c         PC-Test des Sequencers (alle Beispiel-Patterns als WAV)
 ```
 
@@ -212,8 +244,7 @@ gcc -O2 -DSYNTH_HOST -I../main seq_demo.c ../main/synth.c ../main/seq.c ../main/
 - MIDI-Learn in der Oberfläche
 - Sequencer-Noten zusätzlich als MIDI an die DAW senden, 32 Schritte, Pattern-Ketten
 - Zweite Engine (FM im DX7-Stil), Arpeggiator, Glide/Slide für Acid-Lines
-- Hardware-Erweiterung: Drehgeber + Display (Standard-Variante)
 
 ## Lizenz
 
-Eigener Code: frei verwendbar (MIT). TinyUSB, ESP-IDF und Komponenten unterliegen ihren eigenen Lizenzen.
+Eigener Code: frei verwendbar (MIT). TinyUSB, ESP-IDF und Komponenten unterliegen ihren eigenen Lizenzen. Die eingebettete Schrift DejaVu Sans steht unter der Bitstream-Vera-Lizenz.
