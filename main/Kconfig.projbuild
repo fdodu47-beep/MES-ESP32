@@ -21,8 +21,17 @@ menu "ESP32 USB Synth"
         default "esp32-synth"
 
     config SYNTH_LED_GPIO
-        int "GPIO der RGB-LED (DevKitC-1 v1.0: 48, v1.1: 38, -1 = keine)"
+        int "GPIO der RGB-LED (DevKitC-1 v1.1: 38, -1 = keine)"
+        default 38
+        range -1 48
+
+    config SYNTH_LED_GPIO2
+        int "Zweiter GPIO für die RGB-LED (DevKitC-1 v1.0: 48, -1 = keiner)"
         default 48
         range -1 48
+        help
+            Die RGB-LED sitzt je nach Board-Revision an GPIO38 oder GPIO48.
+            Standardmäßig werden beide angesteuert, damit sie auf jeder
+            Revision leuchtet. Wenn du einen der Pins anders nutzt, hier -1.
 
 endmenu

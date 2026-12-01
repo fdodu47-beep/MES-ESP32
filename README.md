@@ -7,7 +7,7 @@ Polyphoner virtuell-analoger Synthesizer für den **ESP32-S3**:
 - **Weboberfläche über WLAN:** alle Parameter, 16 Presets, Klaviatur, WLAN-Einstellungen.
 - Kein Treiber nötig unter Windows 10/11, macOS und Linux.
 
-Zielhardware: **ESP32-S3-DevKitC-1-N8R8**. Andere S3-Boards mit PSRAM gehen auch, siehe „Andere Boards“.
+Zielhardware: **ESP32-S3-DevKitC-1-N16R8** (Original von Espressif, z. B. bei Reichelt). Andere S3-Boards mit PSRAM gehen auch, siehe „Andere Boards“.
 
 > **Status:** Die Firmware baut fehlerfrei in der Cloud (GitHub Actions, ESP-IDF 5.4, TinyUSB 0.21), die Klangerzeugung ist am PC getestet (`test/`). Auf echter Hardware wurde sie **noch nicht getestet**.
 
@@ -29,7 +29,7 @@ Latenz von MIDI bis Audio: ca. 4–6 ms plus Puffer der DAW.
 
 ## Hardware
 
-- ESP32-S3-DevKitC-1-N8R8 (zwei USB-C-Buchsen)
+- ESP32-S3-DevKitC-1-N16R8 (zwei USB-C-Buchsen)
 - USB-C-**Datenkabel**
 - Sonst nichts: Die Status-LED (RGB) und die BOOT-Taste sitzen schon auf dem Board.
 
@@ -73,7 +73,7 @@ In `menuconfig` → „ESP32 USB Synth“ kannst du einstellen:
 - WLAN-Name/-Passwort (optional, geht auch später in der Oberfläche)
 - Name und Passwort des eigenen Access Points (Standard: `ESP32-Synth` / `synth1234`)
 - Hostname (Standard: `esp32-synth` → `http://esp32-synth.local`)
-- GPIO der RGB-LED (48 bei DevKitC-1 v1.0, 38 bei v1.1)
+- GPIOs der RGB-LED (Standard: 38 und 48, passt zu beiden Board-Revisionen)
 
 ## Erste Schritte
 
@@ -153,7 +153,7 @@ gcc -O2 -DSYNTH_HOST -I../main host_test.c ../main/synth.c -lm -o host_test
 
 ## Andere Boards
 
-- **N16R8-Klone:** In `sdkconfig.defaults` die Zeile `CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y` durch `..._16MB=y` ersetzen.
+- **N8R8:** In `sdkconfig.defaults` die Zeile `CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y` durch `..._8MB=y` ersetzen.
 - **Boards mit Quad-PSRAM (z. B. N8R2, Super Mini):** `CONFIG_SPIRAM_MODE_OCT=y` entfernen. Ohne PSRAM ist das Delay auf 0,25 s begrenzt.
 - **Boards mit nur einer USB-Buchse am nativen USB:** Flashen über diese Buchse geht nur im Download-Modus (BOOT halten, einstecken). Log-Ausgabe dann über einen USB-UART-Adapter an GPIO43/44.
 

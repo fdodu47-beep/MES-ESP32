@@ -87,17 +87,19 @@ static void on_midi(uint8_t status, uint8_t d1, uint8_t d2)
 static void ui_task(void *arg)
 {
     (void)arg;
-    led_strip_handle_t led = NULL;
-#if CONFIG_SYNTH_LED_GPIO >= 0
-    led_strip_config_t strip_cfg = {
-        .strip_gpio_num = CONFIG_SYNTH_LED_GPIO,
-        .max_leds = 1,
-        .led_model = LED_MODEL_WS2812,
-        .color_component_format = LED_STRIP_COLOR_COMPONENT_FMT_GRB,
-    };
-    led_strip_rmt_config_t rmt_cfg = { .resolution_hz = 10 * 1000 * 1000 };
-    if (led_strip_new_rmt_device(&strip_cfg, &rmt_cfg, &led) != ESP_OK) led = NULL;
-#endif
+    led_strip_handle_t leds[2] = {NULL, NULL};
+    const int led_pins[2] = {CONFIG_SYNTH_LED_GPIO, CONFIG_SYNTH_LED_GPIO2};
+    for (int i = 0; i < 2; i++) {
+        if (led_pins[i] < 0 || (i == 1 && led_pins[1] == led_pins[0])) continue;
+        led_strip_config_t strip_cfg = {
+            .strip_gpio_num = led_pins[i],
+            .max_leds = 1,
+            .led_model = LED_MODEL_WS2812,
+            .color_component_format = LED_STRIP_COLOR_COMPONENT_FMT_GRB,
+        };
+        led_strip_rmt_config_t rmt_cfg = { .resolution_hz = 10 * 1000 * 1000 };
+        if (led_strip_new_rmt_device(&strip_cfg, &rmt_cfg, &leds[i]) != ESP_OK) leds[i] = NULL;
+    }
     gpio_config_t io = { .pin_bit_mask = 1ULL << BOOT_GPIO, .mode = GPIO_MODE_INPUT, .pull_up_en = GPIO_PULLUP_ENABLE };
     gpio_config(&io);
 
@@ -130,7 +132,7 @@ static void ui_task(void *arg)
         }
 
         /* LED (gedimmt) */
-        if (!led) continue;
+        if (!leds[0] && !leds[1]) continue;
         uint8_t r = 0, g = 0, b = 0;
         uint32_t now = (uint32_t)(xTaskGetTickCount() * portTICK_PERIOD_MS);
         if (down)                                 { r = 20; g = 20; b = 0; }
@@ -139,8 +141,11 @@ static void ui_task(void *arg)
         else if (wifi_is_ap_mode())               { b = (t / 500) % 2 ? 20 : 0; }
         else if (wifi_is_connected())             { g = 10; b = 14; }
         else                                      { r = 15; }
-        led_strip_set_pixel(led, 0, r, g, b);
-        led_strip_refresh(led);
+        for (int i = 0; i < 2; i++) {
+            if (!leds[i]) continue;
+            led_strip_set_pixel(leds[i], 0, r, g, b);
+            led_strip_refresh(leds[i]);
+        }
     }
 }
 
