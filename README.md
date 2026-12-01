@@ -109,6 +109,62 @@ Auf Seite 5 wählen Regler 1/2 Preset und Pattern (wird nach kurzer Pause gelade
 
 **Falls etwas nicht passt:** Regler reagieren doppelt so schnell → „Zählschritte pro Rastung“ auf 2 stellen. Falsche Drehrichtung → „Drehrichtung umkehren“. Farben falsch → „Farben invertieren“ umschalten. Bild steht auf dem Kopf → „Anzeige um 180° drehen“.
 
+## Gehäuse und Montage
+
+Ein **Pultgehäuse** mit schräger Front ist für Synth, 8Encoder und Display ideal: Display und Regler sind im Sitzen gut zu sehen und zu bedienen. Eine Übersicht mit allen Maßen und Kosten steht auch in `docs/gehaeuse-konzept.xlsx`.
+
+### Passende Fertiggehäuse (Teko, Serie PULT‑36 / PULT)
+
+| Modell | Außenmaß (B × T × H hinten/vorn) | Eignung | Preis ca. |
+|---|---|---|---|
+| **Teko 363.8** | 216 × 130 × 77/46 mm, Frontplatte 1 mm Aluminium | **Empfehlung:** viel Platz für 8Encoder, Display und DevKitC, Reserve für spätere Taster oder Buchsen | 12–19 € |
+| Teko 104.9 (Serie PULT) | 215 × 130 × 77/40 mm, schwarz | gleiche Größe, schwarz: passt optisch gut zu einem Synth | ca. 14 € |
+| Teko 362.8 | 161 × 97 × 61/39 mm | kompakt, aber knapp: der 8Encoder (128 mm) füllt fast die ganze Breite | 7–8 € |
+
+Bezugsquellen: Reichelt (Teko 362/363, am günstigsten, wenn du dort ohnehin bestellst), Conrad/Völkner, Bürklin (auch das schwarze 104.9), TME, SOS electronic.
+
+Alternative: ein **3D-gedrucktes Pultgehäuse** von ca. 180 × 95 mm, vorne 32 mm und hinten 58 mm hoch, 12° Neigung. Drucken kannst du es selbst, über einen Makerspace oder einen Druckservice (JLC3DP, Craftcloud; ca. 10–25 €). Am edelsten wirkt eine Frontplatte als schwarze Leiterplatte mit weißem Aufdruck (z. B. JLCPCB).
+
+### Maße der Bauteile
+
+| Bauteil | Maß | Hinweis |
+|---|---|---|
+| M5Stack Unit 8Encoder | 128 × 24 × 23–25 mm | Ausschnitt ca. **129 × 25 mm**, die Einheit sitzt bündig in der Front |
+| Display 1,3" ST7789 (Modul) | ca. 31 × 45 mm, sichtbare Fläche 240 × 240 px ≈ 23 × 23 mm | Fenster etwas größer als die sichtbare Fläche, Modul von innen |
+| ESP32-S3-DevKitC-1 | ca. 63 × 26 mm, Höhe mit Stiftleisten ca. 15 mm | beide USB-C-Buchsen zur Rückwand |
+
+Maße je nach Hersteller um 1–2 mm abweichend: **vor dem Sägen mit dem Messschieber nachmessen** und ca. 0,3 mm Spiel lassen.
+
+### Aufteilung der Frontplatte (Teko 363)
+
+```
+ ┌──────────────────────────────────────────────────────┐  hinten (höher)
+ │  ┌────────┐                                          │
+ │  │Display │     ESP32 · SYNTH            ● Status    │
+ │  │ 1,3"   │                                          │
+ │  └────────┘                                          │
+ │  ┌────────────────────────────────────────────────┐  │
+ │  │ ◎   ◎   ◎   ◎   ◎   ◎   ◎   ◎   ▮  8Encoder     │  │
+ │  └────────────────────────────────────────────────┘  │
+ └──────────────────────────────────────────────────────┘  vorne (niedriger)
+```
+
+- 8Encoder unten, also nah an der Hand; das Display oben links, darüber oder daneben die Beschriftung.
+- Die Regler 1–8 sind nummeriert wie die Display-Seiten (Druck auf Regler 1–5 wählt die Seite). Nummern oder Seitennamen über den Reglern aufkleben oder aufdrucken.
+
+### Montage
+
+1. **Ausschnitte in der Frontplatte:** Ecken des 8Encoder-Ausschnitts (129 × 25 mm) und des Display-Fensters anreißen und mit 6–8 mm vorbohren. Dann mit Laubsäge (Metallblatt) oder Nibbler ausschneiden und mit der Feile auf Maß bringen. Bei 1 mm Aluminium geht das gut von Hand. Kanten entgraten.
+2. **8Encoder befestigen:** Die Einheit von unten in den Ausschnitt drücken, bis die Oberseite bündig ist. Von unten mit zwei kleinen Winkeln oder Abstandshaltern (M3) halten; zur Not mit Heißkleber an den Seiten fixieren. Die Regler und der Kippschalter ragen durch, die RGB-LEDs bleiben sichtbar.
+3. **Display befestigen:** Das Modul von innen hinter das Fenster setzen und mit zwei M2-Schrauben und Abstandshaltern oder einem kleinen Klemmrahmen (3D-Druck) halten. Eine dünne Acrylscheibe davor schützt die Glasfläche.
+4. **DevKitC einbauen:** Auf vier Abstandshaltern (M3, 5–8 mm) auf dem Boden des Unterteils hinten, die USB-C-Buchsen bündig zur Rückwand. Bei Teko-Gehäusen an die Innenrippen bzw. per Heißkleber auf einen Kunststoffträger.
+5. **Rückwand:** Zwei Ausschnitte für USB-C (ca. 10 × 4,5 mm, mit Spiel für die Steckerhülle besser 12 × 7 mm): Buchse **„USB“** für Audio, MIDI und Strom, Buchse **„UART“** für Flashen und Log-Ausgabe. Dazu ein 2-mm-Loch über dem RESET-Taster (Büroklammer). BOOT wird zum Flashen im Browser normalerweise nicht gebraucht; wer möchte, setzt ein zweites Loch darüber.
+6. **Status-LED:** Die RGB-LED des DevKitC sitzt innen. Entweder eine kleine Öffnung bzw. einen Lichtleiter von der LED zur Front oder eine zweite WS2812-LED an GPIO 48 (in der Firmware schon vorgesehen) direkt hinter ein Loch in der Front.
+7. **Verkabelung** (Pinbelegung siehe „Bedienpanel“ oben): Das Grove-Kabel (20 cm) zum 8Encoder und die Dupont-Kabel zum Display locker innen führen, nicht über den DevKitC-Chip. Bei langen Display-Kabeln (> 15 cm) können Bildfehler auftreten; dann Kabel kürzen oder SPI-Takt senken.
+8. **Belüftung und Füße:** Ein paar Schlitze oder Bohrungen im Boden genügen, der ESP32 wird nur handwarm. Vier Gummifüße unten, damit das Gehäuse beim Drehen nicht rutscht.
+
+> Hinweis: Das Gehäuse muss nicht abgeschirmt sein. Bei einer Metallfrontplatte darf sie keine offenen Kontakte berühren; die Unterseite des DevKitC hat Lötstellen, daher die Abstandshalter.
+
 ## Ohne Installation: Firmware aus der Cloud, Flashen im Browser
 
 Jeder Push baut die Firmware automatisch mit GitHub Actions (siehe `.github/workflows/build.yml`).
