@@ -20,6 +20,15 @@
 
 static const char *TAG = "panel";
 
+#ifndef CONFIG_SYNTH_ENC8_COUNTS_PER_DETENT
+#define CONFIG_SYNTH_ENC8_COUNTS_PER_DETENT 1
+#endif
+#if CONFIG_SYNTH_ENC8_REVERSE
+#define ENC_DIR (-1)
+#else
+#define ENC_DIR 1
+#endif
+
 /* ---- Rückrufe für panel_ui ---- */
 static bool hk_load_preset(int s)
 {
@@ -90,7 +99,7 @@ static void panel_task(void *arg)
                 int det = acc[k] / CONFIG_SYNTH_ENC8_COUNTS_PER_DETENT;
                 if (det) {
                     acc[k] -= det * CONFIG_SYNTH_ENC8_COUNTS_PER_DETENT;
-                    panel_encoder(k, CONFIG_SYNTH_ENC8_REVERSE ? -det : det);
+                    panel_encoder(k, ENC_DIR * det);
                 }
             }
             if (encoder8_read_buttons(btn) == ESP_OK) {

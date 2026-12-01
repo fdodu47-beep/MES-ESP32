@@ -11,6 +11,8 @@
 #include "sdkconfig.h"
 #include "display.h"
 
+#if CONFIG_SYNTH_DISPLAY_ENABLE
+
 static const char *TAG = "display";
 
 #define W        240
@@ -113,3 +115,9 @@ esp_err_t display_flush(const gfx_t *fb)
     }
     return ESP_OK;
 }
+
+#else  /* Display in menuconfig abgeschaltet */
+esp_err_t display_init(gfx_t *fb) { (void)fb; return ESP_ERR_NOT_SUPPORTED; }
+bool display_present(void) { return false; }
+esp_err_t display_flush(const gfx_t *fb) { (void)fb; return ESP_ERR_NOT_SUPPORTED; }
+#endif
