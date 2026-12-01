@@ -1,0 +1,14 @@
+idf_component_register(
+    SRCS "main.c" "synth.c" "usb_audio_midi.c" "usb_descriptors.c"
+         "presets.c" "wifi.c" "web_server.c"
+    INCLUDE_DIRS "."
+    EMBED_FILES "web/index.html"
+    REQUIRES usb esp_wifi esp_netif esp_event esp_http_server nvs_flash esp_driver_gpio
+)
+
+# tusb_config.h aus diesem Verzeichnis an TinyUSB übergeben
+idf_component_get_property(tusb_lib espressif__tinyusb COMPONENT_LIB)
+target_include_directories(${tusb_lib} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+
+# Geschwindigkeit vor Größe für die DSP-Schleife
+set_source_files_properties(synth.c PROPERTIES COMPILE_OPTIONS "-O2")

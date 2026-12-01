@@ -1,0 +1,151 @@
+/*
+ * USB-Deskriptoren: Composite-Gerät
+ *   Interface 0+1: UAC2 Audio (Stereo, 48 kHz, 16 Bit, Gerät → Rechner)
+ *   Interface 2+3: USB-MIDI 1.0 (je ein Ein- und Ausgang)
+ *
+ * Hinweis: VID/PID unten sind Platzhalter für private Nutzung. Windows
+ * speichert Deskriptoren pro VID/PID - nach Änderungen am Deskriptor die
+ * PID hochzählen oder das Gerät im Geräte-Manager deinstallieren.
+ */
+#include <string.h>
+#include <stdio.h>
+#include "tusb.h"
+#include "esp_mac.h"
+#include "usb_audio_midi.h"
+
+#define USB_VID 0xCafe
+#define USB_PID 0x4A53
+#define USB_BCD 0x0200
+
+/* ------------------------------------------------------------------ */
+/* Geräte-Deskriptor                                                   */
+/* ------------------------------------------------------------------ */
+static const tusb_desc_device_t s_desc_device = {
+    .bLength            = sizeof(tusb_desc_device_t),
+    .bDescriptorType    = TUSB_DESC_DEVICE,
+    .bcdUSB             = USB_BCD,
+    /* IAD-Composite-Gerät */
+    .bDeviceClass       = TUSB_CLASS_MISC,
+    .bDeviceSubClass    = MISC_SUBCLASS_COMMON,
+    .bDeviceProtocol    = MISC_PROTOCOL_IAD,
+    .bMaxPacketSize0    = CFG_TUD_ENDPOINT0_SIZE,
+    .idVendor           = USB_VID,
+    .idProduct          = USB_PID,
+    .bcdDevice          = 0x0100,
+    .iManufacturer      = 0x01,
+    .iProduct           = 0x02,
+    .iSerialNumber      = 0x03,
+    .bNumConfigurations = 0x01,
+};
+
+uint8_t const *tud_descriptor_device_cb(void)
+{
+    return (uint8_t const *)&s_desc_device;
+}
+
+/* ------------------------------------------------------------------ */
+/* Konfigurations-Deskriptor                                           */
+/* ------------------------------------------------------------------ */
+#define AUDIO_AC_TOTAL_LEN (TUD_AUDIO20_DESC_CLK_SRC_LEN + TUD_AUDIO20_DESC_INPUT_TERM_LEN + TUD_AUDIO20_DESC_OUTPUT_TERM_LEN)
+
+#define AUDIO_FUNC_DESC_LEN (TUD_AUDIO20_DESC_IAD_LEN          \
+    + TUD_AUDIO20_DESC_STD_AC_LEN + TUD_AUDIO20_DESC_CS_AC_LEN  \
+    + AUDIO_AC_TOTAL_LEN                                        \
+    + TUD_AUDIO20_DESC_STD_AS_LEN + TUD_AUDIO20_DESC_STD_AS_LEN \
+    + TUD_AUDIO20_DESC_CS_AS_INT_LEN                            \
+    + TUD_AUDIO20_DESC_TYPE_I_FORMAT_LEN                        \
+    + TUD_AUDIO20_DESC_STD_AS_ISO_EP_LEN                        \
+    + TUD_AUDIO20_DESC_CS_AS_ISO_EP_LEN)
+
+#define MIDI_IAD_LEN 8
+#define CONFIG_TOTAL_LEN (TUD_CONFIG_DESC_LEN + AUDIO_FUNC_DESC_LEN + MIDI_IAD_LEN + TUD_MIDI_DESC_LEN)
+
+#define STEREO_CFG (AUDIO20_CHANNEL_CONFIG_FRONT_LEFT | AUDIO20_CHANNEL_CONFIG_FRONT_RIGHT)
+
+static const uint8_t s_desc_configuration[] = {
+    TUD_CONFIG_DESCRIPTOR(1, ITF_NUM_TOTAL, 0, CONFIG_TOTAL_LEN, 0x00, 100),
+
+    /* ---------- UAC2: Synth als Stereo-Aufnahmequelle ---------- */
+    TUD_AUDIO20_DESC_IAD(ITF_NUM_AUDIO_CONTROL, 0x02, 0x00),
+    TUD_AUDIO20_DESC_STD_AC(ITF_NUM_AUDIO_CONTROL, 0x00, 0x04),
+    TUD_AUDIO20_DESC_CS_AC(0x0200, AUDIO20_FUNC_MICROPHONE, AUDIO_AC_TOTAL_LEN, 0x00),
+    /* Fester interner 48-kHz-Takt, Frequenz und Gültigkeit lesbar */
+    TUD_AUDIO20_DESC_CLK_SRC(UAC2_ENTITY_CLOCK, AUDIO20_CLOCK_SOURCE_ATT_INT_FIX_CLK,
+                             (AUDIO20_CTRL_R << AUDIO20_CLOCK_SOURCE_CTRL_CLK_FRQ_POS) |
+                             (AUDIO20_CTRL_R << AUDIO20_CLOCK_SOURCE_CTRL_CLK_VAL_POS),
+                             UAC2_ENTITY_INPUT_TERMINAL, 0x00),
+    /* Klangquelle (für den Rechner ein "Mikrofon" mit 2 Kanälen) */
+    TUD_AUDIO20_DESC_INPUT_TERM(UAC2_ENTITY_INPUT_TERMINAL, AUDIO_TERM_TYPE_IN_GENERIC_MIC,
+                                UAC2_ENTITY_OUTPUT_TERMINAL, UAC2_ENTITY_CLOCK,
+                                SYNTH_USB_CHANNELS, STEREO_CFG, 0x00, 0x0000, 0x00),
+    /* USB-Streaming-Ausgang Richtung Rechner */
+    TUD_AUDIO20_DESC_OUTPUT_TERM(UAC2_ENTITY_OUTPUT_TERMINAL, AUDIO_TERM_TYPE_USB_STREAMING,
+                                 UAC2_ENTITY_INPUT_TERMINAL, UAC2_ENTITY_INPUT_TERMINAL,
+                                 UAC2_ENTITY_CLOCK, 0x0000, 0x00),
+    /* Streaming-Interface, Alt 0 = keine Bandbreite, Alt 1 = Audio läuft */
+    TUD_AUDIO20_DESC_STD_AS_INT(ITF_NUM_AUDIO_STREAMING, 0x00, 0x00, 0x00),
+    TUD_AUDIO20_DESC_STD_AS_INT(ITF_NUM_AUDIO_STREAMING, 0x01, 0x01, 0x00),
+    TUD_AUDIO20_DESC_CS_AS_INT(UAC2_ENTITY_OUTPUT_TERMINAL, AUDIO20_CTRL_NONE, AUDIO20_FORMAT_TYPE_I,
+                               AUDIO20_DATA_FORMAT_TYPE_I_PCM, SYNTH_USB_CHANNELS, STEREO_CFG, 0x00),
+    TUD_AUDIO20_DESC_TYPE_I_FORMAT(SYNTH_USB_BYTES_PER_SAMPLE, SYNTH_USB_BYTES_PER_SAMPLE * 8),
+    TUD_AUDIO20_DESC_STD_AS_ISO_EP(EPNUM_AUDIO_IN,
+                                   (uint8_t)(TUSB_XFER_ISOCHRONOUS | TUSB_ISO_EP_ATT_ASYNCHRONOUS | TUSB_ISO_EP_ATT_DATA),
+                                   CFG_TUD_AUDIO_EP_SZ_IN, 0x01),
+    TUD_AUDIO20_DESC_CS_AS_ISO_EP(AUDIO20_CS_AS_ISO_DATA_EP_ATT_NON_MAX_PACKETS_OK, AUDIO20_CTRL_NONE,
+                                  AUDIO20_CS_AS_ISO_DATA_EP_LOCK_DELAY_UNIT_UNDEFINED, 0x0000),
+
+    /* ---------- USB-MIDI (eigene IAD, damit Windows beide Funktionen sauber trennt) ---------- */
+    MIDI_IAD_LEN, TUSB_DESC_INTERFACE_ASSOCIATION, ITF_NUM_MIDI, 2,
+    TUSB_CLASS_AUDIO, AUDIO_SUBCLASS_CONTROL, 0x00, 0x00,
+    TUD_MIDI_DESCRIPTOR(ITF_NUM_MIDI, 0x05, EPNUM_MIDI_OUT, EPNUM_MIDI_IN, 64),
+};
+
+_Static_assert(sizeof(s_desc_configuration) == CONFIG_TOTAL_LEN, "Laenge des Konfigurations-Deskriptors stimmt nicht");
+
+uint8_t const *tud_descriptor_configuration_cb(uint8_t index)
+{
+    (void)index;
+    return s_desc_configuration;
+}
+
+/* ------------------------------------------------------------------ */
+/* String-Deskriptoren                                                 */
+/* ------------------------------------------------------------------ */
+static char s_serial[13] = "000000000000";
+
+static const char *s_strings[] = {
+    (const char[]){0x09, 0x04},   /* 0: Sprache Englisch (0x0409) */
+    "DIY",                        /* 1: Hersteller */
+    "ESP32 USB Synth",            /* 2: Produkt */
+    s_serial,                     /* 3: Seriennummer (MAC) */
+    "ESP32 Synth Audio",          /* 4: Audio-Funktion */
+    "ESP32 Synth MIDI",           /* 5: MIDI-Funktion */
+};
+
+void usb_desc_init_serial(void)
+{
+    uint8_t mac[6] = {0};
+    esp_read_mac(mac, ESP_MAC_WIFI_STA);
+    snprintf(s_serial, sizeof(s_serial), "%02X%02X%02X%02X%02X%02X",
+             mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+}
+
+static uint16_t s_str_buf[33];
+
+uint16_t const *tud_descriptor_string_cb(uint8_t index, uint16_t langid)
+{
+    (void)langid;
+    size_t n;
+    if (index == 0) {
+        memcpy(&s_str_buf[1], s_strings[0], 2);
+        n = 1;
+    } else {
+        if (index >= sizeof(s_strings) / sizeof(s_strings[0])) return NULL;
+        const char *s = s_strings[index];
+        n = strlen(s);
+        if (n > 32) n = 32;
+        for (size_t i = 0; i < n; i++) s_str_buf[1 + i] = (uint8_t)s[i];
+    }
+    s_str_buf[0] = (uint16_t)((TUSB_DESC_STRING << 8) | (2 * n + 2));
+    return s_str_buf;
+}

@@ -1,0 +1,46 @@
+name: Build
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  engine-test:
+    name: Klangerzeugung testen (PC)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kompilieren und Demo rendern
+        run: |
+          gcc -O2 -Wall -Wextra -std=gnu11 -DSYNTH_HOST -Imain test/host_test.c main/synth.c -lm -o host_test
+          ./host_test klangdemo.wav
+      - uses: actions/upload-artifact@v4
+        with:
+          name: klangdemo
+          path: klangdemo.wav
+
+  firmware:
+    name: Firmware bauen (ESP32-S3)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: ESP-IDF Build
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v5.4
+          target: esp32s3
+          path: '.'
+          command: >-
+            idf.py build &&
+            cd build &&
+            esptool.py --chip esp32s3 merge_bin -o esp32-usb-synth-komplett.bin @flash_args
+      - name: Firmware bereitstellen
+        uses: actions/upload-artifact@v4
+        with:
+          name: firmware-esp32s3
+          path: |
+            build/esp32-usb-synth-komplett.bin
+            build/esp32_usb_synth.bin
+            build/bootloader/bootloader.bin
+            build/partition_table/partition-table.bin
+            build/flash_args

@@ -1,0 +1,165 @@
+# ESP32 USB Synth (Minimal-Variante)
+
+Polyphoner virtuell-analoger Synthesizer für den **ESP32-S3**:
+
+- **Audio über USB:** Der Synth meldet sich als USB-Soundkarte (UAC2, 48 kHz, 16 Bit, Stereo) an und erscheint in der DAW als Aufnahmequelle „ESP32 USB Synth“.
+- **MIDI über USB:** treiberloses USB-MIDI-Gerät (Noten, Velocity, Pitchbend, Modwheel, Sustain, CCs, Program Change).
+- **Weboberfläche über WLAN:** alle Parameter, 16 Presets, Klaviatur, WLAN-Einstellungen.
+- Kein Treiber nötig unter Windows 10/11, macOS und Linux.
+
+Zielhardware: **ESP32-S3-DevKitC-1-N8R8**. Andere S3-Boards mit PSRAM gehen auch, siehe „Andere Boards“.
+
+> **Status:** Die Klangerzeugung ist am PC getestet (`test/`). Die Firmware wurde gegen die Schnittstellen von ESP-IDF 5.x und TinyUSB 0.21 geschrieben, aber **noch nicht auf echter Hardware kompiliert und getestet**. Rechne beim ersten Build mit kleinen Anpassungen.
+
+---
+
+## Klangerzeugung
+
+| Baustein | Details |
+|---|---|
+| Stimmen | 8, Voice-Stealing (leiseste ausklingende, sonst älteste Stimme) |
+| Oszillatoren | 2 pro Stimme: Saw / Square (PWM) / Tri / Sine, bandbegrenzt (PolyBLEP), Osc 2 transponier- und verstimmbar, Rauschen |
+| Filter | resonantes State-Variable-Filter (Zavalishin/Simper), Lowpass/Bandpass/Highpass, Hüllkurve, Keytracking, LFO |
+| Hüllkurven | 2× ADSR (Filter, Amp), exponentiell |
+| LFO | Sine/Tri/Saw/Square → Tonhöhe und Cutoff, Modwheel gibt zusätzliches Vibrato |
+| Effekt | Stereo-Ping-Pong-Delay (bis 0,75 s mit PSRAM) |
+| Presets | 16 Plätze im Flash, Plätze 1–6 haben Werksklänge (Init, Warm Pad, Acid Bass, Square Lead, Pluck, Soft Keys) |
+
+Latenz von MIDI bis Audio: ca. 4–6 ms plus Puffer der DAW.
+
+## Hardware
+
+- ESP32-S3-DevKitC-1-N8R8 (zwei USB-C-Buchsen)
+- USB-C-**Datenkabel**
+- Sonst nichts: Die Status-LED (RGB) und die BOOT-Taste sitzen schon auf dem Board.
+
+Die zwei Buchsen haben verschiedene Aufgaben:
+
+| Buchse | Beschriftung | Aufgabe |
+|---|---|---|
+| UART | „UART“ / „COM“ | Flashen und Log-Ausgabe |
+| USB | „USB“ | Audio + MIDI zum Rechner (nach dem Flashen) |
+
+## Bauen und Flashen
+
+Voraussetzung: **ESP-IDF 5.3 oder neuer (5.x)**, siehe die [Installationsanleitung](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/get-started/).
+
+```bash
+cd esp32-usb-synth
+idf.py set-target esp32s3
+idf.py menuconfig          # optional: Menü "ESP32 USB Synth"
+idf.py build
+idf.py -p <UART-Port> flash monitor
+```
+
+Beim ersten `build` lädt der Komponenten-Manager TinyUSB, mDNS und led_strip automatisch herunter (`main/idf_component.yml`).
+
+In `menuconfig` → „ESP32 USB Synth“ kannst du einstellen:
+- WLAN-Name/-Passwort (optional, geht auch später in der Oberfläche)
+- Name und Passwort des eigenen Access Points (Standard: `ESP32-Synth` / `synth1234`)
+- Hostname (Standard: `esp32-synth` → `http://esp32-synth.local`)
+- GPIO der RGB-LED (48 bei DevKitC-1 v1.0, 38 bei v1.1)
+
+## Erste Schritte
+
+1. Firmware flashen, dann die **USB**-Buchse mit dem Rechner verbinden. Die UART-Buchse darf zusätzlich stecken, wenn du das Log sehen willst.
+2. Der Rechner erkennt „ESP32 USB Synth“ als Audio-Eingang und als MIDI-Gerät.
+3. **WLAN:** Ohne gespeicherten Zugang öffnet der Synth den Access Point `ESP32-Synth`. Verbinde dich damit und öffne `http://192.168.4.1`. Unter ⚙ trägst du dein Heim-WLAN ein, danach ist der Synth unter `http://esp32-synth.local` erreichbar. Klappt `.local` nicht (manche Android-Geräte), nimm die IP aus dem Log oder dem Einstellungsdialog.
+4. **DAW:** eine Audiospur mit Eingang „ESP32 USB Synth“ (Stereo) anlegen und Monitoring einschalten. Eine MIDI-Spur mit Ausgang „ESP32 Synth MIDI“ anlegen.
+
+### Bedienung am Gerät
+
+| Aktion | Wirkung |
+|---|---|
+| BOOT kurz drücken | nächstes Preset |
+| BOOT 1–4 s halten | Panic (alle Noten aus) |
+| BOOT 5 s halten | WLAN-Zugang löschen, Neustart als Access Point |
+
+| LED | Bedeutung |
+|---|---|
+| Blau blinkend | Access-Point-Modus |
+| Türkis | im Heim-WLAN |
+| Grün | Audio wird zum Rechner gestreamt |
+| kurz Weiß | Note empfangen |
+| Rot | kein WLAN |
+
+## MIDI-Implementierung
+
+Omni (alle Kanäle). Die CC-Nummer steht in der Oberfläche auch neben jedem Regler.
+
+| CC | Parameter | CC | Parameter |
+|---|---|---|---|
+| 1 | Modwheel (Vibrato) | 64 | Sustain-Pedal |
+| 7 | Lautstärke | 71 | Resonanz |
+| 72 | Amp Release | 73 | Amp Attack |
+| 74 | Cutoff | 75 | Amp Decay |
+| 76 | LFO Rate | 77 | LFO → Tonhöhe |
+| 79 | Amp Sustain | 85 | Velocity-Empfindlichkeit |
+| 86 | Pitchbend-Bereich | 91 | Delay-Anteil |
+| 14 / 15 | Wellenform Osc 1 / 2 | 16 / 17 | Osc 2 Transponierung / Verstimmung |
+| 18 | Mix Osc 1/2 | 19 | Pulsbreite |
+| 20 | Rauschen | 21 | Filtertyp |
+| 22 | Hüllkurve → Cutoff | 23 | Keytracking |
+| 24–27 | Filter-Hüllkurve A/D/S/R | 28 | LFO-Form |
+| 29 | LFO → Cutoff | 30 / 31 | Delay-Zeit / Feedback |
+| 120 | All Sound Off | 123 | All Notes Off |
+
+Program Change 0–15 lädt Preset 1–16.
+
+## WebSocket-Protokoll
+
+Die Oberfläche spricht über `ws://<gerät>/ws` mit einfachen Textzeilen. Damit kannst du auch eigene Steuerprogramme schreiben (Beschreibung am Anfang von `main/web_server.c`). `GET /api/state` liefert alle Parameter, Presets und den WLAN-Status als JSON.
+
+## Projektstruktur
+
+```
+main/
+  synth.c/.h            Klangerzeugung (plattformunabhängiges C)
+  usb_audio_midi.c/.h   TinyUSB: Audio-Takt, MIDI-Empfang, Steuerrequests
+  usb_descriptors.c     USB-Deskriptoren (UAC2 + MIDI, Composite)
+  tusb_config.h         TinyUSB-Konfiguration
+  presets.c/.h          Presets im NVS, Werksklänge
+  wifi.c/.h             WLAN (Heimnetz / Access Point), mDNS
+  web_server.c/.h       HTTP + WebSocket
+  web/index.html        Weboberfläche (wird in die Firmware eingebettet)
+  main.c                Tasks, BOOT-Taste, Status-LED
+test/host_test.c        PC-Test der Klangerzeugung (rendert eine WAV-Datei)
+```
+
+Aufteilung der Kerne: **Kern 1** übernimmt USB-Interrupt, TinyUSB, MIDI und Audio, **Kern 0** WLAN, Webserver und LED.
+
+## Klangerzeugung am PC testen
+
+```bash
+cd test
+gcc -O2 -DSYNTH_HOST -I../main host_test.c ../main/synth.c -lm -o host_test
+./host_test demo.wav
+```
+
+## Andere Boards
+
+- **N16R8-Klone:** In `sdkconfig.defaults` die Zeile `CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y` durch `..._16MB=y` ersetzen.
+- **Boards mit Quad-PSRAM (z. B. N8R2, Super Mini):** `CONFIG_SPIRAM_MODE_OCT=y` entfernen. Ohne PSRAM ist das Delay auf 0,25 s begrenzt.
+- **Boards mit nur einer USB-Buchse am nativen USB:** Flashen über diese Buchse geht nur im Download-Modus (BOOT halten, einstecken). Log-Ausgabe dann über einen USB-UART-Adapter an GPIO43/44.
+
+## Fehlersuche
+
+| Problem | Lösung |
+|---|---|
+| Rechner erkennt nichts | Kabel ist nur ein Ladekabel, oder es steckt an der UART- statt an der USB-Buchse |
+| Windows zeigt das Gerät mit Fehler | Nach Änderungen an den Deskriptoren `USB_PID` in `usb_descriptors.c` hochzählen oder das Gerät im Geräte-Manager deinstallieren |
+| Knackser | Im Log auf „Aussetzer“ achten. WLAN-Last reduzieren, DAW-Puffer vergrößern, Delay-Anteil testweise auf 0 |
+| Delay nur kurz | PSRAM wird nicht erkannt: PSRAM-Modus (Octal/Quad) in `sdkconfig.defaults` prüfen |
+| `.local` geht nicht | IP-Adresse aus dem Log bzw. Einstellungsdialog verwenden |
+| Build-Fehler in TinyUSB | Version `espressif/tinyusb ~0.21.0` beibehalten. TinyUSB ändert seine Schnittstellen zwischen Versionen. |
+
+## Nächste Schritte (Ideen)
+
+- Firmware-Update über WLAN (OTA)
+- MIDI-Learn in der Oberfläche
+- Zweite Engine (FM im DX7-Stil), Arpeggiator
+- Hardware-Erweiterung: Drehgeber + Display (Standard-Variante)
+
+## Lizenz
+
+Eigener Code: frei verwendbar (MIT). TinyUSB, ESP-IDF und Komponenten unterliegen ihren eigenen Lizenzen.

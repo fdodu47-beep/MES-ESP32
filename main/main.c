@@ -1,0 +1,176 @@
+/*
+ * ESP32 USB Synth - Minimal-Variante
+ *
+ *   USB-C (native USB): Audio (UAC2, 48 kHz Stereo) + MIDI zum Rechner
+ *   WLAN:               Weboberfläche unter http://esp32-synth.local
+ *   BOOT-Taste:         kurz = nächstes Preset, 1-4 s = Panic, >5 s = WLAN zurücksetzen
+ *   RGB-LED:            Blau blinkend = Access Point, Türkis = WLAN ok,
+ *                       Grün = Audio läuft, kurz Weiß = Note
+ *
+ * Kernaufteilung: Kern 1 = USB + Audio (zeitkritisch), Kern 0 = WLAN + Web.
+ */
+#include <stdio.h>
+#include <inttypes.h>
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "esp_log.h"
+#include "esp_system.h"
+#include "esp_heap_caps.h"
+#include "nvs_flash.h"
+#include "driver/gpio.h"
+#include "led_strip.h"
+#include "sdkconfig.h"
+
+#include "synth.h"
+#include "usb_audio_midi.h"
+#include "presets.h"
+#include "wifi.h"
+#include "web_server.h"
+
+static const char *TAG = "main";
+
+#define AUDIO_BLOCK 48        /* 1 ms bei 48 kHz */
+#define BOOT_GPIO   GPIO_NUM_0
+
+static TaskHandle_t s_audio_task;
+static volatile uint32_t s_underruns;
+static volatile uint32_t s_last_note_ms;
+
+/* ------------------------------------------------------------------ */
+/* Audio: hält den USB-FIFO gefüllt                                    */
+/* ------------------------------------------------------------------ */
+static void audio_task(void *arg)
+{
+    (void)arg;
+    static int16_t blk[AUDIO_BLOCK * 2];
+    for (;;) {
+        if (usb_audio_is_streaming()) {
+            /* Wecken durch den USB-Interrupt (jede ms), spätestens nach 2 ms */
+            ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(2));
+            uint32_t target = usb_audio_target_frames();
+            uint32_t fill = usb_audio_fifo_frames();
+            if (fill == 0) s_underruns++;
+            while (fill < target) {
+                synth_render(blk, AUDIO_BLOCK);
+                if (usb_audio_write(blk, AUDIO_BLOCK) < AUDIO_BLOCK) break;
+                fill += AUDIO_BLOCK;
+            }
+        } else {
+            /* Kein Stream: trotzdem in Echtzeit weiterrechnen, damit Hüllkurven
+             * und Noten-Events sauber durchlaufen */
+            synth_render(blk, AUDIO_BLOCK);
+            vTaskDelay(1);
+        }
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/* MIDI vom Rechner                                                    */
+/* ------------------------------------------------------------------ */
+static void on_midi(uint8_t status, uint8_t d1, uint8_t d2)
+{
+    if ((status & 0xF0) == 0xC0) {            /* Program Change → Preset */
+        if (preset_load(d1 % PRESET_SLOTS) == ESP_OK) {
+            char msg[16];
+            snprintf(msg, sizeof(msg), "preset %d", d1 % PRESET_SLOTS);
+            web_broadcast(msg);
+        }
+        return;
+    }
+    if ((status & 0xF0) == 0x90 && d2) s_last_note_ms = (uint32_t)(xTaskGetTickCount() * portTICK_PERIOD_MS);
+    synth_midi(status, d1, d2);
+}
+
+/* ------------------------------------------------------------------ */
+/* BOOT-Taste und Status-LED                                           */
+/* ------------------------------------------------------------------ */
+static void ui_task(void *arg)
+{
+    (void)arg;
+    led_strip_handle_t led = NULL;
+#if CONFIG_SYNTH_LED_GPIO >= 0
+    led_strip_config_t strip_cfg = {
+        .strip_gpio_num = CONFIG_SYNTH_LED_GPIO,
+        .max_leds = 1,
+        .led_model = LED_MODEL_WS2812,
+        .color_component_format = LED_STRIP_COLOR_COMPONENT_FMT_GRB,
+    };
+    led_strip_rmt_config_t rmt_cfg = { .resolution_hz = 10 * 1000 * 1000 };
+    if (led_strip_new_rmt_device(&strip_cfg, &rmt_cfg, &led) != ESP_OK) led = NULL;
+#endif
+    gpio_config_t io = { .pin_bit_mask = 1ULL << BOOT_GPIO, .mode = GPIO_MODE_INPUT, .pull_up_en = GPIO_PULLUP_ENABLE };
+    gpio_config(&io);
+
+    uint32_t pressed_ms = 0, t = 0;
+    for (;;) {
+        vTaskDelay(pdMS_TO_TICKS(20));
+        t += 20;
+
+        /* Taste */
+        bool down = gpio_get_level(BOOT_GPIO) == 0;
+        if (down) {
+            pressed_ms += 20;
+            if (pressed_ms == 5000) {
+                ESP_LOGW(TAG, "WLAN wird zurückgesetzt");
+                wifi_forget_credentials();
+                vTaskDelay(pdMS_TO_TICKS(300));
+                esp_restart();
+            }
+        } else if (pressed_ms) {
+            if (pressed_ms < 800) {
+                int next = (preset_current() + 1) % PRESET_SLOTS;
+                for (int i = 0; i < PRESET_SLOTS && preset_load(next) != ESP_OK; i++) next = (next + 1) % PRESET_SLOTS;
+                char msg[16];
+                snprintf(msg, sizeof(msg), "preset %d", preset_current());
+                web_broadcast(msg);
+            } else {
+                synth_panic();
+            }
+            pressed_ms = 0;
+        }
+
+        /* LED (gedimmt) */
+        if (!led) continue;
+        uint8_t r = 0, g = 0, b = 0;
+        uint32_t now = (uint32_t)(xTaskGetTickCount() * portTICK_PERIOD_MS);
+        if (down)                                 { r = 20; g = 20; b = 0; }
+        else if (now - s_last_note_ms < 60)       { r = 25; g = 25; b = 25; }
+        else if (usb_audio_is_streaming())        { g = 18; }
+        else if (wifi_is_ap_mode())               { b = (t / 500) % 2 ? 20 : 0; }
+        else if (wifi_is_connected())             { g = 10; b = 14; }
+        else                                      { r = 15; }
+        led_strip_set_pixel(led, 0, r, g, b);
+        led_strip_refresh(led);
+    }
+}
+
+/* ------------------------------------------------------------------ */
+void app_main(void)
+{
+    esp_err_t err = nvs_flash_init();
+    if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+        ESP_ERROR_CHECK(nvs_flash_erase());
+        err = nvs_flash_init();
+    }
+    ESP_ERROR_CHECK(err);
+
+    synth_init();
+    preset_load(0);
+
+    xTaskCreatePinnedToCore(audio_task, "audio", 4096, NULL, configMAX_PRIORITIES - 4, &s_audio_task, 1);
+    usb_audio_midi_init(on_midi, s_audio_task);
+    xTaskCreatePinnedToCore(ui_task, "ui", 3072, NULL, 3, NULL, 0);
+
+    wifi_start();
+    web_server_start();
+
+    for (;;) {
+        vTaskDelay(pdMS_TO_TICKS(10000));
+        ESP_LOGI(TAG, "USB %s, Audio %s, Stimmen %d, Aussetzer %" PRIu32 ", freier RAM %u KB (PSRAM %u KB)",
+                 usb_is_mounted() ? "verbunden" : "getrennt",
+                 usb_audio_is_streaming() ? "läuft" : "aus",
+                 synth_active_voices(), s_underruns,
+                 (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
+                 (unsigned)(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024));
+    }
+}

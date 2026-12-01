@@ -1,0 +1,5 @@
+dependencies:
+  idf: ">=5.3,<6.0"
+  espressif/tinyusb: "~0.21.0"
+  espressif/mdns: "^1.4.0"
+  espressif/led_strip: "^3.0.0"

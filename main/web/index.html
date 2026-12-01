@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#16181d">
+<meta name="mobile-web-app-capable" content="yes">
+<title>ESP32 Synth</title>
+<style>
+:root{--bg:#f4f4f2;--card:#fff;--line:#e2e1dc;--fg:#1d1d1b;--mut:#6c6b66;--acc:#2f7fd8;--acc2:#1d9e75;--warn:#c0392b;--keyw:#fff;--keyb:#26262a}
+@media(prefers-color-scheme:dark){:root{--bg:#141518;--card:#1d1f24;--line:#2d3038;--fg:#e8e8e6;--mut:#9a9ca3;--acc:#5aa2f0;--acc2:#3cc08e;--warn:#ef6f5e;--keyw:#e9e9ec;--keyb:#0d0d10}}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--fg);-webkit-tap-highlight-color:transparent}
+header{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;background:var(--card);border-bottom:1px solid var(--line)}
+h1{font-size:16px;font-weight:600;margin:0 6px 0 0}
+.pill{font-size:12px;padding:2px 9px;border-radius:10px;background:var(--line);color:var(--mut);white-space:nowrap}
+.pill.ok{background:color-mix(in srgb,var(--acc2) 18%,transparent);color:var(--acc2)}
+.pill.bad{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.sp{flex:1}
+button,select,input[type=text],input[type=password]{font:inherit;font-size:13px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:7px;padding:6px 10px}
+button{cursor:pointer}button:hover{border-color:var(--acc)}
+button.on{background:color-mix(in srgb,var(--acc) 16%,transparent);border-color:var(--acc);color:var(--acc)}
+main{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;padding:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.card h2{font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--mut);margin:0 0 6px;text-transform:uppercase}
+.row{margin:9px 0}
+.row label{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-bottom:2px}
+.row .v{color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
+.row small{color:var(--mut);font-size:11px;margin-left:5px;opacity:.75}
+input[type=range]{width:100%;accent-color:var(--acc);margin:0;height:22px}
+.seg{display:flex;gap:3px}.seg button{flex:1;padding:4px 2px;font-size:12px}
+svg.g{width:100%;height:56px;display:block;margin:2px 0 4px}
+#kbbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:0 14px 8px;color:var(--mut);font-size:12px}
+#kb{position:relative;height:130px;margin:0 14px 18px;user-select:none;touch-action:none}
+.k{position:absolute;top:0;border:1px solid #000a;border-radius:0 0 6px 6px}
+.kw{background:var(--keyw);height:100%}.kb{background:var(--keyb);height:62%;z-index:2}
+.k.dn{background:var(--acc)!important}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);max-width:420px;width:92%}
+dialog::backdrop{background:#0007}
+dialog h3{margin:0 0 10px;font-size:16px}
+dialog .f{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:20}
+#toast.show{opacity:.95}
+.hint{font-size:12px;color:var(--mut)}
+</style>
+</head>
+<body>
+<header>
+  <h1>ESP32 Synth</h1>
+  <span id="conn" class="pill bad">getrennt</span>
+  <span id="usb" class="pill">USB –</span>
+  <span id="voices" class="pill">0 Stimmen</span>
+  <span class="sp"></span>
+  <select id="preset" aria-label="Preset"></select>
+  <button id="save">Speichern</button>
+  <button id="panic" title="Alle Noten aus">Panic</button>
+  <button id="settings" aria-label="Einstellungen">⚙</button>
+</header>
+
+<main id="main"><div class="card hint">Lade Oberfläche …</div></main>
+
+<div id="kbbar">
+  <button id="octdn">Okt −</button><span id="octlbl"></span><button id="octup">Okt +</button>
+  <label style="display:flex;align-items:center;gap:6px">Velocity <input id="vel" type="range" min="1" max="127" value="100" style="width:110px"></label>
+  <span>Tastatur: A W S E D F T G Z H U J K O L</span>
+</div>
+<div id="kb"></div>
+
+<dialog id="dlgSave">
+  <h3>Preset speichern</h3>
+  <div class="f"><label>Speicherplatz <select id="saveSlot"></select></label>
+  <label>Name <input id="saveName" type="text" maxlength="23"></label></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end"><button id="saveCancel">Abbrechen</button><button id="saveOk" class="on">Speichern</button></div>
+</dialog>
+
+<dialog id="dlgSet">
+  <h3>Einstellungen</h3>
+  <p class="hint" id="wifiInfo"></p>
+  <div class="f">
+    <label>WLAN-Name <input id="ssid" type="text" maxlength="32" autocomplete="off"></label>
+    <label>Passwort <input id="pass" type="password" maxlength="64" autocomplete="off"></label>
+  </div>
+  <p class="hint">Nach dem Speichern startet der Synth neu und verbindet sich mit diesem WLAN. Klappt das nicht, öffnet er wieder seinen eigenen Access Point. Die BOOT-Taste 5 s halten setzt das WLAN ebenfalls zurück.</p>
+  <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
+    <button id="wifiForget">Access-Point-Modus</button><button id="setClose">Schließen</button><button id="wifiSave" class="on">WLAN speichern</button>
+  </div>
+  <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+  <p class="hint">Doppelklick auf einen Regler setzt ihn auf den Standardwert zurück. Die kleinen Zahlen sind die MIDI-CC-Nummern. MIDI-Program-Change 0–15 wählt die Presets.</p>
+</dialog>
+
+<div id="toast"></div>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+let ws=null,P=[],els={},presets=[],cur=-1,oct=4,built=false;
+const pending=new Map();
+
+/* ---------- Werte ↔ Regler ---------- */
+const n2v=(p,n)=>{let v=p.curve==1?p.min*Math.pow(p.max/p.min,n):p.min+n*(p.max-p.min);if(p.step>0)v=Math.round(v/p.step)*p.step;return v};
+const v2n=(p,v)=>p.curve==1?Math.log(v/p.min)/Math.log(p.max/p.min):(v-p.min)/(p.max-p.min);
+function fmt(p,v){
+  const de=x=>x.toString().replace('.',',');
+  switch(p.unit){
+    case'Hz':return v>=1000?de((v/1000).toFixed(2))+' kHz':(v<10?de(v.toFixed(2)):Math.round(v))+' Hz';
+    case's':return v<1?Math.round(v*1000)+' ms':de(v.toFixed(2))+' s';
+    case'%':return Math.round(v*100)+' %';
+    case'st':case'ct':return(v>0&&p.min<0?'+':'')+(p.step>=1?Math.round(v):de(v.toFixed(2)))+' '+p.unit;
+    case'oct':return(v>0&&p.min<0?'+':'')+de(v.toFixed(1))+' Okt';
+    default:return de(v.toFixed(2));
+  }
+}
+
+/* ---------- Aufbau der Karten ---------- */
+const graphs={};
+function build(){
+  const main=$('main');main.innerHTML='';const cards={};
+  for(const p of P){
+    if(!cards[p.group]){
+      const c=document.createElement('div');c.className='card';c.innerHTML=`<h2>${p.group}</h2>`;
+      if(p.group=='Filter'){c.insertAdjacentHTML('beforeend','<svg class="g" viewBox="0 0 200 56"><line x1="0" y1="54" x2="200" y2="54" stroke="var(--line)"/><path id="gFilt" fill="none" stroke="var(--acc)" stroke-width="2"/></svg>')}
+      if(p.group.endsWith('Hüllkurve')){const id=p.group.startsWith('Filter')?'gFenv':'gAenv';c.insertAdjacentHTML('beforeend',`<svg class="g" viewBox="0 0 200 56"><line x1="0" y1="54" x2="200" y2="54" stroke="var(--line)"/><polyline id="${id}" fill="none" stroke="var(--acc2)" stroke-width="2"/></svg>`)}
+      main.appendChild(c);cards[p.group]=c;
+    }
+    const row=document.createElement('div');row.className='row';
+    const cc=p.cc>=0?`<small>CC ${p.cc}</small>`:'';
+    if(p.curve==2){
+      row.innerHTML=`<label><span>${p.label}${cc}</span></label><div class="seg"></div>`;
+      const seg=row.querySelector('.seg');
+      p.opts.split('|').forEach((o,i)=>{const b=document.createElement('button');b.textContent=o;b.onclick=()=>{setLocal(p,i);sendNow(`p ${p.id} ${i}`)};seg.appendChild(b)});
+      els[p.id]={set:v=>[...seg.children].forEach((b,i)=>b.classList.toggle('on',i==Math.round(v)-p.min))};
+    }else{
+      row.innerHTML=`<label><span>${p.label}${cc}</span><span class="v"></span></label><input type="range" min="0" max="1000" step="1" aria-label="${p.label}">`;
+      const r=row.querySelector('input'),vs=row.querySelector('.v');
+      let active=false;
+      r.addEventListener('pointerdown',()=>active=true);
+      ['pointerup','pointercancel','change'].forEach(e=>r.addEventListener(e,()=>active=false));
+      r.oninput=()=>{const v=n2v(p,r.value/1000);setLocal(p,v,true);pending.set(p.id,v)};
+      r.ondblclick=()=>{setLocal(p,p.def);pending.set(p.id,p.def)};
+      els[p.id]={set:(v,fromUser)=>{if(!fromUser&&!active)r.value=Math.round(v2n(p,v)*1000);vs.textContent=fmt(p,v)}};
+    }
+    cards[p.group].appendChild(row);
+  }
+  built=true;
+}
+function setLocal(p,v,fromUser){p.val=v;els[p.id]&&els[p.id].set(v,fromUser);drawGraphs()}
+const byName=n=>P.find(p=>p.name==n);
+const val=n=>{const p=byName(n);return p?p.val:0};
+
+/* ---------- Grafiken ---------- */
+function drawGraphs(){
+  const f=$('gFilt');
+  if(f){const fc=val('cutoff'),q=val('reso'),t=val('flt_type'),k=2-1.9*q;let d='';
+    for(let x=0;x<=200;x+=4){const fr=20*Math.pow(1000,x/200),w=fr/fc,den=Math.sqrt(Math.pow(1-w*w,2)+Math.pow(k*w,2));
+      const m=t==0?1/den:t==1?k*w/den:w*w/den;const y=54-Math.max(0,Math.min(52,30+14*Math.log10(m+1e-9)*1.4));d+=(x?'L':'M')+x+' '+y.toFixed(1)}
+    f.setAttribute('d',d)}
+  const env=(id,pre)=>{const e=$(id);if(!e)return;const sc=s=>Math.min(60,8+Math.log10(s*1000)*14);
+    const a=sc(val(pre+'_a')),d=sc(val(pre+'_d')),s=val(pre+'_s'),r=sc(val(pre+'_r'));
+    const xa=2+a,xd=xa+d,ys=54-s*48,xr=Math.max(xd+10,198-r);
+    e.setAttribute('points',`2,54 ${xa},6 ${xd},${ys} ${xr},${ys} 198,54`)};
+  env('gAenv','aenv');env('gFenv','fenv');
+}
+
+/* ---------- Presets ---------- */
+function fillPresets(){
+  const s=$('preset'),ss=$('saveSlot');s.innerHTML='';ss.innerHTML='';
+  presets.forEach((n,i)=>{
+    const o=new Option(`${String(i+1).padStart(2,'0')}  ${n??'– leer –'}`,i);o.disabled=n==null;s.add(o);
+    ss.add(new Option(`${i+1}: ${n??'leer'}`,i));
+  });
+  s.value=cur>=0?cur:'';
+}
+$('preset').onchange=e=>sendNow('load '+e.target.value);
+$('save').onclick=()=>{const sl=cur>=0?cur:presets.findIndex(n=>n==null);$('saveSlot').value=Math.max(0,sl);$('saveName').value=presets[sl]||'';$('dlgSave').showModal()};
+$('saveSlot').onchange=e=>$('saveName').value=presets[e.target.value]||'';
+$('saveCancel').onclick=()=>$('dlgSave').close();
+$('saveOk').onclick=()=>{const n=$('saveName').value.replace(/[\n\t"\\]/g,'').trim();sendNow(`save ${$('saveSlot').value} ${n}`);$('dlgSave').close()};
+$('panic').onclick=()=>sendNow('panic');
+
+/* ---------- Einstellungen ---------- */
+let wifi={};
+$('settings').onclick=()=>{$('wifiInfo').textContent=wifi.mode=='ap'?`Access-Point-Modus: Netz „${wifi.ssid}“, Adresse http://${wifi.ip}`:`Verbunden mit „${wifi.ssid}“ · http://${wifi.ip} · http://${wifi.host}`;$('dlgSet').showModal()};
+$('setClose').onclick=()=>$('dlgSet').close();
+$('wifiSave').onclick=()=>{const s=$('ssid').value.trim();if(!s){toast('Bitte WLAN-Name eingeben');return}sendNow(`wifi ${s}\t${$('pass').value}`)};
+$('wifiForget').onclick=()=>{if(confirm('WLAN-Zugang löschen und im Access-Point-Modus neu starten?'))sendNow('wififorget')};
+
+/* ---------- Verbindung ---------- */
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),2600)}
+function sendNow(s){if(ws&&ws.readyState==1)ws.send(s);else toast('Keine Verbindung')}
+setInterval(()=>{if(!pending.size||!ws||ws.readyState!=1)return;let s='';for(const[id,v]of pending)s+=`p ${id} ${+v.toFixed(5)}\n`;pending.clear();ws.send(s)},30);
+
+async function loadState(){
+  const j=await(await fetch('/api/state',{cache:'no-store'})).json();
+  P=j.params;presets=j.presets;cur=j.preset;wifi=j.wifi;
+  if(!built)build();
+  P.forEach(p=>setLocal(p,p.val));fillPresets();
+}
+function connect(){
+  ws=new WebSocket(`ws://${location.host}/ws`);
+  ws.onopen=()=>{$('conn').textContent='verbunden';$('conn').className='pill ok';loadState().catch(()=>toast('Status konnte nicht geladen werden'))};
+  ws.onclose=()=>{$('conn').textContent='getrennt';$('conn').className='pill bad';setTimeout(connect,1500)};
+  ws.onmessage=e=>{for(const line of e.data.split('\n')){
+    const a=line.split(' ');
+    if(a[0]=='p'){const p=P[+a[1]];if(p)setLocal(p,+a[2])}
+    else if(a[0]=='preset'){cur=+a[1];$('preset').value=cur}
+    else if(a[0]=='presets'){loadState()}
+    else if(a[0]=='stat'){$('voices').textContent=a[1]+(a[1]=='1'?' Stimme':' Stimmen');
+      const u=$('usb');u.textContent=a[3]=='1'?'USB-Audio läuft':a[2]=='1'?'USB verbunden':'USB getrennt';u.className='pill'+(a[3]=='1'?' ok':'')}
+    else if(a[0]=='msg')toast(line.slice(4));
+    else if(a[0]=='err')toast('⚠ '+line.slice(4));
+  }};
+}
+
+/* ---------- Klaviatur ---------- */
+const WH=[0,2,4,5,7,9,11],base=()=>12*(oct+1),held=new Set();
+function buildKb(){
+  const kb=$('kb');kb.innerHTML='';const w=100/15;let wi=0;
+  for(let i=0;i<=24;i++){const wh=WH.includes(i%12),k=document.createElement('div');k.className='k '+(wh?'kw':'kb');k.dataset.o=i;
+    if(wh){k.style.left=wi*w+'%';k.style.width=w+'%';wi++}else{k.style.left=(wi*w-w*.31)+'%';k.style.width=w*.62+'%'}kb.appendChild(k)}
+  $('octlbl').textContent='C'+oct;held.forEach(n=>hl(n,1));
+}
+function hl(n,on){const k=document.querySelector(`.k[data-o="${n-base()}"]`);if(k)k.classList.toggle('dn',!!on)}
+function on(n){if(held.has(n))return;held.add(n);hl(n,1);sendNow(`n ${n} ${$('vel').value}`)}
+function off(n){if(!held.has(n))return;held.delete(n);hl(n,0);sendNow(`n ${n} 0`)}
+const ptr=new Map();
+function at(e){const el=document.elementFromPoint(e.clientX,e.clientY);return el&&el.dataset&&el.dataset.o!==undefined?base()+ +el.dataset.o:null}
+$('kb').onpointerdown=e=>{$('kb').setPointerCapture(e.pointerId);const n=at(e);ptr.set(e.pointerId,n);if(n!=null)on(n)};
+$('kb').onpointermove=e=>{if(!ptr.has(e.pointerId))return;const n=at(e),c=ptr.get(e.pointerId);if(n===c)return;if(c!=null)off(c);if(n!=null)on(n);ptr.set(e.pointerId,n)};
+const up=e=>{if(!ptr.has(e.pointerId))return;const c=ptr.get(e.pointerId);if(c!=null)off(c);ptr.delete(e.pointerId)};
+$('kb').onpointerup=up;$('kb').onpointercancel=up;
+const KM={a:0,w:1,s:2,e:3,d:4,f:5,t:6,g:7,z:8,y:8,h:9,u:10,j:11,k:12,o:13,l:14};const kd={};
+addEventListener('keydown',e=>{if(e.target.tagName=='INPUT'&&e.target.type!='range'||document.querySelector('dialog[open]'))return;const o=KM[e.key.toLowerCase()];if(o===undefined||e.repeat||kd[e.key])return;kd[e.key]=base()+o;on(kd[e.key])});
+addEventListener('keyup',e=>{const n=kd[e.key];if(n!=null){off(n);delete kd[e.key]}});
+addEventListener('blur',()=>{[...held].forEach(off)});
+$('octdn').onclick=()=>{[...held].forEach(off);oct=Math.max(0,oct-1);buildKb()};
+$('octup').onclick=()=>{[...held].forEach(off);oct=Math.min(8,oct+1);buildKb()};
+
+buildKb();connect();
+</script>
+</body>
+</html>

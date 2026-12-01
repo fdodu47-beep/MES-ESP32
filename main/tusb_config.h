@@ -1,0 +1,61 @@
+/*
+ * TinyUSB-Konfiguration (für espressif/tinyusb ~0.21)
+ * USB-Composite-Gerät: UAC2-Stereo-Quelle (Synth → Rechner) + USB-MIDI 1.0
+ */
+#pragma once
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#ifndef CFG_TUSB_MCU
+#error "CFG_TUSB_MCU fehlt - wird normalerweise von der Komponente espressif/tinyusb gesetzt"
+#endif
+
+/* --- Allgemein --- */
+#define CFG_TUSB_OS             OPT_OS_FREERTOS
+#define CFG_TUSB_OS_INC_PATH    freertos/
+#ifndef CFG_TUSB_DEBUG
+#define CFG_TUSB_DEBUG          0
+#endif
+#define CFG_TUD_ENABLED         1
+#define CFG_TUD_MAX_SPEED       OPT_MODE_FULL_SPEED
+#define CFG_TUD_ENDPOINT0_SIZE  64
+
+#define CFG_TUSB_MEM_SECTION
+#define CFG_TUSB_MEM_ALIGN      __attribute__((aligned(4)))
+
+/* --- Klassen --- */
+#define CFG_TUD_CDC     0
+#define CFG_TUD_MSC     0
+#define CFG_TUD_HID     0
+#define CFG_TUD_VENDOR  0
+#define CFG_TUD_AUDIO   1
+#define CFG_TUD_MIDI    1
+
+/* --- MIDI --- */
+#define CFG_TUD_MIDI_RX_BUFSIZE 128
+#define CFG_TUD_MIDI_TX_BUFSIZE 128
+
+/* --- Audio (UAC2, 48 kHz, 16 Bit, Stereo, nur IN = Gerät → Rechner) --- */
+#define SYNTH_USB_SAMPLE_RATE       48000
+#define SYNTH_USB_CHANNELS          2
+#define SYNTH_USB_BYTES_PER_SAMPLE  2
+#define SYNTH_USB_BYTES_PER_FRAME   (SYNTH_USB_CHANNELS * SYNTH_USB_BYTES_PER_SAMPLE)
+
+/* Ein Full-Speed-Frame (1 ms) = 48 Stereo-Samples, +1 Reserve für die Flusskontrolle */
+#define CFG_TUD_AUDIO_EP_SZ_IN      (((SYNTH_USB_SAMPLE_RATE / 1000) + 1) * SYNTH_USB_BYTES_PER_FRAME)
+
+#define CFG_TUD_AUDIO_CTRL_BUF_SZ             64
+#define CFG_TUD_AUDIO_ENABLE_EP_IN            1
+#define CFG_TUD_AUDIO_ENABLE_EP_OUT           0
+#define CFG_TUD_AUDIO_EP_IN_FLOW_CONTROL      1
+#define CFG_TUD_AUDIO_FUNC_1_N_BYTES_PER_SAMPLE_TX  SYNTH_USB_BYTES_PER_SAMPLE
+#define CFG_TUD_AUDIO_FUNC_1_N_CHANNELS_TX          SYNTH_USB_CHANNELS
+#define CFG_TUD_AUDIO_FUNC_1_EP_IN_SZ_MAX           CFG_TUD_AUDIO_EP_SZ_IN
+/* Software-FIFO: 8 Pakete ≈ 8 ms. Der Audio-Task hält ihn etwa halb voll (≈ 4 ms Latenz). */
+#define CFG_TUD_AUDIO_FUNC_1_EP_IN_SW_BUF_SZ        (8 * CFG_TUD_AUDIO_EP_SZ_IN)
+
+#ifdef __cplusplus
+}
+#endif
