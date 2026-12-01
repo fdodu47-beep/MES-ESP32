@@ -80,7 +80,15 @@ const param_def_t g_param_defs[NUM_PARAMS] = {
 
     [P_DLY_TIME]   = {"dly_time", "Zeit", "Delay", "s", 0.02f, 0.75f, 0.3f, 0, CURVE_LOG, "", 30},
     [P_DLY_FB]     = {"dly_fb", "Feedback", "Delay", "%", 0, 0.9f, 0.35f, 0, CURVE_LIN, "", 31},
-    [P_DLY_MIX]    = {"dly_mix", "Anteil", "Delay", "%", 0, 1, 0.2f, 0, CURVE_LIN, "", 91},
+    [P_DLY_MIX]    = {"dly_mix", "Anteil", "Delay", "%", 0, 1, 0.2f, 0, CURVE_LIN, "", 94},
+
+    [P_DRIVE]       = {"drive", "Drive (vor Filter)", "Drive & Chorus", "%", 0, 1, 0, 0, CURVE_LIN, "", 89},
+    [P_CHORUS_MODE] = {"chorus_mode", "Chorus", "Drive & Chorus", "", 0, 3, 0, 1, CURVE_ENUM, "Aus|I|II|I+II", 95},
+    [P_CHORUS_MIX]  = {"chorus_mix", "Chorus-Anteil", "Drive & Chorus", "%", 0, 1, 0.5f, 0, CURVE_LIN, "", 93},
+
+    [P_REV_SIZE]   = {"rev_size", "Raumgröße", "Hall", "%", 0, 1, 0.6f, 0, CURVE_LIN, "", 87},
+    [P_REV_DAMP]   = {"rev_damp", "Dämpfung", "Hall", "%", 0, 1, 0.4f, 0, CURVE_LIN, "", 88},
+    [P_REV_MIX]    = {"rev_mix", "Anteil", "Hall", "%", 0, 1, 0, 0, CURVE_LIN, "", 91},
 
     [P_VEL_SENS]   = {"vel_sens", "Velocity", "Master", "%", 0, 1, 0.7f, 0, CURVE_LIN, "", 85},
     [P_BEND_RANGE] = {"bend_range", "Pitchbend-Bereich", "Master", "st", 0, 12, 2, 1, CURVE_LIN, "", 86},
@@ -106,7 +114,7 @@ typedef struct {
 } voice_t;
 
 static volatile float    s_params[NUM_PARAMS];
-static volatile uint32_t s_dirty;
+static volatile uint32_t s_dirty[2];   /* 64-Bit-Maske als 2 x 32 Bit (atomar) */
 
 static voice_t  s_v[SYNTH_MAX_VOICES];
 static float    s_sine[SINE_N + 1];
@@ -119,6 +127,22 @@ static float    s_lfo_ph;
 static float   *s_dl, *s_dr;
 static int      s_dlen, s_dw;
 static float    s_dsmooth;   /* geglättete Delayzeit in Samples */
+
+/* Chorus (Juno-Stil): eine modulierte Verzögerung, links/rechts gegenphasig */
+#define CH_LEN 1024
+static float    s_ch[CH_LEN];
+static int      s_chw;
+static float    s_ch_ph;
+
+/* Hall (Freeverb-Struktur: 8 Kammfilter + 4 Allpässe je Kanal) */
+#define REV_COMBS  8
+#define REV_APS    4
+#define REV_SPREAD 23
+typedef struct { float *buf; int len, idx; float store; } rcomb_t;
+typedef struct { float *buf; int len, idx; } rap_t;
+static rcomb_t  s_cL[REV_COMBS], s_cR[REV_COMBS];
+static rap_t    s_aL[REV_APS], s_aR[REV_APS];
+static bool     s_rev_ok;
 
 /* ------------------------------------------------------------------------ */
 /* Parameter                                                                 */
@@ -137,7 +161,7 @@ void synth_set_param(int id, float value)
 {
     if (id < 0 || id >= NUM_PARAMS) return;
     s_params[id] = clamp_param(id, value);
-    __atomic_fetch_or(&s_dirty, 1u << id, __ATOMIC_RELAXED);
+    __atomic_fetch_or(&s_dirty[id >> 5], 1u << (id & 31), __ATOMIC_RELAXED);
 }
 
 float synth_get_param(int id)
@@ -173,9 +197,11 @@ void synth_reset_defaults(void)
     for (int i = 0; i < NUM_PARAMS; i++) synth_set_param(i, g_param_defs[i].def);
 }
 
-uint32_t synth_take_dirty(void)
+uint64_t synth_take_dirty(void)
 {
-    return __atomic_exchange_n(&s_dirty, 0, __ATOMIC_ACQ_REL);
+    uint64_t lo = __atomic_exchange_n(&s_dirty[0], 0, __ATOMIC_ACQ_REL);
+    uint64_t hi = __atomic_exchange_n(&s_dirty[1], 0, __ATOMIC_ACQ_REL);
+    return lo | (hi << 32);
 }
 
 /* ------------------------------------------------------------------------ */
@@ -253,6 +279,54 @@ static void env_tick(env_t *e, float ca, float cd, float sus, float cr)
     default:
         break;
     }
+}
+
+static inline float rev_comb(rcomb_t *c, float in, float fb, float d1, float d2)
+{
+    float out = c->buf[c->idx];
+    c->store = out * d2 + c->store * d1;
+    c->buf[c->idx] = in + c->store * fb;
+    if (++c->idx >= c->len) c->idx = 0;
+    return out;
+}
+
+static inline float rev_ap(rap_t *a, float in)
+{
+    float b = a->buf[a->idx];
+    a->buf[a->idx] = in + b * 0.5f;
+    if (++a->idx >= a->len) a->idx = 0;
+    return b - in;
+}
+
+static inline float delay_read(const float *buf, int len, int w, float d)
+{
+    float rp = (float)w - d;
+    if (rp < 0.f) rp += (float)len;
+    int i0 = (int)rp, i1 = i0 + 1;
+    if (i1 >= len) i1 = 0;
+    float f = rp - (float)i0;
+    return buf[i0] + (buf[i1] - buf[i0]) * f;
+}
+
+static void reverb_init(void)
+{
+    static const int comb_len[REV_COMBS] = {1116, 1188, 1277, 1356, 1422, 1491, 1557, 1617};
+    static const int ap_len[REV_APS] = {556, 441, 341, 225};
+    const float scale = SR / 44100.f;
+    int total = 0;
+    for (int i = 0; i < REV_COMBS; i++) total += 2 * (int)((comb_len[i] + REV_SPREAD) * scale);
+    for (int i = 0; i < REV_APS; i++) total += 2 * (int)((ap_len[i] + REV_SPREAD) * scale);
+    float *mem = buf_alloc_large(total * sizeof(float));
+    if (!mem) { s_rev_ok = false; return; }          /* ohne PSRAM kein Hall */
+    for (int i = 0; i < REV_COMBS; i++) {
+        s_cL[i] = (rcomb_t){ mem, (int)(comb_len[i] * scale), 0, 0 };                mem += s_cL[i].len;
+        s_cR[i] = (rcomb_t){ mem, (int)((comb_len[i] + REV_SPREAD) * scale), 0, 0 }; mem += s_cR[i].len;
+    }
+    for (int i = 0; i < REV_APS; i++) {
+        s_aL[i] = (rap_t){ mem, (int)(ap_len[i] * scale), 0 };                mem += s_aL[i].len;
+        s_aR[i] = (rap_t){ mem, (int)((ap_len[i] + REV_SPREAD) * scale), 0 }; mem += s_aR[i].len;
+    }
+    s_rev_ok = true;
 }
 
 static inline float softclip(float x)
@@ -364,7 +438,7 @@ void synth_init(void)
 {
     for (int i = 0; i <= SINE_N; i++) s_sine[i] = sinf(2.f * PI_F * (float)i / SINE_N);
     for (int i = 0; i < NUM_PARAMS; i++) s_params[i] = g_param_defs[i].def;
-    s_dirty = 0;
+    s_dirty[0] = s_dirty[1] = 0;
     memset(s_v, 0, sizeof(s_v));
     q_create();
 
@@ -380,7 +454,10 @@ void synth_init(void)
     s_dlen = (s_dl && s_dr) ? want : 0;
     s_dw = 0;
     s_dsmooth = g_param_defs[P_DLY_TIME].def * SR;
-    SYNTH_LOGI("Synth bereit: %d Stimmen, Delay-Puffer %.2f s", SYNTH_MAX_VOICES, s_dlen / SR);
+    memset(s_ch, 0, sizeof(s_ch));
+    reverb_init();
+    SYNTH_LOGI("Synth bereit: %d Stimmen, Delay-Puffer %.2f s, Hall %s", SYNTH_MAX_VOICES, s_dlen / SR,
+               s_rev_ok ? "aktiv" : "nicht verfügbar (kein PSRAM)");
 }
 
 int synth_active_voices(void)
@@ -411,6 +488,24 @@ void synth_render(int16_t *out, int frames)
     const float fb = p[P_DLY_FB], dmix = p[P_DLY_MIX];
     const float vol = p[P_VOLUME] * p[P_VOLUME];               /* annähernd logarithmisch */
     float dtarget = p[P_DLY_TIME] * SR;
+
+    /* Drive: Sättigung vor dem Filter, Pegel grob ausgeglichen */
+    const float drive = p[P_DRIVE];
+    const float drv_pre = 1.f + drive * 8.f, drv_post = 1.f / (1.f + drive * 2.5f);
+
+    /* Chorus-Modi wie beim Juno-60: I langsam, II schneller, I+II schnell und flach */
+    static const float ch_rate[4]  = {0.f, 0.513f, 0.863f, 9.75f};
+    static const float ch_depth[4] = {0.f, 1.85f, 1.85f, 0.3f};   /* ms */
+    const int   ch_mode = (int)p[P_CHORUS_MODE];
+    const float ch_mix = p[P_CHORUS_MIX];
+    const float ch_inc = ch_rate[ch_mode & 3] / SR;
+    const float ch_center = 3.5f * SR / 1000.f, ch_dep = ch_depth[ch_mode & 3] * SR / 1000.f;
+    const float ch_norm = 1.f / (1.f + 0.5f * ch_mix);
+
+    /* Hall-Koeffizienten (Freeverb) */
+    const float rev_mix = s_rev_ok ? p[P_REV_MIX] : 0.f;
+    const float rev_fb = 0.7f + 0.28f * p[P_REV_SIZE];
+    const float rev_d1 = 0.4f * p[P_REV_DAMP], rev_d2 = 1.f - rev_d1;
     if (dtarget > s_dlen - 2) dtarget = (float)(s_dlen - 2);
 
     for (int base = 0; base < frames; base += CTRL_DIV) {
@@ -458,6 +553,7 @@ void synth_render(int16_t *out, int frames)
             for (int i = 0; i < CTRL_DIV; i++) {
                 float x = mix1 * osc(w1, ph1, dt1, idt1, pw) + mix2 * osc(w2, ph2, dt2, idt2, pw);
                 if (noise > 0.f) x += noise * rnd();
+                if (drive > 0.f) x = softclip(x * drv_pre) * drv_post;
                 ph1 += dt1; if (ph1 >= 1.f) ph1 -= 1.f;
                 ph2 += dt2; if (ph2 >= 1.f) ph2 -= 1.f;
 
@@ -477,21 +573,47 @@ void synth_render(int16_t *out, int frames)
         /* --- Delay (Stereo-Ping-Pong) + Ausgabe --- */
         for (int i = 0; i < CTRL_DIV; i++) {
             float in = mono[i] * 0.45f, L = in, R = in;
+
+            /* Chorus: Mono → Stereo */
+            if (ch_mode) {
+                s_ch[s_chw] = in;
+                s_ch_ph += ch_inc;
+                if (s_ch_ph >= 1.f) s_ch_ph -= 1.f;
+                float tri = 2.f * fabsf(2.f * s_ch_ph - 1.f) - 1.f;
+                float wl = delay_read(s_ch, CH_LEN, s_chw, ch_center + ch_dep * tri);
+                float wr = delay_read(s_ch, CH_LEN, s_chw, ch_center - ch_dep * tri);
+                if (++s_chw >= CH_LEN) s_chw = 0;
+                L = (in + ch_mix * wl) * ch_norm;
+                R = (in + ch_mix * wr) * ch_norm;
+            }
+
+            /* Delay (Stereo-Ping-Pong) */
             if (s_dlen) {
                 s_dsmooth += (dtarget - s_dsmooth) * 0.0005f;
-                float rp = (float)s_dw - s_dsmooth;
-                if (rp < 0.f) rp += (float)s_dlen;
-                int i0 = (int)rp, i1 = i0 + 1;
-                if (i1 >= s_dlen) i1 = 0;
-                float fr2 = rp - (float)i0;
-                float dl = s_dl[i0] + (s_dl[i1] - s_dl[i0]) * fr2;
-                float dr = s_dr[i0] + (s_dr[i1] - s_dr[i0]) * fr2;
-                s_dl[s_dw] = in + dr * fb + 1e-20f;   /* Offset verhindert Denormals */
+                float dl = delay_read(s_dl, s_dlen, s_dw, s_dsmooth);
+                float dr = delay_read(s_dr, s_dlen, s_dw, s_dsmooth);
+                s_dl[s_dw] = 0.5f * (L + R) + dr * fb + 1e-20f;   /* Offset verhindert Denormals */
                 s_dr[s_dw] = dl * fb;
                 if (++s_dw >= s_dlen) s_dw = 0;
                 L += dl * dmix;
                 R += dr * dmix;
             }
+
+            /* Hall */
+            if (rev_mix > 0.f) {
+                float rin = (L + R) * 0.015f + 1e-20f, rl = 0.f, rr = 0.f;
+                for (int c = 0; c < REV_COMBS; c++) {
+                    rl += rev_comb(&s_cL[c], rin, rev_fb, rev_d1, rev_d2);
+                    rr += rev_comb(&s_cR[c], rin, rev_fb, rev_d1, rev_d2);
+                }
+                for (int c = 0; c < REV_APS; c++) {
+                    rl = rev_ap(&s_aL[c], rl);
+                    rr = rev_ap(&s_aR[c], rr);
+                }
+                L += rl * rev_mix * 3.f;
+                R += rr * rev_mix * 3.f;
+            }
+
             L = softclip(L * vol);
             R = softclip(R * vol);
             out[(base + i) * 2]     = (int16_t)(L * 32767.f);

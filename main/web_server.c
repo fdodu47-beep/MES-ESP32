@@ -291,11 +291,11 @@ static void push_task(void *arg)
             snprintf(buf, sizeof(buf), "seqstep %d", step);
             web_broadcast(buf);
         }
-        uint32_t mask = synth_take_dirty();
+        uint64_t mask = synth_take_dirty();
         if (mask) {
             size_t n = 0;
             for (int i = 0; i < NUM_PARAMS && n < sizeof(buf) - 32; i++)
-                if (mask & (1u << i)) n += snprintf(buf + n, sizeof(buf) - n, "p %d %g\n", i, synth_get_param(i));
+                if (mask & (1ull << i)) n += snprintf(buf + n, sizeof(buf) - n, "p %d %g\n", i, synth_get_param(i));
             web_broadcast(buf);
         }
         if (++tick >= 40) {   /* ca. 1x pro Sekunde */

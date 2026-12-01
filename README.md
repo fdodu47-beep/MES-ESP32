@@ -23,7 +23,8 @@ Zielhardware: **ESP32-S3-DevKitC-1-N16R8** (Original von Espressif, z. B. bei Re
 | Filter | resonantes State-Variable-Filter (Zavalishin/Simper), Lowpass/Bandpass/Highpass, Hüllkurve, Keytracking, LFO |
 | Hüllkurven | 2× ADSR (Filter, Amp), exponentiell |
 | LFO | Sine/Tri/Saw/Square → Tonhöhe und Cutoff, Modwheel gibt zusätzliches Vibrato |
-| Effekt | Stereo-Ping-Pong-Delay (bis 0,75 s mit PSRAM) |
+| Drive | Sättigung vor dem Filter (pro Stimme), Pegel automatisch ausgeglichen |
+| Effekte | Kette: Chorus → Delay → Hall. Chorus im Juno-Stil (Modi I, II, I+II, mono → stereo), Stereo-Ping-Pong-Delay (bis 0,75 s), Hall nach Freeverb-Prinzip (Raumgröße, Dämpfung, Anteil; braucht PSRAM) |
 | Presets | 64 Plätze im Flash. Plätze 1–16 haben Werksklänge: Init, Warm Pad, Acid Bass, Square Lead, Pluck, Soft Keys, Sub Bass, Brass, Strings, Reso Sweep, Glocke, Chord Stab, Trance Saw, Wobble Bass, Saw Bass, Orgel. Plätze 17–64 sind frei. |
 
 Latenz von MIDI bis Audio: ca. 4–6 ms plus Puffer der DAW.
@@ -136,7 +137,10 @@ Omni (alle Kanäle). Die CC-Nummer steht in der Oberfläche auch neben jedem Reg
 | 74 | Cutoff | 75 | Amp Decay |
 | 76 | LFO Rate | 77 | LFO → Tonhöhe |
 | 79 | Amp Sustain | 85 | Velocity-Empfindlichkeit |
-| 86 | Pitchbend-Bereich | 91 | Delay-Anteil |
+| 86 | Pitchbend-Bereich | 87 / 88 | Hall Raumgröße / Dämpfung |
+| 89 | Drive | 91 | Hall-Anteil |
+| 93 | Chorus-Anteil | 94 | Delay-Anteil |
+| 95 | Chorus-Modus (Aus/I/II/I+II) | | |
 | 14 / 15 | Wellenform Osc 1 / 2 | 16 / 17 | Osc 2 Transponierung / Verstimmung |
 | 18 | Mix Osc 1/2 | 19 | Pulsbreite |
 | 20 | Rauschen | 21 | Filtertyp |

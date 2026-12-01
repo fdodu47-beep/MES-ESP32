@@ -2,8 +2,9 @@
  * ESP32 USB Synth - virtuell-analoge Klangerzeugung
  *
  * 8 Stimmen, je 2 Oszillatoren (Saw/Square/Tri/Sine, bandbegrenzt via PolyBLEP)
- * + Rauschen, resonantes State-Variable-Filter (LP/BP/HP), Filter- und
- * Amp-Hüllkurve (ADSR), globaler LFO, Stereo-Ping-Pong-Delay.
+ * + Rauschen, Drive, resonantes State-Variable-Filter (LP/BP/HP), Filter- und
+ * Amp-Hüllkurve (ADSR), globaler LFO.
+ * Effekt-Kette: Chorus (Juno-Stil I/II/I+II) → Stereo-Ping-Pong-Delay → Hall.
  *
  * Thread-Modell:
  *  - synth_render() läuft ausschließlich im Audio-Task.
@@ -42,12 +43,14 @@ typedef enum {
     P_FENV_A, P_FENV_D, P_FENV_S, P_FENV_R,
     P_AENV_A, P_AENV_D, P_AENV_S, P_AENV_R,
     P_LFO_RATE, P_LFO_WAVE, P_LFO_PITCH, P_LFO_FILTER,
+    P_DRIVE, P_CHORUS_MODE, P_CHORUS_MIX,
     P_DLY_TIME, P_DLY_FB, P_DLY_MIX,
+    P_REV_SIZE, P_REV_DAMP, P_REV_MIX,
     P_VEL_SENS, P_BEND_RANGE, P_VOLUME,
     NUM_PARAMS
 } param_id_t;
 
-_Static_assert(NUM_PARAMS <= 32, "Dirty-Bitmaske ist 32 Bit breit");
+_Static_assert(NUM_PARAMS <= 64, "Dirty-Bitmaske ist 64 Bit breit");
 
 extern const param_def_t g_param_defs[NUM_PARAMS];
 
@@ -61,7 +64,7 @@ void     synth_set_param_cc(int id, uint8_t cc_value);   /* 0..127 → Wertebere
 void     synth_get_all(float *dst);                      /* NUM_PARAMS Werte */
 void     synth_set_all(const float *src);
 void     synth_reset_defaults(void);
-uint32_t synth_take_dirty(void);  /* Bitmaske geänderter Parameter seit letztem Aufruf */
+uint64_t synth_take_dirty(void);  /* Bitmaske geänderter Parameter seit letztem Aufruf */
 
 /* MIDI-Eingang (Thread-sicher, Omni). Program Change wird hier ignoriert. */
 void synth_midi(uint8_t status, uint8_t d1, uint8_t d2);
