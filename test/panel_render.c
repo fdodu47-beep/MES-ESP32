@@ -44,7 +44,7 @@ int main(int argc, char **argv)
         panel_set_fine(false);
     }
     /* Engine-Seiten 1-3 für jede Engine (Werkspreset der Engine) */
-    static const int eng_preset[NUM_ENGINES] = {2, 17, 24, 34};
+    static const int eng_preset[NUM_ENGINES] = {2, 17, 24, 34, 40, 48, 53};
     for (int e = 0; e < NUM_ENGINES; e++) {
         load_preset(eng_preset[e]);
         for (int pg = 0; pg < 3; pg++) {

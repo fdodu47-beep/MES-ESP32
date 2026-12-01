@@ -35,7 +35,7 @@ typedef struct {
     int  (*active)(void);
 } engine_t;
 
-extern const engine_t eng_va, eng_mono, eng_acid, eng_dco;
+extern const engine_t eng_va, eng_mono, eng_acid, eng_dco, eng_fm, eng_drum, eng_str;
 
 /* ------------------------------------------------------------------ */
 static inline float sine_lu(float t)

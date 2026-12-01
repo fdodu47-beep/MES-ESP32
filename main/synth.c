@@ -48,7 +48,7 @@ uint32_t g_noise = 0x12345678u;
 /* ------------------------------------------------------------------------ */
 static const param_def_t s_shared[P_ENGINE_BASE] = {
     [P_ENGINE]      = {"engine", "Engine", "Klangerzeugung", "", 0, NUM_ENGINES - 1, 0, 1, CURVE_ENUM,
-                       "Poly VA|Mono 3-OSC|Acid Bass|Poly DCO", 3},
+                       "Poly VA|Mono 3-OSC|Acid Bass|Poly DCO|FM 4-OP|Drums|String Machine", 3},
     [P_DRIVE]       = {"drive", "Drive", "Drive & Chorus", "%", 0, 1, 0, 0, CURVE_LIN, "", 89},
     [P_CHORUS_MODE] = {"chorus_mode", "Chorus", "Drive & Chorus", "", 0, 3, 0, 1, CURVE_ENUM, "Aus|I|II|I+II", 95},
     [P_CHORUS_MIX]  = {"chorus_mix", "Chorus-Anteil", "Drive & Chorus", "%", 0, 1, 0.5f, 0, CURVE_LIN, "", 93},
@@ -65,7 +65,7 @@ static const param_def_t s_shared[P_ENGINE_BASE] = {
 
 static const param_def_t s_unused = {"", "", "", "", 0, 1, 0, 0, CURVE_LIN, "", -1};
 
-static const engine_t *const s_engines[NUM_ENGINES] = { &eng_va, &eng_mono, &eng_acid, &eng_dco };
+static const engine_t *const s_engines[NUM_ENGINES] = { &eng_va, &eng_mono, &eng_acid, &eng_dco, &eng_fm, &eng_drum, &eng_str };
 
 const char *synth_engine_name(int e) { return (e >= 0 && e < NUM_ENGINES) ? s_engines[e]->name : ""; }
 

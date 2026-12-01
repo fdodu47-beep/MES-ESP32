@@ -122,6 +122,25 @@ svg.g2 line{stroke:var(--pline)}
 .e3 .brand b{font-family:'Arial Narrow',Arial,sans-serif;letter-spacing:.2em}
 .e3 .sec:nth-child(4n+1) h3{color:#e4572e}.e3 .sec:nth-child(4n+2) h3{color:#f3a712}
 .e3 .sec:nth-child(4n+3) h3{color:#e8d33f}.e3 .sec:nth-child(4n+4) h3{color:#5bb4dc}
+/* FM 4-OP: dunkelbraun mit Folientasten-Farben */
+.e4{--pbg:linear-gradient(180deg,#3d322b,#2c241f);--pfg:#efe6d8;--pmut:#bfb2a0;--pline:#57483d;--psec:#3fbfa4;--pbrand:#efe6d8;
+  --pacc:#8c2f3d;--paccfg:#fff;--kskirt:#1f1a17;--krim:#5e4f44;--kbody:#2a231f;--kind:#efe6d8;--karc:#3fbfa4;--btn:#3a2f28;--rkoff:#57483d;--rkon:#3fbfa4;--rkcap:#efe6d8}
+.e4 .brand b{font-family:'Trebuchet MS',Arial,sans-serif;font-style:italic;letter-spacing:.08em}
+/* Drums: dunkles Gehäuse, Farbleiste rot-orange-gelb-creme */
+.e5{--pbg:linear-gradient(180deg,#2a2a2a,#1e1e1e);--pfg:#f2ecd8;--pmut:#b9b3a2;--pline:#3d3d3d;--psec:#f2ecd8;--pbrand:#f37021;
+  --pacc:#f37021;--paccfg:#111;--kskirt:#e9e4d4;--krim:#a9a392;--kbody:#3a3a3a;--kind:#f2ecd8;--karc:#f37021;--btn:#333;--rkoff:#444;--rkon:#f37021;--rkcap:#eee}
+.e5 .brand b{font-family:'Arial Black',Arial,sans-serif;letter-spacing:.14em}
+.e5 .sec{border-top-width:4px}
+.e5 .sec:nth-child(5n+1){border-color:#d62d20}.e5 .sec:nth-child(5n+2){border-color:#f37021}.e5 .sec:nth-child(5n+3){border-color:#f7b801}
+.e5 .sec:nth-child(5n+4){border-color:#efe9d8}.e5 .sec:nth-child(5n+5){border-color:#d62d20}
+/* String Machine: beige Front, braune Bakelit-Knöpfe */
+.e6{--pbg:linear-gradient(180deg,#f1e6cc,#dccaa4);--pfg:#3b2a1a;--pmut:#6b5640;--pline:#bfa67c;--psec:#7a3e1d;--pbrand:#7a3e1d;
+  --pacc:#a0522d;--paccfg:#fff;--kskirt:#3b2a1a;--krim:#1f150c;--kbody:#5a3d26;--kind:#f3e7cf;--karc:#a0522d;--btn:#e8dab9;--rkoff:#bfa67c;--rkon:#a0522d;--rkcap:#fff7e6}
+.e6 .brand b{font-family:Georgia,'Times New Roman',serif;font-style:italic;letter-spacing:.04em;font-size:22px}
+svg.alg{width:190px;height:127px;display:block;align-self:center}
+svg.alg rect{fill:var(--btn);stroke:var(--karc);stroke-width:1.5}svg.alg rect.car{fill:var(--karc)}
+svg.alg text{fill:var(--pfg);font:bold 11px system-ui;text-anchor:middle}svg.alg rect.car+text{fill:var(--kbody)}
+svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
 @media(max-width:600px){.synth{margin:10px 8px 0}.e1{padding:0 9px;background-size:9px 100%,9px 100%,auto}.pn{padding:10px}}
 </style>
 </head>
@@ -226,7 +245,24 @@ function fmt(p,v){
 
 /* ---------- Aufbau ---------- */
 const ENG_SUB=['8 Stimmen · 2 Oszillatoren · Multimode-Filter · LFO','3 Oszillatoren · 24-dB-Kaskadenfilter · Glide · Modulation',
-  'Saw/Square · resonantes Filter · Accent · Slide','6 Stimmen · Saw + Puls + Sub · PWM · Hochpass · Chorus'];
+  'Saw/Square · resonantes Filter · Accent · Slide','6 Stimmen · Saw + Puls + Sub · PWM · Hochpass · Chorus',
+  '8 Stimmen · 4 Operatoren · 8 Algorithmen · Feedback','synthetisches Drumkit · Noten wie General MIDI (36 Bassdrum, 38 Snare, 42 Hi-Hat …)',
+  '16 Stimmen · Register 16\' 8\' 4\' · Ensemble · Phaser'];
+/* FM-Algorithmen: Position [Spalte, Zeile] je Operator und Modulationswege */
+const ALG=[{p:{4:[0,0],3:[0,1],2:[0,2],1:[0,3]},e:[[4,3],[3,2],[2,1]]},{p:{3:[0,0],4:[1,0],2:[.5,1],1:[.5,2]},e:[[3,2],[4,2],[2,1]]},
+  {p:{3:[0,0],2:[0,1],4:[1,1],1:[.5,2]},e:[[3,2],[2,1],[4,1]]},{p:{4:[1,0],3:[1,1],2:[0,1],1:[.5,2]},e:[[4,3],[3,1],[2,1]]},
+  {p:{2:[0,0],1:[0,1],4:[1,0],3:[1,1]},e:[[2,1],[4,3]]},{p:{4:[1,0],1:[0,1],2:[1,1],3:[2,1]},e:[[4,1],[4,2],[4,3]]},
+  {p:{4:[2,0],1:[0,1],2:[1,1],3:[2,1]},e:[[4,3]]},{p:{1:[0,0],2:[1,0],3:[2,0],4:[3,0]},e:[]}];
+function drawAlg(el,a){const A=ALG[a]||ALG[0],W=24,H=15,DX=32,DY=22,xs=Object.values(A.p).map(v=>v[0]),ys=Object.values(A.p).map(v=>v[1]);
+  const ox=(150-(Math.max(...xs)*DX+W))/2,oy=(100-(Math.max(...ys)*DY+H+12))/2,pos=o=>[ox+A.p[o][0]*DX,oy+A.p[o][1]*DY];
+  const mods=new Set(A.e.map(e=>e[0]));let h='';
+  for(const [f,t] of A.e){const [x1,y1]=pos(f),[x2,y2]=pos(t);h+=`<line x1="${x1+W/2}" y1="${y1+H}" x2="${x2+W/2}" y2="${y2}"/>`}
+  const car=[1,2,3,4].filter(o=>!mods.has(o)),by=Math.max(...car.map(o=>pos(o)[1]))+H+8;
+  car.forEach(o=>{const [x,y]=pos(o);h+=`<line x1="${x+W/2}" y1="${y+H}" x2="${x+W/2}" y2="${by}"/>`});
+  const cx=car.map(o=>pos(o)[0]+W/2);h+=`<line x1="${Math.min(...cx)-4}" y1="${by}" x2="${Math.max(...cx)+4}" y2="${by}" style="stroke-width:2.5"/>`;
+  const [fx,fy]=pos(4);h+=`<path d="M${fx+W} ${fy+H*0.7}h5v${-H*0.4-5}h${-W/2-5}v3"/>`;
+  for(const o of [1,2,3,4]){const [x,y]=pos(o);h+=`<rect x="${x}" y="${y}" width="${W}" height="${H}" rx="3" class="${car.includes(o)?'car':''}"/><text x="${x+W/2}" y="${y+11}">${o}</text>`}
+  el.innerHTML=h}
 let EBASE=13,engine=-1;
 const clamp01=x=>Math.max(0,Math.min(1,x));
 function arcPath(a,b){if(a>b)[a,b]=[b,a];const ang=n=>(-135+270*n-90)*Math.PI/180,r=26,
@@ -263,7 +299,7 @@ function mkSwitch(p){
     els[p.id]={set:v=>{b.classList.toggle('on',v>0.5);vs.textContent=o[Math.round(v)]}};
   }else{
     el.innerHTML=`<div class="swb"></div><div class="kl" style="margin-top:3px">${p.label}</div>`;
-    const g=el.querySelector('.swb');if(o.length>3)el.style.maxWidth='130px';
+    const g=el.querySelector('.swb');if(o.length>3)el.style.maxWidth='130px';if(o.length>3&&o.every(t=>t.length<=2)){g.style.gridTemplateColumns='repeat(4,1fr)';el.style.minWidth='120px'}else if(o.length==4){g.style.gridTemplateColumns='repeat(2,1fr)';el.style.minWidth='130px'}
     o.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{setLocal(p,i+p.min);sendNow(`p ${p.id} ${i+p.min}`)};g.appendChild(b)});
     els[p.id]={set:v=>[...g.children].forEach((b,i)=>b.classList.toggle('on',i==Math.round(v)-p.min))};
   }
@@ -302,6 +338,8 @@ function build(){
     const ps=S[g].ps,nm=ps.map(p=>p.name),env=nm.find(n=>/_a$/.test(n)),cut=nm.find(n=>/cutoff$/.test(n));
     if(env){const pre=env.slice(0,-2);if(nm.includes(pre+'_d')){const sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.setAttribute('class','g2');sv.setAttribute('viewBox','0 0 150 56');
       sv.innerHTML='<line x1="0" y1="54" x2="150" y2="54"/><polyline/>';S[g].el.appendChild(sv);graphs.push({t:'env',pre,el:sv.querySelector('polyline')})}}
+    if(nm.includes('fm_alg')){const sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.setAttribute('class','alg');sv.setAttribute('viewBox','0 0 150 100');
+      S[g].el.appendChild(sv);graphs.push({t:'alg',el:sv})}
     if(cut){const sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.setAttribute('class','g2');sv.setAttribute('viewBox','0 0 150 56');
       sv.innerHTML='<line x1="0" y1="54" x2="150" y2="54"/><path/>';S[g].el.appendChild(sv);
       graphs.push({t:'flt',cut,res:nm.find(n=>/(reso|emph)$/.test(n)),svf:nm.includes('flt_type'),el:sv.querySelector('path')})}
@@ -312,7 +350,7 @@ function build(){
     if(!cards[p.group]){const c=document.createElement('div');c.className='card';c.innerHTML=`<h2>${p.group}</h2>`;main.appendChild(c);cards[p.group]=c}
     cards[p.group].appendChild(mkSlider(p));
   }
-  built=true;
+  built=true;sqLabels();
 }
 function setLocal(p,v,fromUser){p.val=v;els[p.id]&&els[p.id].set(v,fromUser);drawGraphs()}
 const byName=n=>P.find(p=>p.name==n);
@@ -321,6 +359,7 @@ const val=n=>{const p=byName(n);return p?p.val:0};
 /* ---------- Grafiken ---------- */
 function drawGraphs(){
   for(const g of graphs){
+    if(g.t=='alg'){drawAlg(g.el,Math.round(val('fm_alg')));continue}
     if(g.t=='env'){const sc=s=>Math.min(42,6+Math.log10(Math.max(s,0.001)*1000)*11);
       let r=val(g.pre+'_r');if(!byName(g.pre+'_r'))r=val('m_decay_sw')>0.5?val(g.pre+'_d'):0.015;
       const a=sc(val(g.pre+'_a')),d=sc(val(g.pre+'_d')),s=val(g.pre+'_s'),rr=sc(r);
@@ -433,8 +472,13 @@ function sqBuild(){
   $('sqlen').innerHTML='';for(let i=1;i<=16;i++)$('sqlen').add(new Option(i,i));
   $('sqbase').innerHTML='';for(let n=24;n<=72;n++)$('sqbase').add(new Option(noteName(n),n));
 }
-function sqLabels(){document.querySelectorAll('#sqgrid .sql[data-r]').forEach(l=>{const n=SQ.base+ +l.dataset.r;l.textContent=noteName(n);
-  const blk=[1,3,6,8,10].includes(n%12);sqCells[+l.dataset.r].forEach(c=>c.classList.toggle('blk',blk))})}
+const DRUMN={35:'Bassdrum',36:'Bassdrum',37:'Rimshot',38:'Snare',39:'Clap',40:'Snare',41:'Tom tief',42:'Hi-Hat zu',43:'Tom tief',44:'Hi-Hat zu',
+  45:'Tom mitte',46:'Hi-Hat offen',47:'Tom mitte',48:'Tom hoch',49:'Becken',50:'Tom hoch',51:'Becken',52:'Becken',55:'Becken',56:'Cowbell',57:'Becken',59:'Becken'};
+const DPRIM=new Set([36,37,38,39,41,42,45,46,48,49,56]);
+function sqLabels(){if(!SQ)return;const dr=engine==5;$('sqgrid').style.gridTemplateColumns=dr?'84px repeat(16,minmax(22px,1fr))':'';
+  document.querySelectorAll('#sqgrid .sql[data-r]').forEach(l=>{const r=+l.dataset.r,n=SQ.base+r,show=!dr||DPRIM.has(n);
+  l.textContent=dr?(DRUMN[n]||''):noteName(n);l.style.display=show?'':'none';
+  const blk=!dr&&[1,3,6,8,10].includes(n%12);sqCells[r].forEach(c=>{c.classList.toggle('blk',blk);c.style.display=show?'':'none'})})}
 function sqRender(){
   if(!SQ)return;sqLabels();
   for(let s=0;s<16;s++){const [mask,fl]=SQ.steps[s];

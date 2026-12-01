@@ -12,7 +12,7 @@ import base64, json, os, subprocess, sys, tempfile
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 MAIN = os.path.join(ROOT, 'main')
 T = os.path.dirname(os.path.abspath(__file__))
-SRCS = ['synth.c', 'eng_va.c', 'eng_mono.c', 'eng_acid.c', 'eng_dco.c', 'seq.c', 'seq_factory.c', 'presets_factory.c']
+SRCS = ['synth.c', 'eng_va.c', 'eng_mono.c', 'eng_acid.c', 'eng_dco.c', 'eng_fm.c', 'eng_drum.c', 'eng_str.c', 'seq.c', 'seq_factory.c', 'presets_factory.c']
 EXPORTS = ['synth_midi', 'synth_set_param', 'synth_get_param', 'synth_active_voices', 'preset_factory_apply',
            'seq_play', 'seq_set_cell', 'seq_set_flag', 'seq_set_bpm', 'seq_set_swing', 'seq_set_gate',
            'seq_set_length', 'seq_set_base', 'seq_current_step', 'seq_clear']

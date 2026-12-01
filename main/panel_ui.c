@@ -52,6 +52,31 @@ static const page_t s_eng_pages[NUM_ENGINES][3] = {
         {"ENV & LFO", C3, {J_A, J_D, J_S, J_R, J_LFO_RATE, J_LFO_DELAY, J_LFO_PITCH, P_VEL_SENS},
          {0, 0, 0, 0, "LFO-Rate", "LFO-Delay", 0, 0}},
     },
+    [ENG_FM] = {
+        {"FM PEGEL", C1, {FM_ALG, FM_FB, FM_OP(0, OP_LVL), FM_OP(1, OP_LVL), FM_OP(2, OP_LVL), FM_OP(3, OP_LVL), FM_VELMOD, FM_LFO_PITCH},
+         {0, 0, "Op 1 Pegel", "Op 2 Pegel", "Op 3 Pegel", "Op 4 Pegel", "Velocity → Mod", "Vibrato"}},
+        {"FM RATIOS", C2, {FM_OP(0, OP_RATIO), FM_OP(0, OP_FINE), FM_OP(1, OP_RATIO), FM_OP(1, OP_FINE),
+                           FM_OP(2, OP_RATIO), FM_OP(2, OP_FINE), FM_OP(3, OP_RATIO), FM_OP(3, OP_FINE)},
+         {"Op 1 Ratio", "Op 1 Fein", "Op 2 Ratio", "Op 2 Fein", "Op 3 Ratio", "Op 3 Fein", "Op 4 Ratio", "Op 4 Fein"}},
+        {"FM ENV 1+2", C3, {FM_OP(0, OP_A), FM_OP(0, OP_D), FM_OP(0, OP_S), FM_OP(0, OP_R),
+                            FM_OP(1, OP_A), FM_OP(1, OP_D), FM_OP(1, OP_S), FM_OP(1, OP_R)},
+         {"Op 1 Attack", "Op 1 Decay", "Op 1 Sustain", "Op 1 Release", "Op 2 Attack", "Op 2 Decay", "Op 2 Sustain", "Op 2 Release"}},
+    },
+    [ENG_DRUM] = {
+        {"KICK & SNARE", C1, {D_KICK_TUNE, D_KICK_DECAY, D_KICK_PUNCH, D_KICK_CLICK, D_SN_TUNE, D_SN_DECAY, D_SN_SNAPPY, D_SN_NDECAY},
+         {"Kick Tune", "Kick Decay", "Kick Punch", "Kick Klick", "Snare Tune", "Snare Decay", "Snare Snappy", "Snare Rauschen"}},
+        {"HATS & CLAP", C2, {D_HH_TUNE, D_HH_TONE, D_CH_DECAY, D_OH_DECAY, D_CY_DECAY, D_CP_TONE, D_CP_DECAY, D_TOM_TUNE},
+         {"Hat Tune", "Hat Klang", "Hat zu Decay", "Hat offen Decay", 0, 0, 0, "Tom Tune"}},
+        {"DRUM MIXER", C3, {D_KICK_LVL, D_SN_LVL, D_CP_LVL, D_TOM_LVL, D_HH_LVL, D_CY_LVL, D_RIM_LVL, D_CB_LVL},
+         {"Kick", "Snare", "Clap", "Toms", "Hi-Hats", "Becken", 0, 0}},
+    },
+    [ENG_STR] = {
+        {"REGISTER", C1, {ST_16, ST_8, ST_4, ST_WAVE, ST_TONE, ST_ATTACK, ST_RELEASE, ST_VIBRATO}, {0}},
+        {"ENSEMBLE", C2, {ST_ENSEMBLE, ST_PHASER, ST_PH_RATE, ST_PH_FB, P_CHORUS_MODE, P_CHORUS_MIX, P_REV_MIX, P_REV_SIZE},
+         {0, 0, 0, 0, 0, 0, "Hall-Anteil", "Hall-Größe"}},
+        {"MASTER", C3, {P_VOLUME, P_DRIVE, P_DLY_TIME, P_DLY_FB, P_DLY_MIX, P_REV_DAMP, P_BEND_RANGE, P_VEL_SENS},
+         {0, 0, "Delay-Zeit", "Delay-Feedback", "Delay-Anteil", "Hall-Dämpfung", 0, 0}},
+    },
 };
 static const page_t s_fx_page =
     {"EFFEKTE", 0xA078F0, {P_CHORUS_MODE, P_CHORUS_MIX, P_DLY_TIME, P_DLY_FB, P_DLY_MIX, P_REV_SIZE, P_REV_DAMP, P_REV_MIX},
@@ -282,7 +307,7 @@ uint32_t panel_render(gfx_t *g)
     gfx_rect(g, 4, 4, 20, 20, bg);
     gfx_text(g, &font_bold, 14, 4, buf, accent, ALIGN_CENTER);
     gfx_text(g, &font_bold, 30, 4, pg->title, bg, ALIGN_LEFT);
-    static const char *const eng_tag[NUM_ENGINES] = {"VA", "MONO", "ACID", "DCO"};
+    static const char *const eng_tag[NUM_ENGINES] = {"VA", "MONO", "ACID", "DCO", "FM", "DRUM", "STR"};
     int et = (int)synth_get_param(P_ENGINE);
     const char *tag = s_fine ? "FEIN" : eng_tag[(et >= 0 && et < NUM_ENGINES) ? et : 0];
     if (30 + gfx_text_width(&font_bold, pg->title) + 10 + gfx_text_width(&font_small, tag) <= g->w - 6)

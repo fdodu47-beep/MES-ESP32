@@ -142,6 +142,67 @@ int main(int argc, char **argv)
       render(0.8); }
     check("Poly DCO", t0); settle();
 
+    /* ---- FM 4-OP: E-Piano (zwei Stapel, Modulatoren 1:1 und 14:1) ---- */
+    t0 = g_frames;
+    set(P_ENGINE, ENG_FM);
+    set(FM_ALG, 4); set(FM_VELMOD, 0.7f); set(P_CHORUS_MODE, 1); set(P_CHORUS_MIX, 0.5f); set(P_REV_MIX, 0.2f);
+    set(FM_OP(0, OP_LVL), 0.85f); set(FM_OP(0, OP_D), 2.5f); set(FM_OP(0, OP_S), 0); set(FM_OP(0, OP_R), 0.5f);
+    set(FM_OP(1, OP_LVL), 0.45f); set(FM_OP(1, OP_D), 1.2f); set(FM_OP(1, OP_S), 0.1f);
+    set(FM_OP(2, OP_LVL), 0.6f); set(FM_OP(2, OP_D), 2.0f); set(FM_OP(2, OP_S), 0); set(FM_OP(2, OP_R), 0.5f);
+    set(FM_OP(3, OP_RATIO), 14); set(FM_OP(3, OP_LVL), 0.3f); set(FM_OP(3, OP_D), 0.25f); set(FM_OP(3, OP_S), 0);
+    { int ch[][4] = {{48, 55, 64, 67}, {50, 57, 65, 69}, {52, 55, 64, 71}, {53, 57, 64, 72}};
+      for (int k = 0; k < 4; k++) {
+          for (int i = 0; i < 4; i++) on(ch[k][i], 70 + 12 * i);
+          render(0.7);
+          for (int i = 0; i < 4; i++) off(ch[k][i]);
+          render(0.1);
+      }
+      render(0.8); }
+    /* FM-Bass mit Feedback */
+    set(FM_ALG, 0); set(FM_FB, 0.5f); set(P_CHORUS_MODE, 0); set(P_REV_MIX, 0);
+    set(FM_OP(0, OP_RATIO), 0.5f); set(FM_OP(0, OP_D), 0.4f); set(FM_OP(0, OP_S), 0.5f); set(FM_OP(0, OP_R), 0.08f);
+    set(FM_OP(1, OP_LVL), 0.5f); set(FM_OP(1, OP_D), 0.2f); set(FM_OP(1, OP_S), 0.15f);
+    set(FM_OP(2, OP_LVL), 0.3f); set(FM_OP(3, OP_RATIO), 1); set(FM_OP(3, OP_LVL), 0.25f);
+    { int b[] = {36, 36, 43, 36, 46, 36, 41, 43};
+      for (int i = 0; i < 8; i++) { on(b[i], 110); render(STEP * 0.7); off(b[i]); render(STEP * 0.3 + STEP); } }
+    check("FM 4-OP", t0); settle();
+
+    /* ---- Drums: zwei Takte ---- */
+    t0 = g_frames;
+    set(P_ENGINE, ENG_DRUM);
+    set(P_DLY_MIX, 0); set(P_REV_MIX, 0.1f);
+    for (int bar = 0; bar < 2; bar++)
+        for (int s = 0; s < 16; s++) {
+            if (s % 4 == 0) on(36, s == 0 ? 127 : 100);
+            if (s == 4 || s == 12) on(bar ? 39 : 38, 110);
+            if (s % 2 == 0) on(42, s % 4 ? 80 : 100);
+            if (s % 4 == 2) on(46, 90);
+            if (bar == 1 && s >= 13) on(45 + (s - 13) * 3, 100);
+            if (bar == 0 && s == 0) on(49, 100);
+            if (s == 7 || s == 10) on(56, 90);
+            if (s == 15) on(37, 90);
+            render(STEP);
+        }
+    render(1.5);
+    check("Drums", t0); settle();
+
+    /* ---- String Machine: Akkorde mit Ensemble, dann mit Phaser ---- */
+    t0 = g_frames;
+    set(P_ENGINE, ENG_STR);
+    set(P_REV_MIX, 0.25f); set(P_CHORUS_MODE, 0);
+    { int c1[] = {41, 53, 57, 60, 65}, c2[] = {39, 51, 55, 58, 63};
+      for (int pass = 0; pass < 2; pass++) {
+          if (pass) { set(ST_PHASER, 1); set(ST_PH_RATE, 0.4f); }
+          for (int i = 0; i < 5; i++) on(c1[i], 100);
+          render(1.4);
+          for (int i = 0; i < 5; i++) { off(c1[i]); on(c2[i], 100); }
+          render(1.4);
+          for (int i = 0; i < 5; i++) off(c2[i]);
+          render(0.6);
+      }
+      render(1.0); }
+    check("Strings", t0); settle();
+
     printf("Gesamt: Spitze %.2f, Samples an der Grenze: %ld\n", g_peak, g_clips);
 
     /* Rechenzeit je Engine bei voller Stimmenzahl */
@@ -151,6 +212,9 @@ int main(int argc, char **argv)
         synth_render(tmp, BLOCK);
         for (int n = 0; n < 8; n++) on(48 + n * 3, 100);
         if (e == ENG_MONO) { set(M_MODAMT, 0.5f); set(M_MOD_FLT, 1); set(M_MOD_OSC, 1); }
+        if (e == ENG_FM) { set(FM_ALG, 0); set(FM_OP(2, OP_LVL), 0.5f); set(FM_OP(3, OP_LVL), 0.5f); set(FM_FB, 0.5f); }
+        if (e == ENG_DRUM) { int dn[] = {36, 38, 39, 42, 45, 49, 56, 37}; for (int n = 0; n < 8; n++) on(dn[n], 100); }
+        if (e == ENG_STR) { set(ST_PHASER, 1); for (int n = 0; n < 16; n++) on(40 + n * 2, 100); }
         clock_t c0 = clock();
         for (int i = 0; i < 10 * SR / BLOCK; i++) synth_render(tmp, BLOCK);
         double cpu = (double)(clock() - c0) / CLOCKS_PER_SEC;

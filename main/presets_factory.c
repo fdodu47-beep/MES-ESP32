@@ -1,13 +1,14 @@
 /*
  * Werksklänge: Engine + Abweichungen von deren Standardwerten.
  * Reihenfolge = Preset-Platz = MIDI Program Change (0-basiert).
- *   1-16 Poly VA, 17-24 Mono 3-OSC, 25-32 Acid Bass, 33-40 Poly DCO
+ *   1-16 Poly VA, 17-24 Mono 3-OSC, 25-32 Acid Bass, 33-40 Poly DCO,
+ *   41-48 FM 4-OP, 49-52 Drums, 53-56 String Machine
  */
 #include "synth.h"
 #include "presets_factory.h"
 
 typedef struct { int id; float v; } pv_t;
-typedef struct { const char *name; int engine; pv_t v[24]; } factory_t;
+typedef struct { const char *name; int engine; pv_t v[40]; } factory_t;
 
 #define END {-1, 0}
 
@@ -121,6 +122,79 @@ static const factory_t s_factory[] = {
                           {P_CHORUS_MODE, 3}, {P_CHORUS_MIX, 0.6f}, {P_REV_MIX, 0.5f}, {P_REV_SIZE, 0.85f}, {P_DLY_MIX, 0}, END}},
     /* 40 */ {"Gate Organ", ENG_DCO, {{J_PULSE, 1}, {J_SUB, 0.6f}, {J_VCA, 1}, {J_CUTOFF, 4000}, {J_ENV, 0},
                            {P_CHORUS_MODE, 3}, {P_CHORUS_MIX, 0.5f}, {P_REV_MIX, 0.15f}, {P_DLY_MIX, 0}, END}},
+    /* ---- FM 4-OP ---- */
+#define OP(o, k, v) {FM_OP((o) - 1, OP_##k), v}
+    /* 41 */ {"E-Piano", ENG_FM, {{FM_ALG, 4}, {FM_VELMOD, 0.7f},
+                        OP(1, LVL, 0.85f), OP(1, D, 2.5f), OP(1, S, 0), OP(1, R, 0.5f),
+                        OP(2, LVL, 0.45f), OP(2, D, 1.2f), OP(2, S, 0.1f),
+                        OP(3, LVL, 0.6f), OP(3, D, 2.0f), OP(3, S, 0), OP(3, R, 0.5f),
+                        OP(4, RATIO, 14), OP(4, LVL, 0.3f), OP(4, D, 0.25f), OP(4, S, 0),
+                        {P_CHORUS_MODE, 1}, {P_CHORUS_MIX, 0.5f}, {P_REV_MIX, 0.2f}, {P_DLY_MIX, 0}, END}},
+    /* 42 */ {"FM Bass", ENG_FM, {{FM_ALG, 0}, {FM_FB, 0.5f}, {FM_VELMOD, 0.6f},
+                        OP(1, RATIO, 0.5f), OP(1, D, 0.4f), OP(1, S, 0.5f), OP(1, R, 0.08f),
+                        OP(2, LVL, 0.5f), OP(2, D, 0.2f), OP(2, S, 0.15f), OP(2, R, 0.08f),
+                        OP(3, LVL, 0.3f), OP(3, D, 0.3f), OP(3, S, 0.2f),
+                        OP(4, LVL, 0.25f), OP(4, D, 0.15f), OP(4, S, 0.1f),
+                        {P_DLY_MIX, 0}, {P_VOLUME, 0.85f}, END}},
+    /* 43 */ {"Röhrenglocke", ENG_FM, {{FM_ALG, 4},
+                        OP(1, LVL, 0.75f), OP(1, D, 5), OP(1, S, 0), OP(1, R, 3),
+                        OP(2, RATIO, 3.5f), OP(2, LVL, 0.45f), OP(2, D, 4), OP(2, S, 0), OP(2, R, 3),
+                        OP(3, RATIO, 2), OP(3, LVL, 0.5f), OP(3, D, 3), OP(3, S, 0), OP(3, R, 2.5f),
+                        OP(4, RATIO, 1), OP(4, FINE, 0.41f), OP(4, LVL, 0.35f), OP(4, D, 2.5f), OP(4, S, 0),
+                        {P_REV_MIX, 0.35f}, {P_REV_SIZE, 0.8f}, {P_DLY_MIX, 0}, END}},
+    /* 44 */ {"Marimba", ENG_FM, {{FM_ALG, 4}, {FM_VELMOD, 0.8f},
+                        OP(1, LVL, 0.85f), OP(1, D, 0.6f), OP(1, S, 0), OP(1, R, 0.3f),
+                        OP(2, RATIO, 4), OP(2, LVL, 0.35f), OP(2, D, 0.08f), OP(2, S, 0),
+                        OP(3, RATIO, 3), OP(3, LVL, 0.3f), OP(3, D, 0.35f), OP(3, S, 0), OP(3, R, 0.2f),
+                        OP(4, RATIO, 10), OP(4, LVL, 0.2f), OP(4, D, 0.05f), OP(4, S, 0),
+                        {P_REV_MIX, 0.2f}, {P_DLY_MIX, 0}, END}},
+    /* 45 */ {"FM Brass", ENG_FM, {{FM_ALG, 4}, {FM_FB, 0.2f}, {FM_LFO_PITCH, 0.15f},
+                        OP(1, A, 0.05f), OP(1, S, 0.9f), OP(1, R, 0.25f),
+                        OP(2, LVL, 0.5f), OP(2, A, 0.09f), OP(2, D, 0.5f), OP(2, S, 0.6f), OP(2, R, 0.25f),
+                        OP(3, LVL, 0.7f), OP(3, FINE, 0.01f), OP(3, A, 0.05f), OP(3, S, 0.9f), OP(3, R, 0.25f),
+                        OP(4, LVL, 0.45f), OP(4, FINE, 0.01f), OP(4, A, 0.1f), OP(4, D, 0.6f), OP(4, S, 0.55f), OP(4, R, 0.25f),
+                        {P_CHORUS_MODE, 1}, {P_CHORUS_MIX, 0.4f}, {P_REV_MIX, 0.2f}, {P_DLY_MIX, 0}, END}},
+    /* 46 */ {"Glass Pad", ENG_FM, {{FM_ALG, 5}, {FM_LFO_PITCH, 0.1f}, {FM_LFO_RATE, 4.5f},
+                        OP(1, A, 0.8f), OP(1, S, 0.9f), OP(1, R, 2), OP(1, LVL, 0.7f),
+                        OP(2, RATIO, 2), OP(2, FINE, 0.01f), OP(2, LVL, 0.45f), OP(2, A, 1), OP(2, S, 0.8f), OP(2, R, 2),
+                        OP(3, RATIO, 3), OP(3, LVL, 0.3f), OP(3, A, 1.2f), OP(3, S, 0.7f), OP(3, R, 2),
+                        OP(4, RATIO, 7), OP(4, LVL, 0.22f), OP(4, A, 1.5f), OP(4, D, 3), OP(4, S, 0.4f), OP(4, R, 2),
+                        {P_CHORUS_MODE, 2}, {P_CHORUS_MIX, 0.6f}, {P_REV_MIX, 0.4f}, {P_REV_SIZE, 0.8f}, {P_DLY_MIX, 0.2f}, END}},
+    /* 47 */ {"Clavi", ENG_FM, {{FM_ALG, 0}, {FM_FB, 0.35f}, {FM_VELMOD, 0.8f},
+                        OP(1, D, 0.7f), OP(1, S, 0.1f), OP(1, R, 0.06f),
+                        OP(2, RATIO, 3), OP(2, LVL, 0.5f), OP(2, D, 0.2f), OP(2, S, 0.1f), OP(2, R, 0.06f),
+                        OP(3, RATIO, 1), OP(3, LVL, 0.35f), OP(3, D, 0.3f), OP(3, S, 0.2f),
+                        OP(4, RATIO, 5), OP(4, LVL, 0.2f), OP(4, D, 0.1f), OP(4, S, 0),
+                        {P_DLY_MIX, 0}, {P_CHORUS_MODE, 2}, {P_CHORUS_MIX, 0.3f}, END}},
+    /* 48 */ {"Metal Lead", ENG_FM, {{FM_ALG, 0}, {FM_FB, 0.6f}, {FM_LFO_PITCH, 0.2f},
+                        OP(1, S, 0.9f), OP(1, R, 0.2f),
+                        OP(2, RATIO, 2), OP(2, LVL, 0.45f), OP(2, S, 0.7f),
+                        OP(3, LVL, 0.35f), OP(3, S, 0.6f),
+                        OP(4, LVL, 0.3f), OP(4, S, 0.6f),
+                        {P_DLY_MIX, 0.3f}, {P_DLY_FB, 0.4f}, {P_REV_MIX, 0.15f}, {P_VOLUME, 0.6f}, END}},
+#undef OP
+
+    /* ---- Drums ---- */
+    /* 49 */ {"Kit 909", ENG_DRUM, {{D_KICK_TUNE, 55}, {D_KICK_PUNCH, 0.65f}, {D_KICK_CLICK, 0.45f}, {D_KICK_DECAY, 0.4f},
+                        {D_SN_TUNE, 1}, {D_SN_SNAPPY, 0.7f}, {D_HH_TONE, 8500}, {P_DLY_MIX, 0}, {P_REV_MIX, 0.08f}, END}},
+    /* 50 */ {"Kit 808", ENG_DRUM, {{D_KICK_TUNE, 46}, {D_KICK_PUNCH, 0.3f}, {D_KICK_CLICK, 0.1f}, {D_KICK_DECAY, 1.1f},
+                        {D_SN_TUNE, -2}, {D_SN_SNAPPY, 0.45f}, {D_SN_NDECAY, 0.18f}, {D_HH_TONE, 6000}, {D_CH_DECAY, 0.04f},
+                        {D_OH_DECAY, 0.6f}, {D_CB_LVL, 0.7f}, {P_DLY_MIX, 0}, {P_REV_MIX, 0.1f}, END}},
+    /* 51 */ {"Tight Kit", ENG_DRUM, {{D_KICK_TUNE, 60}, {D_KICK_DECAY, 0.22f}, {D_KICK_PUNCH, 0.7f}, {D_KICK_CLICK, 0.6f},
+                        {D_SN_DECAY, 0.1f}, {D_SN_NDECAY, 0.12f}, {D_SN_SNAPPY, 0.8f}, {D_CP_DECAY, 0.18f},
+                        {D_CH_DECAY, 0.03f}, {D_OH_DECAY, 0.25f}, {D_HH_TONE, 9500}, {P_DLY_MIX, 0}, {P_REV_MIX, 0}, END}},
+    /* 52 */ {"Lo-Fi Kit", ENG_DRUM, {{D_KICK_TUNE, 50}, {D_KICK_DECAY, 0.5f}, {D_SN_TUNE, -4}, {D_SN_SNAPPY, 0.5f},
+                        {D_HH_TUNE, -5}, {D_HH_TONE, 4200}, {D_TOM_TUNE, -3}, {D_CB_TUNE, -3}, {P_DRIVE, 0.45f},
+                        {P_DLY_MIX, 0.12f}, {P_DLY_TIME, 0.36f}, {P_REV_MIX, 0.18f}, {P_REV_DAMP, 0.8f}, END}},
+
+    /* ---- String Machine ---- */
+    /* 53 */ {"Ensemble Strings", ENG_STR, {{P_REV_MIX, 0.25f}, {P_DLY_MIX, 0}, END}},
+    /* 54 */ {"Phaser Strings", ENG_STR, {{ST_PHASER, 1}, {ST_PH_RATE, 0.18f}, {ST_PH_FB, 0.6f}, {ST_ATTACK, 0.4f},
+                        {ST_RELEASE, 1.6f}, {ST_TONE, 4500}, {P_REV_MIX, 0.35f}, {P_REV_SIZE, 0.8f}, {P_DLY_MIX, 0.2f}, END}},
+    /* 55 */ {"Cello Ensemble", ENG_STR, {{ST_16, 1}, {ST_8, 0.5f}, {ST_4, 0}, {ST_TONE, 1800}, {ST_ATTACK, 0.35f},
+                        {ST_VIBRATO, 0.25f}, {P_REV_MIX, 0.25f}, {P_DLY_MIX, 0}, END}},
+    /* 56 */ {"Brass Ensemble", ENG_STR, {{ST_WAVE, 1}, {ST_16, 0.4f}, {ST_8, 0.9f}, {ST_4, 0.2f}, {ST_TONE, 2600},
+                        {ST_ATTACK, 0.08f}, {ST_RELEASE, 0.5f}, {ST_ENSEMBLE, 0.5f}, {P_REV_MIX, 0.2f}, {P_DLY_MIX, 0}, END}},
 };
 
 #define COUNT ((int)(sizeof(s_factory) / sizeof(s_factory[0])))

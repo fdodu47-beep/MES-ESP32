@@ -8,6 +8,11 @@
  *                  Bass-Maschinen der 80er)
  *   3  Poly DCO    6 Stimmen, Saw+Puls+Sub, PWM, Hochpass, 24-dB-Filter
  *                  (im Stil der Poly-Synths der frühen 80er)
+ *   4  FM 4-OP     8 Stimmen, 4 Operatoren, 8 Algorithmen (im Stil der
+ *                  FM-Synths der 80er)
+ *   5  Drums       synthetisches Drumkit (im Stil der Drumcomputer der 80er)
+ *   6  String Machine  16 Stimmen, Register 16'/8'/4', Ensemble, Phaser
+ *                  (im Stil der String-Ensembles der 70er)
  *
  * Parameter: 64 Plätze. 0..P_ENGINE_BASE-1 gelten für alle Engines
  * (Engine-Wahl, Drive, Effekte, Master), die übrigen Plätze haben je
@@ -46,7 +51,7 @@ typedef struct {
     int8_t        cc;       /* MIDI-CC-Nummer, -1 = keine      */
 } param_def_t;
 
-enum { ENG_VA = 0, ENG_MONO, ENG_ACID, ENG_DCO, NUM_ENGINES };
+enum { ENG_VA = 0, ENG_MONO, ENG_ACID, ENG_DCO, ENG_FM, ENG_DRUM, ENG_STR, NUM_ENGINES };
 
 /* ---- gemeinsame Parameter ---- */
 enum {
@@ -96,6 +101,36 @@ enum {
     DCO_END
 };
 
+/* ---- FM 4-OP: globale Parameter, dann 4 Operatoren mit je OP_N Parametern ---- */
+enum { OP_RATIO, OP_FINE, OP_LVL, OP_WAVE, OP_A, OP_D, OP_S, OP_R, OP_N };
+enum {
+    FM_ALG = P_ENGINE_BASE, FM_FB, FM_VELMOD, FM_LFO_RATE, FM_LFO_PITCH, FM_LFO_AMP,
+    FM_OP1,
+    FM_END = FM_OP1 + 4 * OP_N
+};
+#define FM_OP(op, k) (FM_OP1 + (op) * OP_N + (k))   /* op 0..3 = Operator 1..4 */
+
+/* ---- Drums (Note → Instrument wie General MIDI: 36 Bassdrum, 38 Snare, ...) ---- */
+enum {
+    D_KICK_TUNE = P_ENGINE_BASE, D_KICK_DECAY, D_KICK_PUNCH, D_KICK_CLICK, D_KICK_LVL,
+    D_SN_TUNE, D_SN_DECAY, D_SN_SNAPPY, D_SN_NDECAY, D_SN_LVL,
+    D_CP_TONE, D_CP_DECAY, D_CP_LVL,
+    D_TOM_TUNE, D_TOM_DECAY, D_TOM_LVL,
+    D_HH_TUNE, D_HH_TONE, D_CH_DECAY, D_OH_DECAY, D_HH_LVL,
+    D_CY_DECAY, D_CY_LVL,
+    D_RIM_LVL, D_CB_TUNE, D_CB_LVL,
+    DRUM_END
+};
+
+/* ---- String Machine ---- */
+enum {
+    ST_16 = P_ENGINE_BASE, ST_8, ST_4, ST_WAVE, ST_TONE, ST_ATTACK, ST_RELEASE, ST_VIBRATO,
+    ST_ENSEMBLE, ST_PHASER, ST_PH_RATE, ST_PH_FB,
+    STR_END
+};
+
+_Static_assert((int)FM_END <= (int)NUM_PARAMS && (int)DRUM_END <= (int)NUM_PARAMS && (int)STR_END <= (int)NUM_PARAMS,
+               "zu viele Engine-Parameter");
 _Static_assert((int)VA_END <= (int)NUM_PARAMS && (int)MONO_END <= (int)NUM_PARAMS &&
                (int)ACID_END <= (int)NUM_PARAMS && (int)DCO_END <= (int)NUM_PARAMS,
                "zu viele Engine-Parameter");

@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v5
       - name: Kompilieren und Demo rendern
         run: |
-          E="main/synth.c main/eng_va.c main/eng_mono.c main/eng_acid.c main/eng_dco.c"
+          E="main/synth.c main/eng_va.c main/eng_mono.c main/eng_acid.c main/eng_dco.c main/eng_fm.c main/eng_drum.c main/eng_str.c"
           F="-O2 -Wall -Wextra -Werror -std=gnu11 -DSYNTH_HOST -Imain"
           gcc $F test/host_test.c $E -lm -o host_test
           ./host_test klangdemo.wav
