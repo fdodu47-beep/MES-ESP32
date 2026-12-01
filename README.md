@@ -4,7 +4,8 @@ Polyphoner virtuell-analoger Synthesizer für den **ESP32-S3**:
 
 - **Audio über USB:** Der Synth meldet sich als USB-Soundkarte (UAC2, 48 kHz, 16 Bit, Stereo) an und erscheint in der DAW als Aufnahmequelle „ESP32 USB Synth“.
 - **MIDI über USB:** treiberloses USB-MIDI-Gerät (Noten, Velocity, Pitchbend, Modwheel, Sustain, CCs, Program Change).
-- **Weboberfläche über WLAN:** alle Parameter, 16 Presets, Klaviatur, WLAN-Einstellungen.
+- **Step-Sequencer im Gerät:** 16 Schritte, Akkorde, Accent und Tie, Swing, synchron zur DAW per MIDI-Clock, 8 Beispiel-Patterns.
+- **Weboberfläche über WLAN:** alle Parameter, 32 Presets (16 Werksklänge), Sequencer-Raster, Klaviatur, WLAN-Einstellungen.
 - Kein Treiber nötig unter Windows 10/11, macOS und Linux.
 
 Zielhardware: **ESP32-S3-DevKitC-1-N16R8** (Original von Espressif, z. B. bei Reichelt). Andere S3-Boards mit PSRAM gehen auch, siehe „Andere Boards“.
@@ -23,9 +24,34 @@ Zielhardware: **ESP32-S3-DevKitC-1-N16R8** (Original von Espressif, z. B. bei Re
 | Hüllkurven | 2× ADSR (Filter, Amp), exponentiell |
 | LFO | Sine/Tri/Saw/Square → Tonhöhe und Cutoff, Modwheel gibt zusätzliches Vibrato |
 | Effekt | Stereo-Ping-Pong-Delay (bis 0,75 s mit PSRAM) |
-| Presets | 16 Plätze im Flash, Plätze 1–6 haben Werksklänge (Init, Warm Pad, Acid Bass, Square Lead, Pluck, Soft Keys) |
+| Presets | 32 Plätze im Flash. Plätze 1–16 haben Werksklänge: Init, Warm Pad, Acid Bass, Square Lead, Pluck, Soft Keys, Sub Bass, Brass, Strings, Reso Sweep, Glocke, Chord Stab, Trance Saw, Wobble Bass, Saw Bass, Orgel. Plätze 17–32 sind frei. |
 
 Latenz von MIDI bis Audio: ca. 4–6 ms plus Puffer der DAW.
+
+## Sequencer
+
+| Eigenschaft | Details |
+|---|---|
+| Raster | 16 Schritte × 25 Töne (2 Oktaven ab frei wählbarem Grundton), mehrere Töne pro Schritt = Akkorde |
+| Pro Schritt | Accent (Velocity 127 statt 92), Tie (Ton hält in den nächsten Schritt, ohne neu anzuschlagen) |
+| Pattern | Tempo 40–240 BPM, Swing 0–50 %, Gate (Tonlänge), Länge 1–16 Schritte |
+| Speicher | 16 Pattern-Plätze im Flash, Plätze 1–8 mit Beispielen. Beim Laden wird auf Wunsch der passende Sound mitgeladen. |
+| Sync | Folgt automatisch der MIDI-Clock der DAW (24 ppqn); MIDI Start/Stop/Continue steuern den Sequencer. Ohne Clock läuft er mit eigenem Tempo. |
+
+Beispiel-Patterns und ihre Sounds:
+
+| Pattern | Tempo | Sound |
+|---|---|---|
+| Acid Line | 126 | Acid Bass |
+| Berlin Arp | 118 | Pluck |
+| Techno Bass | 130 | Sub Bass |
+| House Stabs | 124 | Chord Stab |
+| Ambient Pad | 80 | Warm Pad |
+| Trance Gate | 138 | Trance Saw |
+| Synthpop Bass | 112 | Saw Bass |
+| Melodie | 100 | Square Lead |
+
+Bedienung: Im Raster klicken oder ziehen setzt bzw. löscht Töne. Leertaste startet/stoppt. Für den Gleichlauf mit der DAW dort MIDI-Clock an „ESP32 Synth MIDI“ senden, dann startet der Sequencer mit der DAW im gleichen Tempo.
 
 ## Hardware
 
@@ -53,7 +79,7 @@ Jeder Push baut die Firmware automatisch mit GitHub Actions (siehe `.github/work
 
 Für spätere Updates genauso vorgehen: Da die USB-Buchse im Betrieb dem Synth gehört, immer zuerst BOOT + RESET drücken.
 
-Die Klangdemo jedes Builds gibt es als Artifact `klangdemo`.
+Die Klangdemos jedes Builds (Engine und alle Sequencer-Patterns) gibt es als Artifact `klangdemo`.
 
 ## Bauen und Flashen (lokal, optional)
 
@@ -119,7 +145,7 @@ Omni (alle Kanäle). Die CC-Nummer steht in der Oberfläche auch neben jedem Reg
 | 29 | LFO → Cutoff | 30 / 31 | Delay-Zeit / Feedback |
 | 120 | All Sound Off | 123 | All Notes Off |
 
-Program Change 0–15 lädt Preset 1–16.
+Program Change 0–31 lädt Preset 1–32. MIDI-Clock (0xF8), Start (0xFA), Continue (0xFB) und Stop (0xFC) steuern den Sequencer.
 
 ## WebSocket-Protokoll
 
@@ -133,12 +159,17 @@ main/
   usb_audio_midi.c/.h   TinyUSB: Audio-Takt, MIDI-Empfang, Steuerrequests
   usb_descriptors.c     USB-Deskriptoren (UAC2 + MIDI, Composite)
   tusb_config.h         TinyUSB-Konfiguration
-  presets.c/.h          Presets im NVS, Werksklänge
+  presets.c/.h          Presets im NVS
+  presets_factory.c/.h  16 Werksklänge (plattformunabhängig)
+  seq.c/.h              Step-Sequencer (plattformunabhängig)
+  seq_factory.c         Beispiel-Patterns
+  patterns.c/.h         Pattern-Speicher im NVS
   wifi.c/.h             WLAN (Heimnetz / Access Point), mDNS
   web_server.c/.h       HTTP + WebSocket
   web/index.html        Weboberfläche (wird in die Firmware eingebettet)
   main.c                Tasks, BOOT-Taste, Status-LED
 test/host_test.c        PC-Test der Klangerzeugung (rendert eine WAV-Datei)
+test/seq_demo.c         PC-Test des Sequencers (alle Beispiel-Patterns als WAV)
 ```
 
 Aufteilung der Kerne: **Kern 1** übernimmt USB-Interrupt, TinyUSB, MIDI und Audio, **Kern 0** WLAN, Webserver und LED.
@@ -149,6 +180,8 @@ Aufteilung der Kerne: **Kern 1** übernimmt USB-Interrupt, TinyUSB, MIDI und Aud
 cd test
 gcc -O2 -DSYNTH_HOST -I../main host_test.c ../main/synth.c -lm -o host_test
 ./host_test demo.wav
+gcc -O2 -DSYNTH_HOST -I../main seq_demo.c ../main/synth.c ../main/seq.c ../main/seq_factory.c ../main/presets_factory.c -lm -o seq_demo
+./seq_demo sequencer-demo.wav
 ```
 
 ## Andere Boards
@@ -172,7 +205,8 @@ gcc -O2 -DSYNTH_HOST -I../main host_test.c ../main/synth.c -lm -o host_test
 
 - Firmware-Update über WLAN (OTA)
 - MIDI-Learn in der Oberfläche
-- Zweite Engine (FM im DX7-Stil), Arpeggiator
+- Sequencer-Noten zusätzlich als MIDI an die DAW senden, 32 Schritte, Pattern-Ketten
+- Zweite Engine (FM im DX7-Stil), Arpeggiator, Glide/Slide für Acid-Lines
 - Hardware-Erweiterung: Drehgeber + Display (Standard-Variante)
 
 ## Lizenz

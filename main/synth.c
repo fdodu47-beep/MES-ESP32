@@ -232,6 +232,7 @@ static inline float osc(int w, float t, float dt, float idt, float pw)
 
 static inline float env_coef(float seconds)
 {
+    if (seconds < 0.0005f) seconds = 0.0005f;
     return 1.f - expf(-1.f / (seconds * CTRL_RATE));
 }
 
@@ -400,8 +401,9 @@ void synth_render(int16_t *out, int frames)
     for (int i = 0; i < NUM_PARAMS; i++) p[i] = s_params[i];   /* CCs aus den Events übernehmen */
 
     const int   w1 = (int)p[P_OSC1_WAVE], w2 = (int)p[P_OSC2_WAVE], ft = (int)p[P_FLT_TYPE];
-    const float ca = env_coef(p[P_AENV_A]), cd = env_coef(p[P_AENV_D]), cr = env_coef(p[P_AENV_R]);
-    const float fa = env_coef(p[P_FENV_A]), fd = env_coef(p[P_FENV_D]), fr = env_coef(p[P_FENV_R]);
+    /* Zeiten = tatsächliche Dauer: Attack bis Spitze, Decay/Release bis ca. -43 dB */
+    const float ca = env_coef(p[P_AENV_A] * (1.f / 1.8f)), cd = env_coef(p[P_AENV_D] * 0.2f), cr = env_coef(p[P_AENV_R] * 0.2f);
+    const float fa = env_coef(p[P_FENV_A] * (1.f / 1.8f)), fd = env_coef(p[P_FENV_D] * 0.2f), fr = env_coef(p[P_FENV_R] * 0.2f);
     const float ratio2 = exp2f((p[P_OSC2_SEMI] + p[P_OSC2_FINE] * 0.01f) / 12.f);
     const float mix2 = p[P_OSC_MIX], mix1 = 1.f - mix2, pw = p[P_PW], noise = p[P_NOISE];
     const float k = 2.f - 1.9f * p[P_RESO];                    /* SVF-Dämpfung */

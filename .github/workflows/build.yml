@@ -14,10 +14,15 @@ jobs:
         run: |
           gcc -O2 -Wall -Wextra -std=gnu11 -DSYNTH_HOST -Imain test/host_test.c main/synth.c -lm -o host_test
           ./host_test klangdemo.wav
+          gcc -O2 -Wall -Wextra -std=gnu11 -DSYNTH_HOST -Imain test/seq_demo.c main/synth.c main/seq.c \
+              main/seq_factory.c main/presets_factory.c -lm -o seq_demo
+          ./seq_demo sequencer-demo.wav
       - uses: actions/upload-artifact@v5
         with:
           name: klangdemo
-          path: klangdemo.wav
+          path: |
+            klangdemo.wav
+            sequencer-demo.wav
 
   firmware:
     name: Firmware bauen (ESP32-S3)

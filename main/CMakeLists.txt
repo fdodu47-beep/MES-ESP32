@@ -1,6 +1,7 @@
 idf_component_register(
     SRCS "main.c" "synth.c" "usb_audio_midi.c" "usb_descriptors.c"
-         "presets.c" "wifi.c" "web_server.c"
+         "presets.c" "presets_factory.c" "seq.c" "seq_factory.c" "patterns.c"
+         "wifi.c" "web_server.c"
     INCLUDE_DIRS "."
     EMBED_FILES "web/index.html"
     REQUIRES usb esp_wifi esp_netif esp_event esp_http_server nvs_flash esp_driver_gpio

@@ -12,11 +12,17 @@
  *     panic                  alle Noten aus
  *     wifi <ssid>\t<pass>    WLAN-Zugang speichern und neu starten
  *     wififorget             WLAN-Zugang löschen (Access-Point-Modus) und neu starten
+ *     seq play | seq stop    Sequencer starten/stoppen
+ *     seq bpm|swing|gate <wert>, seq len <1-16>, seq base <midinote>
+ *     seq cell <schritt> <zeile> <0|1>, seq flag <schritt> <a|t> <0|1>, seq clear
+ *     seq load <slot> [nosound], seq save <slot> [name], seq erase <slot>
  *   Gerät → Client
  *     p <id> <wert>          Parameter hat sich geändert
  *     preset <slot>          aktuelles Preset
  *     presets                Preset-Liste neu laden (/api/state)
  *     stat <stimmen> <usb> <stream>
+ *     seqstep <n>            aktueller Schritt (-1 = gestoppt)
+ *     seq ...                Änderung am Pattern (wie oben), seqreload = /api/seq neu laden
  *     msg <text> / err <text>
  */
 #include <stdio.h>
@@ -30,6 +36,8 @@
 #include "esp_system.h"
 #include "synth.h"
 #include "presets.h"
+#include "seq.h"
+#include "patterns.h"
 #include "wifi.h"
 #include "usb_audio_midi.h"
 #include "web_server.h"
@@ -82,6 +90,64 @@ static void restart_task(void *arg)
     esp_restart();
 }
 
+static void handle_seq(httpd_req_t *req, char *args)
+{
+    char out[96];
+    char cmd[8] = {0};
+    int n = 0;
+    if (sscanf(args, "%7s %n", cmd, &n) < 1) return;
+    char *rest = args + n;
+    float f;
+    int a, b, c;
+    bool echo = true;   /* Änderung an alle anderen Clients weitergeben */
+
+    if      (!strcmp(cmd, "play"))  seq_play(true);
+    else if (!strcmp(cmd, "stop"))  seq_play(false);
+    else if (!strcmp(cmd, "bpm")   && sscanf(rest, "%f", &f) == 1 && isfinite(f)) seq_set_bpm(f);
+    else if (!strcmp(cmd, "swing") && sscanf(rest, "%f", &f) == 1 && isfinite(f)) seq_set_swing(f);
+    else if (!strcmp(cmd, "gate")  && sscanf(rest, "%f", &f) == 1 && isfinite(f)) seq_set_gate(f);
+    else if (!strcmp(cmd, "len")   && sscanf(rest, "%d", &a) == 1) seq_set_length(a);
+    else if (!strcmp(cmd, "base")  && sscanf(rest, "%d", &a) == 1) seq_set_base(a);
+    else if (!strcmp(cmd, "cell")  && sscanf(rest, "%d %d %d", &a, &b, &c) == 3) seq_set_cell(a, b, c != 0);
+    else if (!strcmp(cmd, "flag")) {
+        char fl[4] = {0};
+        if (sscanf(rest, "%d %3s %d", &a, fl, &c) != 3) return;
+        seq_set_flag(a, fl[0] == 'a' ? SEQ_F_ACCENT : SEQ_F_TIE, c != 0);
+    } else if (!strcmp(cmd, "clear")) {
+        seq_clear();
+        web_broadcast("seqreload");
+        echo = false;
+    } else if (!strcmp(cmd, "load") && sscanf(rest, "%d", &a) == 1) {
+        bool with_sound = strstr(rest, "nosound") == NULL;
+        if (pattern_load(a, with_sound) == ESP_OK) {
+            snprintf(out, sizeof(out), "seqreload\npreset %d", preset_current());
+            web_broadcast(out);
+        } else {
+            ws_reply(req, "err Pattern-Platz ist leer");
+        }
+        echo = false;
+    } else if (!strcmp(cmd, "save") && sscanf(rest, "%d %n", &a, &n) >= 1) {
+        char *name = rest + n;
+        while (*name == ' ') name++;
+        if (pattern_save(a, name) == ESP_OK) {
+            snprintf(out, sizeof(out), "seqreload\nmsg Pattern auf Platz %d gespeichert", a + 1);
+            web_broadcast(out);
+        } else {
+            ws_reply(req, "err Pattern konnte nicht gespeichert werden");
+        }
+        echo = false;
+    } else if (!strcmp(cmd, "erase") && sscanf(rest, "%d", &a) == 1) {
+        if (pattern_erase(a) == ESP_OK) web_broadcast("seqreload");
+        echo = false;
+    } else {
+        return;
+    }
+    if (echo) {
+        snprintf(out, sizeof(out), "seq %s", args);
+        web_broadcast(out);
+    }
+}
+
 static void handle_line(httpd_req_t *req, char *line)
 {
     char out[96];
@@ -117,6 +183,8 @@ static void handle_line(httpd_req_t *req, char *line)
         }
     } else if (!strncmp(line, "erase ", 6)) {
         if (preset_erase(atoi(line + 6)) == ESP_OK) web_broadcast("presets");
+    } else if (!strncmp(line, "seq ", 4)) {
+        handle_seq(req, line + 4);
     } else if (!strcmp(line, "panic")) {
         synth_panic();
     } else if (!strncmp(line, "wifi ", 5)) {
@@ -195,14 +263,34 @@ static esp_err_t state_handler(httpd_req_t *req)
     return r;
 }
 
+static esp_err_t seq_handler(httpd_req_t *req)
+{
+    const size_t cap = 4096;
+    char *b = malloc(cap);
+    if (!b) return httpd_resp_send_500(req);
+    size_t n = pattern_state_json(b, cap);
+    if (n >= cap) { free(b); return httpd_resp_send_500(req); }
+    httpd_resp_set_type(req, "application/json; charset=utf-8");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+    esp_err_t r = httpd_resp_send(req, b, n);
+    free(b);
+    return r;
+}
+
 /* Änderungen (z. B. über MIDI-CC oder andere Clients) an alle melden */
 static void push_task(void *arg)
 {
     (void)arg;
     char buf[1024];
-    int tick = 0;
+    int tick = 0, last_step = -2;
     for (;;) {
-        vTaskDelay(pdMS_TO_TICKS(40));
+        vTaskDelay(pdMS_TO_TICKS(25));
+        int step = seq_current_step();
+        if (step != last_step) {
+            last_step = step;
+            snprintf(buf, sizeof(buf), "seqstep %d", step);
+            web_broadcast(buf);
+        }
         uint32_t mask = synth_take_dirty();
         if (mask) {
             size_t n = 0;
@@ -210,7 +298,7 @@ static void push_task(void *arg)
                 if (mask & (1u << i)) n += snprintf(buf + n, sizeof(buf) - n, "p %d %g\n", i, synth_get_param(i));
             web_broadcast(buf);
         }
-        if (++tick >= 25) {   /* ca. 1x pro Sekunde */
+        if (++tick >= 40) {   /* ca. 1x pro Sekunde */
             tick = 0;
             snprintf(buf, sizeof(buf), "stat %d %d %d", synth_active_voices(), usb_is_mounted(), usb_audio_is_streaming());
             web_broadcast(buf);
@@ -232,6 +320,7 @@ void web_server_start(void)
     const httpd_uri_t uris[] = {
         { .uri = "/",          .method = HTTP_GET, .handler = index_handler },
         { .uri = "/api/state", .method = HTTP_GET, .handler = state_handler },
+        { .uri = "/api/seq",   .method = HTTP_GET, .handler = seq_handler },
         { .uri = "/ws",        .method = HTTP_GET, .handler = ws_handler, .is_websocket = true },
     };
     for (size_t i = 0; i < sizeof(uris) / sizeof(uris[0]); i++) httpd_register_uri_handler(s_server, &uris[i]);

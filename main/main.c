@@ -3,6 +3,7 @@
  *
  *   USB-C (native USB): Audio (UAC2, 48 kHz Stereo) + MIDI zum Rechner
  *   WLAN:               Weboberfläche unter http://esp32-synth.local
+ *   Sequencer:          16 Schritte, startet per Oberfläche oder MIDI-Start/Clock
  *   BOOT-Taste:         kurz = nächstes Preset, 1-4 s = Panic, >5 s = WLAN zurücksetzen
  *   RGB-LED:            Blau blinkend = Access Point, Türkis = WLAN ok,
  *                       Grün = Audio läuft, kurz Weiß = Note
@@ -22,6 +23,8 @@
 #include "sdkconfig.h"
 
 #include "synth.h"
+#include "seq.h"
+#include "patterns.h"
 #include "usb_audio_midi.h"
 #include "presets.h"
 #include "wifi.h"
@@ -51,6 +54,7 @@ static void audio_task(void *arg)
             uint32_t fill = usb_audio_fifo_frames();
             if (fill == 0) s_underruns++;
             while (fill < target) {
+                seq_process(AUDIO_BLOCK);
                 synth_render(blk, AUDIO_BLOCK);
                 if (usb_audio_write(blk, AUDIO_BLOCK) < AUDIO_BLOCK) break;
                 fill += AUDIO_BLOCK;
@@ -58,6 +62,7 @@ static void audio_task(void *arg)
         } else {
             /* Kein Stream: trotzdem in Echtzeit weiterrechnen, damit Hüllkurven
              * und Noten-Events sauber durchlaufen */
+            seq_process(AUDIO_BLOCK);
             synth_render(blk, AUDIO_BLOCK);
             vTaskDelay(1);
         }
@@ -69,6 +74,10 @@ static void audio_task(void *arg)
 /* ------------------------------------------------------------------ */
 static void on_midi(uint8_t status, uint8_t d1, uint8_t d2)
 {
+    if (status >= 0xF8) {                     /* MIDI-Clock, Start, Stop → Sequencer */
+        seq_midi_realtime(status);
+        return;
+    }
     if ((status & 0xF0) == 0xC0) {            /* Program Change → Preset */
         if (preset_load(d1 % PRESET_SLOTS) == ESP_OK) {
             char msg[16];
@@ -160,7 +169,9 @@ void app_main(void)
     ESP_ERROR_CHECK(err);
 
     synth_init();
+    seq_init();
     preset_load(0);
+    pattern_load(0, false);
 
     xTaskCreatePinnedToCore(audio_task, "audio", 4096, NULL, configMAX_PRIORITIES - 4, &s_audio_task, 1);
     usb_audio_midi_init(on_midi, s_audio_task);

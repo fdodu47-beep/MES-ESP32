@@ -42,6 +42,27 @@ dialog .f{display:flex;flex-direction:column;gap:6px;margin:10px 0}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:20}
 #toast.show{opacity:.95}
 .hint{font-size:12px;color:var(--mut)}
+#seqcard{margin:0 14px 14px}
+.sqbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:10px;font-size:13px}
+.sqbar label{display:flex;align-items:center;gap:6px;color:var(--mut)}
+.sqbar input[type=range]{width:90px}
+.sqbar input[type=number]{width:62px;font:inherit;font-size:13px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:7px;padding:5px 6px}
+#sqplay{min-width:84px;font-weight:600}
+#sqplay.on{background:var(--acc2);border-color:var(--acc2);color:#fff}
+.sqwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+#sqgrid{display:grid;grid-template-columns:44px repeat(16,minmax(22px,1fr));gap:2px;min-width:420px;user-select:none;touch-action:none}
+.sqc{height:15px;border-radius:3px;background:color-mix(in srgb,var(--fg) 7%,var(--card));cursor:pointer}
+.sqc.blk{background:color-mix(in srgb,var(--fg) 15%,var(--card))}
+.sqc.beat{margin-left:3px}
+.sqc.on{background:var(--acc)}
+.sqc.off{opacity:.35}
+.sqc.cur{outline:2px solid var(--acc2);outline-offset:-1px}
+.sqc.on.cur{background:var(--acc2)}
+.sql{font-size:10px;color:var(--mut);text-align:right;padding-right:5px;line-height:15px;white-space:nowrap}
+.sqf{height:18px;border-radius:3px;background:var(--line);cursor:pointer;font-size:10px;text-align:center;line-height:18px;color:var(--mut)}
+.sqf.on{background:var(--warn);color:#fff}
+.sqf.tie.on{background:var(--acc2)}
+.sqsep{grid-column:1/-1;height:4px}
 </style>
 </head>
 <body>
@@ -58,6 +79,33 @@ dialog .f{display:flex;flex-direction:column;gap:6px;margin:10px 0}
 </header>
 
 <main id="main"><div class="card hint">Lade Oberfläche …</div></main>
+
+<section id="seqcard" class="card">
+  <h2 style="font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--mut);margin:0 0 8px;text-transform:uppercase">Sequencer</h2>
+  <div class="sqbar">
+    <button id="sqplay">▶ Start</button>
+    <span id="sqclk" class="pill" style="display:none">MIDI-Clock</span>
+    <label>Tempo <input id="sqbpm" type="number" min="40" max="240" step="1"> BPM</label>
+    <label>Swing <input id="sqswing" type="range" min="0" max="50" step="1"></label>
+    <label>Gate <input id="sqgate" type="range" min="5" max="100" step="1"></label>
+    <label>Länge <select id="sqlen"></select></label>
+    <label>Grundton <select id="sqbase"></select></label>
+    <span class="sp"></span>
+    <label>Pattern <select id="sqpat"></select></label>
+    <label title="Beim Laden auch den passenden Sound laden"><input id="sqsound" type="checkbox" checked> mit Sound</label>
+    <button id="sqsave">Speichern</button>
+    <button id="sqclear">Leeren</button>
+  </div>
+  <div class="sqwrap"><div id="sqgrid"></div></div>
+  <p class="hint" style="margin:8px 0 0">Klicken oder ziehen setzt Töne (auch Akkorde). A = Accent (lauter), T = Tie (Ton hält in den nächsten Schritt). Startet auch über MIDI-Start/Clock aus der DAW.</p>
+</section>
+
+<dialog id="dlgPat">
+  <h3>Pattern speichern</h3>
+  <div class="f"><label>Speicherplatz <select id="patSlot"></select></label>
+  <label>Name <input id="patName" type="text" maxlength="19"></label></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end"><button id="patCancel">Abbrechen</button><button id="patOk" class="on">Speichern</button></div>
+</dialog>
 
 <div id="kbbar">
   <button id="octdn">Okt −</button><span id="octlbl"></span><button id="octup">Okt +</button>
@@ -85,7 +133,7 @@ dialog .f{display:flex;flex-direction:column;gap:6px;margin:10px 0}
     <button id="wifiForget">Access-Point-Modus</button><button id="setClose">Schließen</button><button id="wifiSave" class="on">WLAN speichern</button>
   </div>
   <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
-  <p class="hint">Doppelklick auf einen Regler setzt ihn auf den Standardwert zurück. Die kleinen Zahlen sind die MIDI-CC-Nummern. MIDI-Program-Change 0–15 wählt die Presets.</p>
+  <p class="hint">Doppelklick auf einen Regler setzt ihn auf den Standardwert zurück. Die kleinen Zahlen sind die MIDI-CC-Nummern. MIDI-Program-Change 0–31 wählt die Presets. Leertaste startet/stoppt den Sequencer.</p>
 </dialog>
 
 <div id="toast"></div>
@@ -187,7 +235,7 @@ $('wifiForget').onclick=()=>{if(confirm('WLAN-Zugang löschen und im Access-Poin
 /* ---------- Verbindung ---------- */
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),2600)}
 function sendNow(s){if(ws&&ws.readyState==1)ws.send(s);else toast('Keine Verbindung')}
-setInterval(()=>{if(!pending.size||!ws||ws.readyState!=1)return;let s='';for(const[id,v]of pending)s+=`p ${id} ${+v.toFixed(5)}\n`;pending.clear();ws.send(s)},30);
+setInterval(()=>{if(!pending.size||!ws||ws.readyState!=1)return;let s='';for(const[id,v]of pending)s+=(typeof v=='function'?v():`p ${id} ${+v.toFixed(5)}`)+'\n';pending.clear();ws.send(s)},30);
 
 async function loadState(){
   const j=await(await fetch('/api/state',{cache:'no-store'})).json();
@@ -197,13 +245,16 @@ async function loadState(){
 }
 function connect(){
   ws=new WebSocket(`ws://${location.host}/ws`);
-  ws.onopen=()=>{$('conn').textContent='verbunden';$('conn').className='pill ok';loadState().catch(()=>toast('Status konnte nicht geladen werden'))};
+  ws.onopen=()=>{$('conn').textContent='verbunden';$('conn').className='pill ok';loadState().catch(()=>toast('Status konnte nicht geladen werden'));sqLoad()};
   ws.onclose=()=>{$('conn').textContent='getrennt';$('conn').className='pill bad';setTimeout(connect,1500)};
   ws.onmessage=e=>{for(const line of e.data.split('\n')){
     const a=line.split(' ');
     if(a[0]=='p'){const p=P[+a[1]];if(p)setLocal(p,+a[2])}
     else if(a[0]=='preset'){cur=+a[1];$('preset').value=cur}
     else if(a[0]=='presets'){loadState()}
+    else if(a[0]=='seqstep'){sqHighlight(+a[1]);if(SQ&&(+a[1]>=0)!==SQ.playing)sqPlayBtn(+a[1]>=0)}
+    else if(a[0]=='seqreload'){sqLoad()}
+    else if(a[0]=='seq'){sqApply(a)}
     else if(a[0]=='stat'){$('voices').textContent=a[1]+(a[1]=='1'?' Stimme':' Stimmen');
       const u=$('usb');u.textContent=a[3]=='1'?'USB-Audio läuft':a[2]=='1'?'USB verbunden':'USB getrennt';u.className='pill'+(a[3]=='1'?' ok':'')}
     else if(a[0]=='msg')toast(line.slice(4));
@@ -235,6 +286,78 @@ addEventListener('blur',()=>{[...held].forEach(off)});
 $('octdn').onclick=()=>{[...held].forEach(off);oct=Math.max(0,oct-1);buildKb()};
 $('octup').onclick=()=>{[...held].forEach(off);oct=Math.min(8,oct+1);buildKb()};
 
+
+/* ---------- Sequencer ---------- */
+const NN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','H'];
+const noteName=n=>NN[n%12]+(Math.floor(n/12)-1);
+let SQ=null,sqStep=-1,sqCells=[],sqFlags={a:[],t:[]},sqCols=[];
+function sqBuild(){
+  const g=$('sqgrid');g.innerHTML='';sqCells=[];sqCols=Array.from({length:16},()=>[]);
+  for(let r=24;r>=0;r--){
+    const lab=document.createElement('div');lab.className='sql';lab.dataset.r=r;g.appendChild(lab);
+    sqCells[r]=[];
+    for(let s=0;s<16;s++){const c=document.createElement('div');c.className='sqc'+(s%4==0&&s?' beat':'');c.dataset.s=s;c.dataset.r=r;g.appendChild(c);sqCells[r][s]=c;sqCols[s].push(c)}
+  }
+  const sep=document.createElement('div');sep.className='sqsep';g.appendChild(sep);
+  for(const f of ['a','t']){
+    const lab=document.createElement('div');lab.className='sql';lab.textContent=f=='a'?'Accent':'Tie';g.appendChild(lab);
+    for(let s=0;s<16;s++){const c=document.createElement('div');c.className='sqf'+(f=='t'?' tie':'')+(s%4==0&&s?' beat':'');c.textContent=f.toUpperCase();c.dataset.s=s;c.dataset.f=f;g.appendChild(c);sqFlags[f][s]=c;sqCols[s].push(c)}
+  }
+  $('sqlen').innerHTML='';for(let i=1;i<=16;i++)$('sqlen').add(new Option(i,i));
+  $('sqbase').innerHTML='';for(let n=24;n<=72;n++)$('sqbase').add(new Option(noteName(n),n));
+}
+function sqLabels(){document.querySelectorAll('#sqgrid .sql[data-r]').forEach(l=>{const n=SQ.base+ +l.dataset.r;l.textContent=noteName(n);
+  const blk=[1,3,6,8,10].includes(n%12);sqCells[+l.dataset.r].forEach(c=>c.classList.toggle('blk',blk))})}
+function sqRender(){
+  if(!SQ)return;sqLabels();
+  for(let s=0;s<16;s++){const [mask,fl]=SQ.steps[s];
+    for(let r=0;r<25;r++)sqCells[r][s].classList.toggle('on',!!(mask&(1<<r)));
+    sqFlags.a[s].classList.toggle('on',!!(fl&1));sqFlags.t[s].classList.toggle('on',!!(fl&2));
+    sqCols[s].forEach(c=>c.classList.toggle('off',s>=SQ.length));
+  }
+  $('sqbpm').value=Math.round(SQ.bpm);$('sqswing').value=Math.round(SQ.swing*100);$('sqgate').value=Math.round(SQ.gate*100);
+  $('sqlen').value=SQ.length;$('sqbase').value=SQ.base;sqPlayBtn(SQ.playing);$('sqclk').style.display=SQ.ext?'':'none';
+  const ps=$('sqpat'),sl=$('patSlot');ps.innerHTML='';sl.innerHTML='';
+  SQ.patterns.forEach((n,i)=>{const o=new Option(`${String(i+1).padStart(2,'0')}  ${n??'– leer –'}`,i);o.disabled=n==null;ps.add(o);sl.add(new Option(`${i+1}: ${n??'leer'}`,i))});
+  ps.value=SQ.slot;
+}
+function sqPlayBtn(on){const b=$('sqplay');b.textContent=on?'■ Stop':'▶ Start';b.classList.toggle('on',on);if(SQ)SQ.playing=on}
+function sqHighlight(s){if(sqStep>=0&&sqCols[sqStep])sqCols[sqStep].forEach(c=>c.classList.remove('cur'));sqStep=s;if(s>=0&&sqCols[s])sqCols[s].forEach(c=>c.classList.add('cur'))}
+async function sqLoad(){try{SQ=await(await fetch('/api/seq',{cache:'no-store'})).json();sqRender()}catch(e){toast('Sequencer-Status konnte nicht geladen werden')}}
+function sqApply(a){ /* Echo vom Gerät: "seq <cmd> ..." */
+  if(!SQ)return;const c=a[1];
+  if(c=='cell'){const s=+a[2],r=+a[3],v=+a[4];SQ.steps[s][0]=v?SQ.steps[s][0]|(1<<r):SQ.steps[s][0]&~(1<<r);sqCells[r][s].classList.toggle('on',!!v)}
+  else if(c=='flag'){const s=+a[2],bit=a[3]=='a'?1:2,v=+a[4];SQ.steps[s][1]=v?SQ.steps[s][1]|bit:SQ.steps[s][1]&~bit;sqFlags[a[3]][s].classList.toggle('on',!!v)}
+  else if(c=='play'||c=='stop')sqPlayBtn(c=='play');
+  else if(c=='bpm'){SQ.bpm=+a[2];$('sqbpm').value=Math.round(SQ.bpm)}
+  else if(c=='swing'){SQ.swing=+a[2];$('sqswing').value=Math.round(SQ.swing*100)}
+  else if(c=='gate'){SQ.gate=+a[2];$('sqgate').value=Math.round(SQ.gate*100)}
+  else if(c=='len'||c=='base'){SQ[c=='len'?'length':'base']=+a[2];sqRender()}
+}
+let sqPaint=null;
+$('sqgrid').addEventListener('pointerdown',e=>{const t=e.target;if(!t.dataset)return;
+  if(t.dataset.f){const s=+t.dataset.s,on=!t.classList.contains('on');t.classList.toggle('on',on);sendNow(`seq flag ${s} ${t.dataset.f} ${on?1:0}`);return}
+  if(t.dataset.r===undefined||t.dataset.s===undefined||!t.classList.contains('sqc'))return;
+  $('sqgrid').setPointerCapture(e.pointerId);sqPaint=!t.classList.contains('on');sqToggle(t)});
+$('sqgrid').addEventListener('pointermove',e=>{if(sqPaint===null)return;const t=document.elementFromPoint(e.clientX,e.clientY);if(t&&t.classList&&t.classList.contains('sqc')&&t.classList.contains('on')!==sqPaint)sqToggle(t)});
+['pointerup','pointercancel'].forEach(ev=>$('sqgrid').addEventListener(ev,()=>sqPaint=null));
+function sqToggle(t){const s=+t.dataset.s,r=+t.dataset.r;t.classList.toggle('on',sqPaint);sendNow(`seq cell ${s} ${r} ${sqPaint?1:0}`);
+  if(SQ)SQ.steps[s][0]=sqPaint?SQ.steps[s][0]|(1<<r):SQ.steps[s][0]&~(1<<r);
+  if(sqPaint&&!(SQ&&SQ.playing))sendNow(`n ${SQ.base+r} 90`),setTimeout(()=>sendNow(`n ${SQ.base+r} 0`),180)}
+$('sqplay').onclick=()=>sendNow(SQ&&SQ.playing?'seq stop':'seq play');
+$('sqbpm').onchange=e=>sendNow(`seq bpm ${e.target.value}`);
+$('sqswing').oninput=e=>pending.set('sw',()=>`seq swing ${e.target.value/100}`);
+$('sqgate').oninput=e=>pending.set('gt',()=>`seq gate ${e.target.value/100}`);
+$('sqlen').onchange=e=>sendNow(`seq len ${e.target.value}`);
+$('sqbase').onchange=e=>sendNow(`seq base ${e.target.value}`);
+$('sqpat').onchange=e=>sendNow(`seq load ${e.target.value}${$('sqsound').checked?'':' nosound'}`);
+$('sqclear').onclick=()=>{if(confirm('Alle Töne im Pattern löschen?'))sendNow('seq clear')};
+$('sqsave').onclick=()=>{$('patSlot').value=SQ?SQ.slot:0;$('patName').value=SQ?SQ.name:'';$('dlgPat').showModal()};
+$('patSlot').onchange=e=>$('patName').value=SQ&&SQ.patterns[e.target.value]||'';
+$('patCancel').onclick=()=>$('dlgPat').close();
+$('patOk').onclick=()=>{const n=$('patName').value.replace(/[\n\t"\\]/g,'').trim();sendNow(`seq save ${$('patSlot').value} ${n}`);$('dlgPat').close()};
+addEventListener('keydown',e=>{if(e.code=='Space'&&!document.querySelector('dialog[open]')&&!['INPUT','SELECT','BUTTON'].includes(e.target.tagName)){e.preventDefault();$('sqplay').click()}});
+sqBuild();
 buildKb();connect();
 </script>
 </body>

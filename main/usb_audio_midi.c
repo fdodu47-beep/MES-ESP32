@@ -153,7 +153,9 @@ static void midi_task(void *arg)
     for (;;) {
         while (tud_midi_available() && tud_midi_packet_read(pkt)) {
             uint8_t cin = pkt[0] & 0x0F;   /* Code Index Number */
-            if (cin >= 0x8 && cin <= 0xE && s_midi_handler) s_midi_handler(pkt[1], pkt[2], pkt[3]);
+            if (!s_midi_handler) continue;
+            if (cin >= 0x8 && cin <= 0xE) s_midi_handler(pkt[1], pkt[2], pkt[3]);
+            else if (cin == 0xF && pkt[1] >= 0xF8) s_midi_handler(pkt[1], 0, 0);   /* Clock/Start/Stop */
         }
         vTaskDelay(1);
     }

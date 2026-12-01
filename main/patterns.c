@@ -1,0 +1,147 @@
+/*
+ * Sequencer-Patterns: 16 Speicherplätze im NVS, Plätze 1-8 mit Beispiel-Patterns
+ * als Vorgabe (seq_factory.c).
+ */
+#include <stdio.h>
+#include <string.h>
+#include "nvs.h"
+#include "esp_log.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
+#include "seq.h"
+#include "presets.h"
+#include "patterns.h"
+
+static const char *TAG = "patterns";
+#define NVS_NS "patterns"
+
+static int s_current = 0;
+static SemaphoreHandle_t s_lock;
+
+static void lock(void)
+{
+    if (!s_lock) s_lock = xSemaphoreCreateMutex();
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+}
+static void unlock(void) { xSemaphoreGive(s_lock); }
+
+static void key_for(int slot, char *key) { snprintf(key, 8, "s%02d", slot); }
+
+static bool read_slot(int slot, seq_pattern_t *p)
+{
+    nvs_handle_t h;
+    if (nvs_open(NVS_NS, NVS_READONLY, &h) != ESP_OK) return false;
+    char key[8];
+    key_for(slot, key);
+    size_t len = sizeof(*p);
+    esp_err_t err = nvs_get_blob(h, key, p, &len);
+    nvs_close(h);
+    return err == ESP_OK && len == sizeof(*p) && p->magic == SEQ_MAGIC;
+}
+
+static bool get_slot(int slot, seq_pattern_t *p)
+{
+    return read_slot(slot, p) || seq_factory_get(slot, p);
+}
+
+esp_err_t pattern_load(int slot, bool with_sound)
+{
+    if (slot < 0 || slot >= PATTERN_SLOTS) return ESP_ERR_INVALID_ARG;
+    seq_pattern_t p;
+    lock();
+    bool ok = get_slot(slot, &p);
+    unlock();
+    if (!ok) return ESP_ERR_NOT_FOUND;
+    seq_load(&p);
+    s_current = slot;
+    if (with_sound && p.preset >= 0) preset_load(p.preset);
+    ESP_LOGI(TAG, "Pattern %d '%s' geladen", slot + 1, p.name);
+    return ESP_OK;
+}
+
+esp_err_t pattern_save(int slot, const char *name)
+{
+    if (slot < 0 || slot >= PATTERN_SLOTS) return ESP_ERR_INVALID_ARG;
+    if (name && name[0]) seq_set_name(name);
+    seq_pattern_t p;
+    memcpy(&p, seq_get(), sizeof(p));
+    p.magic = SEQ_MAGIC;
+    if (!p.name[0]) snprintf(p.name, sizeof(p.name), "Pattern %d", slot + 1);
+    lock();
+    nvs_handle_t h;
+    esp_err_t err = nvs_open(NVS_NS, NVS_READWRITE, &h);
+    if (err == ESP_OK) {
+        char key[8];
+        key_for(slot, key);
+        err = nvs_set_blob(h, key, &p, sizeof(p));
+        if (err == ESP_OK) err = nvs_commit(h);
+        nvs_close(h);
+    }
+    unlock();
+    if (err == ESP_OK) s_current = slot;
+    return err;
+}
+
+esp_err_t pattern_erase(int slot)
+{
+    if (slot < 0 || slot >= PATTERN_SLOTS) return ESP_ERR_INVALID_ARG;
+    lock();
+    nvs_handle_t h;
+    esp_err_t err = nvs_open(NVS_NS, NVS_READWRITE, &h);
+    if (err == ESP_OK) {
+        char key[8];
+        key_for(slot, key);
+        err = nvs_erase_key(h, key);
+        if (err == ESP_ERR_NVS_NOT_FOUND) err = ESP_OK;
+        if (err == ESP_OK) err = nvs_commit(h);
+        nvs_close(h);
+    }
+    unlock();
+    return err;
+}
+
+int pattern_current(void) { return s_current; }
+
+static void json_safe(char *s)
+{
+    for (; *s; s++) if (*s == '"' || *s == '\\' || (unsigned char)*s < 0x20) *s = '\'';
+}
+
+size_t pattern_list_json(char *buf, size_t cap)
+{
+    size_t n = snprintf(buf, cap, "[");
+    lock();
+    for (int i = 0; i < PATTERN_SLOTS && n < cap; i++) {
+        seq_pattern_t p;
+        if (get_slot(i, &p)) {
+            p.name[SEQ_NAME_LEN - 1] = 0;
+            json_safe(p.name);
+            n += snprintf(buf + n, cap - n, "%s\"%s\"", i ? "," : "", p.name);
+        } else {
+            n += snprintf(buf + n, cap - n, "%snull", i ? "," : "");
+        }
+    }
+    unlock();
+    if (n < cap) n += snprintf(buf + n, cap - n, "]");
+    return n;
+}
+
+size_t pattern_state_json(char *buf, size_t cap)
+{
+    const seq_pattern_t *p = seq_get();
+    char name[SEQ_NAME_LEN];
+    strlcpy(name, p->name, sizeof(name));
+    json_safe(name);
+    size_t n = snprintf(buf, cap,
+                        "{\"name\":\"%s\",\"bpm\":%g,\"swing\":%g,\"gate\":%g,\"length\":%d,\"base\":%d,"
+                        "\"preset\":%d,\"playing\":%s,\"ext\":%s,\"slot\":%d,\"steps\":[",
+                        name, p->bpm, p->swing, p->gate, p->length, p->base_note, p->preset,
+                        seq_is_playing() ? "true" : "false", seq_external_clock() ? "true" : "false", s_current);
+    for (int i = 0; i < SEQ_STEPS && n < cap; i++)
+        n += snprintf(buf + n, cap - n, "%s[%lu,%u]", i ? "," : "",
+                      (unsigned long)p->steps[i].notes, (unsigned)p->steps[i].flags);
+    if (n < cap) n += snprintf(buf + n, cap - n, "],\"patterns\":");
+    if (n < cap) n += pattern_list_json(buf + n, cap - n);
+    if (n < cap) n += snprintf(buf + n, cap - n, "}");
+    return n;
+}

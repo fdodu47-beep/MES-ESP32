@@ -1,0 +1,81 @@
+/*
+ * Step-Sequencer (plattformunabhängig)
+ *
+ * 16 Schritte, je Schritt beliebig viele von 25 Tönen (2 Oktaven ab Grundton),
+ * also auch Akkorde. Pro Schritt: Accent (lauter) und Tie (Ton hält in den
+ * nächsten Schritt). Tempo intern (BPM, Swing) oder per MIDI-Clock aus der DAW.
+ *
+ * Thread-Modell: seq_process() läuft im Audio-Task direkt vor synth_render().
+ * Alle anderen Funktionen dürfen aus beliebigen Tasks aufgerufen werden.
+ */
+#pragma once
+
+#include <stdint.h>
+#include <stdbool.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define SEQ_STEPS     16
+#define SEQ_ROWS      25
+#define SEQ_NAME_LEN  20
+
+#define SEQ_F_ACCENT  0x01
+#define SEQ_F_TIE     0x02
+
+typedef struct {
+    uint32_t notes;   /* Bit n = Ton base_note + n */
+    uint8_t  flags;   /* SEQ_F_* */
+    uint8_t  _r[3];
+} seq_step_t;
+
+typedef struct {
+    uint32_t   magic;
+    char       name[SEQ_NAME_LEN];
+    float      bpm;        /* 40..240 */
+    float      swing;      /* 0..0.5  (verzögert jeden 2. Schritt) */
+    float      gate;       /* 0.05..1 (Tonlänge relativ zum Schritt) */
+    uint8_t    length;     /* 1..16 Schritte */
+    uint8_t    base_note;  /* MIDI-Note der untersten Zeile, 12..96 */
+    int8_t     preset;     /* passendes Sound-Preset oder -1 */
+    uint8_t    _r;
+    seq_step_t steps[SEQ_STEPS];
+} seq_pattern_t;
+
+#define SEQ_MAGIC (0x53455100u | SEQ_STEPS)
+
+void seq_init(void);
+
+/* Audio-Task: vor jedem synth_render()-Block aufrufen */
+void seq_process(int frames);
+
+/* Transport */
+void seq_play(bool on);
+bool seq_is_playing(void);
+int  seq_current_step(void);        /* -1 = gestoppt */
+bool seq_external_clock(void);      /* true = folgt MIDI-Clock */
+
+/* MIDI-Echtzeit (0xF8 Clock, 0xFA Start, 0xFB Continue, 0xFC Stop) */
+void seq_midi_realtime(uint8_t status);
+
+/* Pattern bearbeiten */
+const seq_pattern_t *seq_get(void);
+void seq_load(const seq_pattern_t *p);            /* komplettes Pattern übernehmen */
+void seq_clear(void);
+void seq_set_cell(int step, int row, bool on);
+void seq_set_flag(int step, uint8_t flag, bool on);
+void seq_set_bpm(float bpm);
+void seq_set_swing(float swing);
+void seq_set_gate(float gate);
+void seq_set_length(int length);
+void seq_set_base(int base_note);
+void seq_set_name(const char *name);
+
+/* Werks-Patterns (seq_factory.c) */
+int  seq_factory_count(void);
+bool seq_factory_get(int index, seq_pattern_t *out);
+
+#ifdef __cplusplus
+}
+#endif
