@@ -1,5 +1,5 @@
 idf_component_register(
-    SRCS "main.c" "synth.c" "usb_audio_midi.c" "usb_descriptors.c"
+    SRCS "main.c" "synth.c" "eng_va.c" "eng_mono.c" "eng_acid.c" "eng_dco.c" "usb_audio_midi.c" "usb_descriptors.c"
          "presets.c" "presets_factory.c" "seq.c" "seq_factory.c" "patterns.c"
          "wifi.c" "web_server.c"
          "gfx.c" "font_data.c" "panel_ui.c" "panel_task.c" "encoder8.c" "display.c"
@@ -14,4 +14,4 @@ idf_component_get_property(tusb_lib espressif__tinyusb COMPONENT_LIB)
 target_include_directories(${tusb_lib} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 
 # Geschwindigkeit vor Größe für die DSP-Schleife
-set_source_files_properties(synth.c PROPERTIES COMPILE_OPTIONS "-O2")
+set_source_files_properties(synth.c eng_va.c eng_mono.c eng_acid.c eng_dco.c PROPERTIES COMPILE_OPTIONS "-O2")

@@ -12,17 +12,38 @@ jobs:
       - uses: actions/checkout@v5
       - name: Kompilieren und Demo rendern
         run: |
-          gcc -O2 -Wall -Wextra -std=gnu11 -DSYNTH_HOST -Imain test/host_test.c main/synth.c -lm -o host_test
+          E="main/synth.c main/eng_va.c main/eng_mono.c main/eng_acid.c main/eng_dco.c"
+          F="-O2 -Wall -Wextra -Werror -std=gnu11 -DSYNTH_HOST -Imain"
+          gcc $F test/host_test.c $E -lm -o host_test
           ./host_test klangdemo.wav
-          gcc -O2 -Wall -Wextra -std=gnu11 -DSYNTH_HOST -Imain test/seq_demo.c main/synth.c main/seq.c \
-              main/seq_factory.c main/presets_factory.c -lm -o seq_demo
+          gcc $F test/engines_demo.c $E -lm -o engines_demo
+          ./engines_demo engines-demo.wav
+          gcc $F test/seq_demo.c $E main/seq.c main/seq_factory.c main/presets_factory.c -lm -o seq_demo
           ./seq_demo sequencer-demo.wav
+          gcc $F test/panel_render.c main/panel_ui.c main/gfx.c main/font_data.c $E main/seq.c \
+              main/seq_factory.c main/presets_factory.c -lm -o panel_render
+          ./panel_render 240
       - uses: actions/upload-artifact@v5
         with:
           name: klangdemo
           path: |
             klangdemo.wav
+            engines-demo.wav
             sequencer-demo.wav
+
+  preview:
+    name: Web-Vorschau bauen (WebAssembly)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: clang/lld installieren
+        run: sudo apt-get update && sudo apt-get install -y clang lld
+      - name: Vorschau bauen
+        run: python3 tools/preview/build_preview.py webinterface-vorschau.html
+      - uses: actions/upload-artifact@v5
+        with:
+          name: webinterface-vorschau
+          path: webinterface-vorschau.html
 
   firmware:
     name: Firmware bauen (ESP32-S3)

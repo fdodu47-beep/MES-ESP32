@@ -1,0 +1,50 @@
+/* Erzeugt die Daten der Browser-Vorschau: Parameter je Engine, Werkspresets, Patterns (JSON) */
+#include <stdio.h>
+#include <string.h>
+#include "synth.h"
+#include "seq.h"
+#include "presets_factory.h"
+
+static void str(const char *s) { putchar('"'); for (; s && *s; s++) { if (*s == '"' || *s == '\\') putchar('\\'); putchar(*s); } putchar('"'); }
+
+static void def(const param_def_t *d)
+{
+    printf("{\"name\":"); str(d->name); printf(",\"label\":"); str(d->label); printf(",\"group\":"); str(d->group);
+    printf(",\"unit\":"); str(d->unit);
+    printf(",\"min\":%g,\"max\":%g,\"def\":%g,\"step\":%g,\"curve\":%d,\"opts\":", d->min, d->max, d->def, d->step, (int)d->curve);
+    str(d->options ? d->options : ""); printf(",\"cc\":%d}", d->cc);
+}
+
+int main(void)
+{
+    synth_init();
+    printf("{\"ebase\":%d,\"shared\":[", P_ENGINE_BASE);
+    for (int i = 0; i < P_ENGINE_BASE; i++) { if (i) putchar(','); def(synth_param_def_for(0, i)); }
+    printf("],\"engines\":[");
+    for (int e = 0; e < NUM_ENGINES; e++) {
+        printf("%s[", e ? "," : "");
+        for (int i = P_ENGINE_BASE; i < NUM_PARAMS; i++) { if (i > P_ENGINE_BASE) putchar(','); def(synth_param_def_for(e, i)); }
+        printf("]");
+    }
+    printf("],\"presets\":[");
+    float v[NUM_PARAMS];
+    for (int i = 0; i < preset_factory_count(); i++) {
+        preset_factory_apply(i);
+        synth_get_all(v);
+        printf("%s{\"name\":", i ? "," : ""); str(preset_factory_name(i)); printf(",\"vals\":[");
+        for (int k = 0; k < NUM_PARAMS; k++) printf("%s%g", k ? "," : "", v[k]);
+        printf("]}");
+    }
+    printf("],\"patterns\":[");
+    for (int i = 0; i < seq_factory_count(); i++) {
+        seq_pattern_t p;
+        seq_factory_get(i, &p);
+        printf("%s{\"name\":", i ? "," : ""); str(p.name);
+        printf(",\"bpm\":%g,\"swing\":%g,\"gate\":%g,\"length\":%d,\"base\":%d,\"preset\":%d,\"steps\":[",
+               p.bpm, p.swing, p.gate, p.length, p.base_note, p.preset);
+        for (int s = 0; s < SEQ_STEPS; s++) printf("%s[%u,%u]", s ? "," : "", (unsigned)p.steps[s].notes, (unsigned)p.steps[s].flags);
+        printf("]}");
+    }
+    printf("]}\n");
+    return 0;
+}

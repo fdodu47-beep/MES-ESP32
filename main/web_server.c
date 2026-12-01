@@ -238,19 +238,19 @@ static esp_err_t index_handler(httpd_req_t *req)
 
 static esp_err_t state_handler(httpd_req_t *req)
 {
-    const size_t cap = 16384;
+    const size_t cap = 24576;
     char *b = malloc(cap);
     if (!b) return httpd_resp_send_500(req);
     size_t n = snprintf(b, cap, "{\"params\":[");
     for (int i = 0; i < NUM_PARAMS && n < cap; i++) {
-        const param_def_t *d = &g_param_defs[i];
+        const param_def_t *d = synth_param_def(i);
         n += snprintf(b + n, cap - n,
                       "%s{\"id\":%d,\"name\":\"%s\",\"label\":\"%s\",\"group\":\"%s\",\"unit\":\"%s\","
                       "\"min\":%g,\"max\":%g,\"def\":%g,\"step\":%g,\"curve\":%d,\"opts\":\"%s\",\"cc\":%d,\"val\":%g}",
                       i ? "," : "", i, d->name, d->label, d->group, d->unit, d->min, d->max, d->def, d->step,
                       (int)d->curve, d->options ? d->options : "", d->cc, synth_get_param(i));
     }
-    if (n < cap) n += snprintf(b + n, cap - n, "],\"presets\":");
+    if (n < cap) n += snprintf(b + n, cap - n, "],\"ebase\":%d,\"presets\":", P_ENGINE_BASE);
     if (n < cap) n += preset_list_json(b + n, cap - n);
     if (n < cap) n += snprintf(b + n, cap - n, ",\"preset\":%d,\"wifi\":", preset_current());
     if (n < cap) n += wifi_status_json(b + n, cap - n);
@@ -281,7 +281,7 @@ static esp_err_t seq_handler(httpd_req_t *req)
 static void push_task(void *arg)
 {
     (void)arg;
-    char buf[1024];
+    char buf[2048];
     int tick = 0, last_step = -2;
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(25));
@@ -324,6 +324,6 @@ void web_server_start(void)
         { .uri = "/ws",        .method = HTTP_GET, .handler = ws_handler, .is_websocket = true },
     };
     for (size_t i = 0; i < sizeof(uris) / sizeof(uris[0]); i++) httpd_register_uri_handler(s_server, &uris[i]);
-    xTaskCreatePinnedToCore(push_task, "webpush", 4096, NULL, 4, NULL, 0);
+    xTaskCreatePinnedToCore(push_task, "webpush", 6144, NULL, 4, NULL, 0);
     ESP_LOGI(TAG, "Weboberfläche bereit");
 }

@@ -59,16 +59,16 @@ static void start_step(int step)
     int len = s_pat.length < 1 ? 1 : (s_pat.length > SEQ_STEPS ? SEQ_STEPS : s_pat.length);
     s_step = step % len;
     const seq_step_t *st = &s_pat.steps[s_step];
-    const seq_step_t *nx = &s_pat.steps[(s_step + 1) % len];
     uint32_t notes = st->notes & ((1u << SEQ_ROWS) - 1);
 
     /* Grundton geändert? Dann alte Töne sauber beenden */
     if (s_sounding && s_sounding_base != s_pat.base_note) all_off();
 
-    /* Töne, die nicht mehr im Schritt sind, beenden (übrig aus Tie) */
-    release_mask(s_sounding & ~notes);
+    /* Töne aus einem Tie, die in diesem Schritt nicht mehr vorkommen, enden erst
+     * nach dem Anschlag der neuen: Mono-Engines gleiten dann legato hinüber (Slide) */
+    uint32_t leftover = s_sounding & ~notes;
 
-    /* Neue Töne anschlagen; per Tie gehaltene klingen weiter */
+    /* Neue Töne anschlagen; per Tie gehaltene gleiche Töne klingen weiter */
     uint8_t vel = (st->flags & SEQ_F_ACCENT) ? 127 : 92;
     s_sounding_base = s_pat.base_note;
     for (int r = 0; r < SEQ_ROWS; r++) {
@@ -78,8 +78,11 @@ static void start_step(int step)
         s_sounding |= bit;
     }
 
-    /* Was hält per Tie in den nächsten Schritt? */
-    uint32_t hold = (st->flags & SEQ_F_TIE) ? (notes & nx->notes) : 0;
+    release_mask(leftover);
+
+    /* Was hält per Tie in den nächsten Schritt? Gleiche Töne klingen durch,
+     * andere halten bis zum Anschlag des nächsten Schritts (Slide) */
+    uint32_t hold = (st->flags & SEQ_F_TIE) ? notes : 0;
     s_to_release = notes & ~hold;
 
     s_step_len = step_length(s_step);

@@ -4,6 +4,7 @@
  * Schreibweise je Schritt: Zeilen (0 = Grundton, 12 = Oktave höher)
  * durch Komma getrennt, dahinter optional 'a' (Accent) und/oder 't' (Tie).
  * "-" = Pause.  Beispiel: "0,7,12a" = Akkord mit Accent.
+ * Tie auf einen anderen Ton = Slide (Mono-Engines gleiten legato hinüber).
  */
 #include <string.h>
 #include <stdlib.h>
@@ -18,7 +19,7 @@ typedef struct {
 } seq_factory_t;
 
 static const seq_factory_t s_factory[] = {
-    { "Acid Line", 126, 0.08f, 0.50f, 36, 2,
+    { "Acid Line", 126, 0.08f, 0.50f, 36, 24,
       { "0a", "0", "12", "0", "3t", "3", "0a", "-", "10", "0", "12a", "0", "5t", "7", "0", "15a" } },
 
     { "Berlin Arp", 118, 0.0f, 0.35f, 41, 4,
@@ -44,6 +45,18 @@ static const seq_factory_t s_factory[] = {
 
     { "Melodie", 100, 0.10f, 0.80f, 60, 3,
       { "0a", "-", "4", "7", "12t", "12", "11", "7", "9t", "9", "7", "4", "5a", "4", "2", "0" } },
+    { "Acid Slide", 132, 0.06f, 0.55f, 36, 26,
+      { "0a", "12t", "0", "-", "0", "3a", "0t", "10", "0", "12a", "-", "0t", "7", "0a", "15t", "12" } },
+
+    { "Mono Lead", 110, 0.0f, 0.90f, 57, 17,
+      { "0", "-", "3t", "5", "7a", "-", "10t", "12", "10", "7", "5t", "3", "0a", "-", "-", "-" } },
+
+    { "Funk Mono", 104, 0.14f, 0.45f, 33, 19,
+      { "0a", "-", "12", "0", "-", "0", "10t", "12", "0a", "-", "7", "-", "5", "7", "10t", "12" } },
+
+    { "DCO Stabs", 120, 0.10f, 0.30f, 48, 34,
+      { "0,4,7,11a", "-", "-", "0,4,7,11", "-", "-", "2,5,9,12a", "-", "-", "-", "2,5,9,12", "-",
+        "3,7,10,14a", "-", "-", "-" } },
 };
 
 #define FACTORY_COUNT ((int)(sizeof(s_factory) / sizeof(s_factory[0])))

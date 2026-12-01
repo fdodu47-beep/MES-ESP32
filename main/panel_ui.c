@@ -19,16 +19,54 @@ enum { SP_NONE = 1000, SP_PRESET, SP_PATTERN, SP_BPM, SP_SWING, SP_GATE };
 
 typedef struct { const char *title; uint32_t color; int knob[PANEL_KNOBS]; const char *label[PANEL_KNOBS]; } page_t;
 
-static const page_t s_pages[PANEL_PAGES] = {
-    {"OSZILLATOREN", 0xFF8A3D, {P_OSC1_WAVE, P_OSC2_WAVE, P_OSC2_SEMI, P_OSC2_FINE, P_OSC_MIX, P_PW, P_NOISE, P_DRIVE}, {0}},
-    {"FILTER", 0x5AA2F0, {P_FLT_TYPE, P_CUTOFF, P_RESO, P_FLT_ENV, P_FENV_A, P_FENV_D, P_FENV_S, P_FENV_R},
-     {0, 0, 0, 0, "Hüllkurve Attack", "Hüllkurve Decay", "Hüllkurve Sustain", "Hüllkurve Release"}},
-    {"AMP & LFO", 0x3CC08E, {P_AENV_A, P_AENV_D, P_AENV_S, P_AENV_R, P_LFO_RATE, P_LFO_WAVE, P_LFO_PITCH, P_LFO_FILTER},
-     {"Amp Attack", "Amp Decay", "Amp Sustain", "Amp Release", "LFO-Rate", "LFO-Form", 0, 0}},
-    {"EFFEKTE", 0xA078F0, {P_CHORUS_MODE, P_CHORUS_MIX, P_DLY_TIME, P_DLY_FB, P_DLY_MIX, P_REV_SIZE, P_REV_DAMP, P_REV_MIX},
-     {"Chorus", "Chorus-Anteil", "Delay-Zeit", "Delay-Feedback", "Delay-Anteil", "Hall-Größe", "Hall-Dämpfung", "Hall-Anteil"}},
-    {"PRESET & SEQ", 0xE6BE50, {SP_PRESET, SP_PATTERN, SP_BPM, SP_SWING, SP_GATE, P_VOLUME, P_KEYTRACK, P_VEL_SENS}, {0}},
+/* Seiten 1-3 hängen von der Engine ab, 4 (Effekte) und 5 (Preset & Seq) sind gleich */
+#define C1 0xFF8A3D
+#define C2 0x5AA2F0
+#define C3 0x3CC08E
+static const page_t s_eng_pages[NUM_ENGINES][3] = {
+    [ENG_VA] = {
+        {"OSZILLATOREN", C1, {P_OSC1_WAVE, P_OSC2_WAVE, P_OSC2_SEMI, P_OSC2_FINE, P_OSC_MIX, P_PW, P_NOISE, P_DRIVE}, {0}},
+        {"FILTER", C2, {P_FLT_TYPE, P_CUTOFF, P_RESO, P_FLT_ENV, P_FENV_A, P_FENV_D, P_FENV_S, P_FENV_R},
+         {0, 0, 0, 0, "Hüllkurve Attack", "Hüllkurve Decay", "Hüllkurve Sustain", "Hüllkurve Release"}},
+        {"AMP & LFO", C3, {P_AENV_A, P_AENV_D, P_AENV_S, P_AENV_R, P_LFO_RATE, P_LFO_WAVE, P_LFO_PITCH, P_LFO_FILTER},
+         {"Amp Attack", "Amp Decay", "Amp Sustain", "Amp Release", "LFO-Rate", "LFO-Form", 0, 0}},
+    },
+    [ENG_MONO] = {
+        {"OSZILLATOREN", C1, {M_O1_RANGE, M_O1_WAVE, M_O2_RANGE, M_O2_FREQ, M_O2_WAVE, M_O3_RANGE, M_O3_FREQ, M_O3_WAVE}, {0}},
+        {"MIXER & MOD", C2, {M_MIX1, M_MIX2, M_MIX3, M_NOISE, P_DRIVE, M_GLIDE_MODE, M_GLIDE, M_MODAMT},
+         {"Pegel Osc 1", "Pegel Osc 2", "Pegel Osc 3", "Rauschen", "Overload", 0, 0, 0}},
+        {"FILTER & ENV", C3, {M_CUTOFF, M_EMPH, M_CONTOUR, M_FA, M_FD, M_FS, M_AD, M_AS},
+         {0, 0, 0, "Filter Attack", "Filter Decay", "Filter Sustain", "Lautstärke Decay", "Lautstärke Sustain"}},
+    },
+    [ENG_ACID] = {
+        {"ACID BASS", C1, {A_WAVE, A_TUNE, A_CUTOFF, A_RESO, A_ENVMOD, A_DECAY, A_ACCENT, A_SLIDE}, {0}},
+        {"PERFORMANCE", C2, {A_CUTOFF, A_RESO, A_ENVMOD, A_DECAY, A_ACCENT, P_DRIVE, P_DLY_MIX, P_DLY_FB},
+         {0, 0, 0, 0, 0, "Distortion", "Delay-Anteil", "Delay-Feedback"}},
+        {"MASTER", C3, {P_VOLUME, P_DRIVE, P_DLY_TIME, P_CHORUS_MODE, P_REV_MIX, P_REV_SIZE, P_BEND_RANGE, P_VEL_SENS},
+         {0, "Distortion", "Delay-Zeit", 0, "Hall-Anteil", "Hall-Größe", 0, 0}},
+    },
+    [ENG_DCO] = {
+        {"DCO", C1, {J_RANGE, J_SAW, J_PULSE, J_PW, J_PWM_SRC, J_SUB, J_NOISE, J_HPF}, {0}},
+        {"FILTER", C2, {J_CUTOFF, J_RESO, J_ENV, J_ENV_POL, J_LFO_FLT, J_KEYTRACK, P_DRIVE, J_VCA},
+         {0, 0, "Hüllkurve → Cutoff", "Hüllkurve Polarität", "LFO → Cutoff", 0, 0, 0}},
+        {"ENV & LFO", C3, {J_A, J_D, J_S, J_R, J_LFO_RATE, J_LFO_DELAY, J_LFO_PITCH, P_VEL_SENS},
+         {0, 0, 0, 0, "LFO-Rate", "LFO-Delay", 0, 0}},
+    },
 };
+static const page_t s_fx_page =
+    {"EFFEKTE", 0xA078F0, {P_CHORUS_MODE, P_CHORUS_MIX, P_DLY_TIME, P_DLY_FB, P_DLY_MIX, P_REV_SIZE, P_REV_DAMP, P_REV_MIX},
+     {"Chorus", "Chorus-Anteil", "Delay-Zeit", "Delay-Feedback", "Delay-Anteil", "Hall-Größe", "Hall-Dämpfung", "Hall-Anteil"}};
+static const page_t s_seq_page =
+    {"PRESET & SEQ", 0xE6BE50, {SP_PRESET, SP_PATTERN, SP_BPM, SP_SWING, SP_GATE, P_VOLUME, P_ENGINE, P_VEL_SENS}, {0}};
+
+static const page_t *page_get(int i)
+{
+    if (i == 3) return &s_fx_page;
+    if (i == 4) return &s_seq_page;
+    int e = (int)synth_get_param(P_ENGINE);
+    if (e < 0 || e >= NUM_ENGINES) e = 0;
+    return &s_eng_pages[e][i < 0 ? 0 : i > 2 ? 2 : i];
+}
 
 static panel_hooks_t s_h;
 static int      s_page;
@@ -82,12 +120,12 @@ void panel_encoder(int knob, int detents)
     if (knob < 0 || knob >= PANEL_KNOBS || detents == 0) return;
     s_touch_ms[knob] = s_now;
     s_touched = knob;
-    int id = s_pages[s_page].knob[knob];
+    int id = page_get(s_page)->knob[knob];
     /* schnelles Drehen beschleunigt */
     float accel = (abs(detents) >= 3) ? 4.f : 1.f;
 
     if (id < NUM_PARAMS) {
-        const param_def_t *d = &g_param_defs[id];
+        const param_def_t *d = synth_param_def(id);
         float v = synth_get_param(id);
         if (d->step >= 1.f) {
             v += (float)detents * d->step;
@@ -162,7 +200,7 @@ void panel_tick(uint32_t now_ms)
 /* ------------------------------------------------------------------ */
 static void fmt_param(int id, char *out, int len)
 {
-    const param_def_t *d = &g_param_defs[id];
+    const param_def_t *d = synth_param_def(id);
     float v = synth_get_param(id);
     if (d->curve == CURVE_ENUM) {
         int idx = (int)lroundf(v - d->min), i = 0;
@@ -201,7 +239,7 @@ static void knob_text(int id, char *label, int llen, char *val, int vlen, float 
     const seq_pattern_t *p = seq_get();
     *norm = -1.f;
     if (id < NUM_PARAMS) {
-        const param_def_t *d = &g_param_defs[id];
+        const param_def_t *d = synth_param_def(id);
         snprintf(label, llen, "%s", d->label);
         fmt_param(id, val, vlen);
         *norm = to_norm(d, synth_get_param(id));
@@ -231,7 +269,7 @@ static void knob_text(int id, char *label, int llen, char *val, int vlen, float 
 
 uint32_t panel_render(gfx_t *g)
 {
-    const page_t *pg = &s_pages[s_page];
+    const page_t *pg = page_get(s_page);
     const uint16_t bg = RGB565(16, 18, 22), fg = RGB565(235, 235, 232), mut = RGB565(130, 134, 142);
     const uint16_t accent = c565(pg->color), line = RGB565(44, 48, 56);
     char buf[48], label[32], val[48];
@@ -244,7 +282,11 @@ uint32_t panel_render(gfx_t *g)
     gfx_rect(g, 4, 4, 20, 20, bg);
     gfx_text(g, &font_bold, 14, 4, buf, accent, ALIGN_CENTER);
     gfx_text(g, &font_bold, 30, 4, pg->title, bg, ALIGN_LEFT);
-    if (s_fine) gfx_text(g, &font_small, g->w - 6, 6, "FEIN", bg, ALIGN_RIGHT);
+    static const char *const eng_tag[NUM_ENGINES] = {"VA", "MONO", "ACID", "DCO"};
+    int et = (int)synth_get_param(P_ENGINE);
+    const char *tag = s_fine ? "FEIN" : eng_tag[(et >= 0 && et < NUM_ENGINES) ? et : 0];
+    if (30 + gfx_text_width(&font_bold, pg->title) + 10 + gfx_text_width(&font_small, tag) <= g->w - 6)
+        gfx_text(g, &font_small, g->w - 6, 7, tag, bg, ALIGN_RIGHT);
 
     /* Zeile 2: Preset + Sequencer */
     int pr = s_h.current_preset();
@@ -292,7 +334,7 @@ uint32_t panel_render(gfx_t *g)
 
 void panel_leds(uint32_t rgb[9])
 {
-    uint32_t c = s_pages[s_page].color;
+    uint32_t c = page_get(s_page)->color;
     uint32_t dim = ((c >> 16 & 255) / 10) << 16 | ((c >> 8 & 255) / 10) << 8 | ((c & 255) / 10);
     uint32_t mid = ((c >> 16 & 255) / 4) << 16 | ((c >> 8 & 255) / 4) << 8 | ((c & 255) / 4);
     for (int k = 0; k < PANEL_KNOBS; k++) rgb[k] = (k == s_touched) ? mid : dim;

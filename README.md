@@ -1,11 +1,13 @@
 # ESP32 USB Synth (Minimal-Variante)
 
-Polyphoner virtuell-analoger Synthesizer für den **ESP32-S3**:
+Virtuell-analoger Synthesizer mit **vier umschaltbaren Klangerzeugungen** für den **ESP32-S3**:
+
+- **Engines:** Poly VA (8 Stimmen), Mono 3-OSC (im Stil der klassischen Mono-Synths der 70er), Acid Bass (im Stil der Bass-Maschinen der 80er, mit Accent und Slide), Poly DCO (im Stil der Poly-Synths der frühen 80er). Die Engine gehört zum Preset und wechselt beim Laden mit.
 
 - **Audio über USB:** Der Synth meldet sich als USB-Soundkarte (UAC2, 48 kHz, 16 Bit, Stereo) an und erscheint in der DAW als Aufnahmequelle „ESP32 USB Synth“.
 - **MIDI über USB:** treiberloses USB-MIDI-Gerät (Noten, Velocity, Pitchbend, Modwheel, Sustain, CCs, Program Change).
-- **Step-Sequencer im Gerät:** 16 Schritte, Akkorde, Accent und Tie, Swing, synchron zur DAW per MIDI-Clock, 8 Beispiel-Patterns.
-- **Weboberfläche über WLAN:** alle Parameter, 64 Presets (16 Werksklänge), 64 Patterns, Sequencer-Raster, Klaviatur, WLAN-Einstellungen.
+- **Step-Sequencer im Gerät:** 16 Schritte, Akkorde, Accent und Tie (bei Mono-Engines = Slide), Swing, synchron zur DAW per MIDI-Clock, 12 Beispiel-Patterns.
+- **Weboberfläche über WLAN:** pro Engine ein eigenes Bedienfeld im Stil des Vorbilds, 64 Presets (40 Werksklänge), 64 Patterns, Sequencer-Raster, Klaviatur, WLAN-Einstellungen. Eine **Vorschau ohne Gerät** mit dem echten Klang gibt es als HTML-Datei (siehe unten).
 - Kein Treiber nötig unter Windows 10/11, macOS und Linux.
 
 Zielhardware: **ESP32-S3-DevKitC-1-N16R8** (Original von Espressif, z. B. bei Reichelt). Andere S3-Boards mit PSRAM gehen auch, siehe „Andere Boards“.
@@ -16,34 +18,37 @@ Zielhardware: **ESP32-S3-DevKitC-1-N16R8** (Original von Espressif, z. B. bei Re
 
 ## Klangerzeugung
 
+Die Engine wählst du in der Weboberfläche, am Panel (Seite 5, Regler 7), per MIDI-CC 3 oder einfach über ein Preset. Effekte, Drive und Master gelten für alle Engines.
+
+| Engine | Aufbau |
+|---|---|
+| **Poly VA** | 8 Stimmen, 2 Oszillatoren (Saw/Square mit PWM/Tri/Sine, PolyBLEP) + Rauschen, resonantes State-Variable-Filter (LP/BP/HP), 2× ADSR, LFO auf Tonhöhe und Cutoff |
+| **Mono 3-OSC** | monophon (letzte Note hat Vorrang, Single Trigger), 3 Oszillatoren in Fußlagen 32'–2' mit je 6 Wellenformen, Osc 3 auch als LFO („Lo“), Mixer mit Rauschen (Drive = Übersteuerung des Mixers), nichtlineares 24-dB-Kaskadenfilter (2-fach überabgetastet, Emphasis bis zur Selbstoszillation), Filter- und Lautstärke-Kontur (ADS + Decay-Schalter), Keyboard Control 0/⅓/⅔/1, Glide (aus/immer/legato), Modulation aus Osc 3 und Rauschen auf Oszillatoren und/oder Filter, Modwheel = Mod-Anteil, leichter Oszillator-Drift |
+| **Acid Bass** | monophon, Saw oder Square, resonantes Filter mit 3-Pol-Abgriff und Hochpass in der Rückkopplung, Env Mod, Decay, Accent (Velocity ≥ 110: lauter, kurzes Decay, Filter-„Wah“, das sich bei Accent-Folgen aufschaukelt), Slide (Legato-Noten gleiten, im Sequencer per Tie), Drive wirkt hier nach dem Filter |
+| **Poly DCO** | 6 Stimmen, Sägezahn + Puls + Sub-Oszillator gleichzeitig, PWM aus LFO/Hüllkurve/manuell, Rauschen, Hochpass in 4 Stufen, 24-dB-Filter mit Hüllkurve (normal/invers), LFO und Keytracking, eine ADSR für Filter und VCA (VCA wahlweise Gate), Dreieck-LFO mit Einschwing-Verzögerung |
+
 | Baustein | Details |
 |---|---|
-| Stimmen | 8, Voice-Stealing (leiseste ausklingende, sonst älteste Stimme) |
-| Oszillatoren | 2 pro Stimme: Saw / Square (PWM) / Tri / Sine, bandbegrenzt (PolyBLEP), Osc 2 transponier- und verstimmbar, Rauschen |
-| Filter | resonantes State-Variable-Filter (Zavalishin/Simper), Lowpass/Bandpass/Highpass, Hüllkurve, Keytracking, LFO |
-| Hüllkurven | 2× ADSR (Filter, Amp), exponentiell |
-| LFO | Sine/Tri/Saw/Square → Tonhöhe und Cutoff, Modwheel gibt zusätzliches Vibrato |
-| Drive | Sättigung vor dem Filter (pro Stimme), Pegel automatisch ausgeglichen |
 | Effekte | Kette: Chorus → Delay → Hall. Chorus im Juno-Stil (Modi I, II, I+II, mono → stereo), Stereo-Ping-Pong-Delay (bis 0,75 s), Hall nach Freeverb-Prinzip (Raumgröße, Dämpfung, Anteil; braucht PSRAM) |
-| Presets | 64 Plätze im Flash. Plätze 1–16 haben Werksklänge: Init, Warm Pad, Acid Bass, Square Lead, Pluck, Soft Keys, Sub Bass, Brass, Strings, Reso Sweep, Glocke, Chord Stab, Trance Saw, Wobble Bass, Saw Bass, Orgel. Plätze 17–64 sind frei. |
+| Presets | 64 Plätze im Flash. Werksklänge: **1–16 Poly VA** (Init, Warm Pad, Acid Bass, Square Lead, Pluck, Soft Keys, Sub Bass, Brass, Strings, Reso Sweep, Glocke, Chord Stab, Trance Saw, Wobble Bass, Saw Bass, Orgel), **17–24 Mono 3-OSC** (Fat Bass, Classic Lead, Mono Brass, Funk Bass, Filter Sweep, Soft Flute, Vibrato Lead, Noise Perc), **25–32 Acid Bass** (Acid Classic, Acid Square, Squelch, Deep Acid, Rubber, Screamer, Acid Pluck, Dub Acid), **33–40 Poly DCO** (DCO Strings, PWM Pad, Poly Brass, DCO Bass, Pulse Keys, Chorus Lead, Glass Pad, Gate Organ). Plätze 41–64 sind frei. |
 
-Latenz von MIDI bis Audio: ca. 4–6 ms plus Puffer der DAW.
+Die Engine-Namen sind bewusst neutral gehalten; die Vorbilder sind eingetragene Marken ihrer Hersteller.
 
 ## Sequencer
 
 | Eigenschaft | Details |
 |---|---|
 | Raster | 16 Schritte × 25 Töne (2 Oktaven ab frei wählbarem Grundton), mehrere Töne pro Schritt = Akkorde |
-| Pro Schritt | Accent (Velocity 127 statt 92), Tie (Ton hält in den nächsten Schritt, ohne neu anzuschlagen) |
+| Pro Schritt | Accent (Velocity 127 statt 92), Tie (gleicher Ton hält in den nächsten Schritt; ein anderer Ton wird angeschlagen, bevor der alte endet, Mono-Engines gleiten dann hinüber = Slide) |
 | Pattern | Tempo 40–240 BPM, Swing 0–50 %, Gate (Tonlänge), Länge 1–16 Schritte |
-| Speicher | 64 Pattern-Plätze im Flash, Plätze 1–8 mit Beispielen. Beim Laden wird auf Wunsch der passende Sound mitgeladen. |
+| Speicher | 64 Pattern-Plätze im Flash, Plätze 1–12 mit Beispielen. Beim Laden wird auf Wunsch der passende Sound mitgeladen. |
 | Sync | Folgt automatisch der MIDI-Clock der DAW (24 ppqn); MIDI Start/Stop/Continue steuern den Sequencer. Ohne Clock läuft er mit eigenem Tempo. |
 
 Beispiel-Patterns und ihre Sounds:
 
 | Pattern | Tempo | Sound |
 |---|---|---|
-| Acid Line | 126 | Acid Bass |
+| Acid Line | 126 | Acid Classic (Acid Bass) |
 | Berlin Arp | 118 | Pluck |
 | Techno Bass | 130 | Sub Bass |
 | House Stabs | 124 | Chord Stab |
@@ -51,6 +56,10 @@ Beispiel-Patterns und ihre Sounds:
 | Trance Gate | 138 | Trance Saw |
 | Synthpop Bass | 112 | Saw Bass |
 | Melodie | 100 | Square Lead |
+| Acid Slide | 132 | Squelch (Acid Bass) |
+| Mono Lead | 110 | Classic Lead (Mono 3-OSC) |
+| Funk Mono | 104 | Funk Bass (Mono 3-OSC) |
+| DCO Stabs | 120 | Poly Brass (Poly DCO) |
 
 Bedienung: Im Raster klicken oder ziehen setzt bzw. löscht Töne. Leertaste startet/stoppt. Für den Gleichlauf mit der DAW dort MIDI-Clock an „ESP32 Synth MIDI“ senden, dann startet der Sequencer mit der DAW im gleichen Tempo.
 
@@ -83,7 +92,7 @@ Die Firmware erkennt beim Start, was angeschlossen ist. Pins, Displaygröße (24
 | Aktion | Wirkung |
 |---|---|
 | Regler 1–8 drehen | Parameter der aktuellen Seite ändern (schnell drehen = größere Schritte) |
-| Regler 1–5 drücken | Seite wählen: 1 Oszillatoren, 2 Filter, 3 Amp & LFO, 4 Effekte, 5 Preset & Sequencer |
+| Regler 1–5 drücken | Seite wählen. Seiten 1–3 gehören zur aktiven Engine (z. B. Poly VA: Oszillatoren, Filter, Amp & LFO; Mono 3-OSC: Oszillatoren, Mixer & Mod, Filter & Env), 4 Effekte, 5 Preset & Sequencer (mit Engine-Wahl auf Regler 7) |
 | Regler 6 / 7 drücken | Preset zurück / vor |
 | Regler 8 drücken | Sequencer Start/Stop |
 | Kippschalter | Feineinstellung (10× feinere Schritte, Anzeige „FEIN“) |
@@ -154,25 +163,23 @@ In `menuconfig` → „ESP32 USB Synth“ kannst du einstellen:
 
 Omni (alle Kanäle). Die CC-Nummer steht in der Oberfläche auch neben jedem Regler.
 
+**Für alle Engines gleich:**
+
 | CC | Parameter | CC | Parameter |
 |---|---|---|---|
-| 1 | Modwheel (Vibrato) | 64 | Sustain-Pedal |
-| 7 | Lautstärke | 71 | Resonanz |
-| 72 | Amp Release | 73 | Amp Attack |
-| 74 | Cutoff | 75 | Amp Decay |
-| 76 | LFO Rate | 77 | LFO → Tonhöhe |
-| 79 | Amp Sustain | 85 | Velocity-Empfindlichkeit |
-| 86 | Pitchbend-Bereich | 87 / 88 | Hall Raumgröße / Dämpfung |
-| 89 | Drive | 91 | Hall-Anteil |
-| 93 | Chorus-Anteil | 94 | Delay-Anteil |
-| 95 | Chorus-Modus (Aus/I/II/I+II) | | |
-| 14 / 15 | Wellenform Osc 1 / 2 | 16 / 17 | Osc 2 Transponierung / Verstimmung |
-| 18 | Mix Osc 1/2 | 19 | Pulsbreite |
-| 20 | Rauschen | 21 | Filtertyp |
-| 22 | Hüllkurve → Cutoff | 23 | Keytracking |
-| 24–27 | Filter-Hüllkurve A/D/S/R | 28 | LFO-Form |
-| 29 | LFO → Cutoff | 30 / 31 | Delay-Zeit / Feedback |
+| 1 | Modwheel (Vibrato bzw. Mod-Anteil) | 64 | Sustain-Pedal |
+| 3 | Engine (Poly VA / Mono 3-OSC / Acid Bass / Poly DCO) | 7 | Lautstärke |
+| 85 | Velocity-Empfindlichkeit | 86 | Pitchbend-Bereich |
+| 89 | Drive | 95 / 93 | Chorus-Modus / -Anteil |
+| 30 / 31 / 94 | Delay Zeit / Feedback / Anteil | 87 / 88 / 91 | Hall Raumgröße / Dämpfung / Anteil |
 | 120 | All Sound Off | 123 | All Notes Off |
+
+**Gleiche Bedeutung in jeder Engine** (sofern vorhanden): 74 Cutoff, 71 Resonanz/Emphasis, 22 Hüllkurve → Cutoff (Env Mod), 23 Keytracking, 73/75/79/72 Lautstärke Attack/Decay/Sustain/Release, 24–26 Filter-Attack/Decay/Sustain, 76 LFO-Rate, 77 LFO → Tonhöhe, 5 Glide/Slide-Zeit, 65 Glide-Schalter (Mono 3-OSC).
+
+**Poly VA:** 14/15 Wellenform Osc 1/2, 16/17 Osc 2 Transponierung/Verstimmung, 18 Mix, 19 Pulsbreite, 20 Rauschen, 21 Filtertyp, 27 Filter-Release, 28 LFO-Form, 29 LFO → Cutoff.
+**Mono 3-OSC:** 102–109 Lage/Form/Frequenz von Osc 1–3, 110 Drift, 111–114 Mixer (Osc 1–3, Rauschen), 115 Mod-Mix, 116 Mod-Anteil, 117/118 Osc-/Filter-Modulation.
+**Acid Bass:** 102 Wellenform, 103 Tune, 104 Accent.
+**Poly DCO:** 102 Lage, 103 Sägezahn, 104 Puls, 105 Pulsbreite, 106 PWM-Quelle, 107 Sub, 108 Rauschen, 109 Hochpass, 110 Hüllkurven-Polarität, 111 VCA-Modus, 112 LFO-Delay, 29 LFO → Cutoff.
 
 Program Change 0–63 lädt Preset 1–64. MIDI-Clock (0xF8), Start (0xFA), Continue (0xFB) und Stop (0xFC) steuern den Sequencer.
 
@@ -184,12 +191,17 @@ Die Oberfläche spricht über `ws://<gerät>/ws` mit einfachen Textzeilen. Damit
 
 ```
 main/
-  synth.c/.h            Klangerzeugung (plattformunabhängiges C)
+  synth.c/.h            Kern: Parameter, MIDI, Engine-Wechsel, Effekte (plattformunabhängiges C)
+  synth_dsp.h           gemeinsame DSP-Bausteine (PolyBLEP, Hüllkurven, Kaskadenfilter, Notenstapel)
+  eng_va.c              Engine Poly VA
+  eng_mono.c            Engine Mono 3-OSC
+  eng_acid.c            Engine Acid Bass
+  eng_dco.c             Engine Poly DCO
   usb_audio_midi.c/.h   TinyUSB: Audio-Takt, MIDI-Empfang, Steuerrequests
   usb_descriptors.c     USB-Deskriptoren (UAC2 + MIDI, Composite)
   tusb_config.h         TinyUSB-Konfiguration
   presets.c/.h          Presets im NVS
-  presets_factory.c/.h  16 Werksklänge (plattformunabhängig)
+  presets_factory.c/.h  40 Werksklänge (plattformunabhängig)
   seq.c/.h              Step-Sequencer (plattformunabhängig)
   seq_factory.c         Beispiel-Patterns
   patterns.c/.h         Pattern-Speicher im NVS
@@ -207,6 +219,8 @@ partitions.csv          Partitionstabelle (256 KB NVS für Presets/Patterns)
 test/panel_render.c     PC-Test der Display-Seiten (Rohbilder)
 tools/gen_font.py       erzeugt main/font_data.c (DejaVu Sans, Bitstream-Vera-Lizenz)
 test/seq_demo.c         PC-Test des Sequencers (alle Beispiel-Patterns als WAV)
+test/engines_demo.c     PC-Test aller Engines (Pegel, Stabilität, Rechenzeit, WAV)
+tools/preview/          baut die Web-Vorschau mit der Klangerzeugung als WebAssembly
 ```
 
 Aufteilung der Kerne: **Kern 1** übernimmt USB-Interrupt, TinyUSB, MIDI und Audio, **Kern 0** WLAN, Webserver und LED.
@@ -214,12 +228,16 @@ Aufteilung der Kerne: **Kern 1** übernimmt USB-Interrupt, TinyUSB, MIDI und Aud
 ## Klangerzeugung am PC testen
 
 ```bash
-cd test
-gcc -O2 -DSYNTH_HOST -I../main host_test.c ../main/synth.c -lm -o host_test
-./host_test demo.wav
-gcc -O2 -DSYNTH_HOST -I../main seq_demo.c ../main/synth.c ../main/seq.c ../main/seq_factory.c ../main/presets_factory.c -lm -o seq_demo
-./seq_demo sequencer-demo.wav
+E="main/synth.c main/eng_va.c main/eng_mono.c main/eng_acid.c main/eng_dco.c"
+gcc -O2 -DSYNTH_HOST -Imain test/engines_demo.c $E -lm -o engines_demo && ./engines_demo engines.wav
+gcc -O2 -DSYNTH_HOST -Imain test/seq_demo.c $E main/seq.c main/seq_factory.c main/presets_factory.c -lm -o seq_demo && ./seq_demo seq.wav
 ```
+
+GitHub Actions macht das bei jedem Push automatisch; die WAV-Dateien liegen dann im Artefakt `klangdemo`.
+
+## Vorschau der Weboberfläche ohne Gerät
+
+`docs/webinterface-vorschau.html` im Browser öffnen (Chrome, Edge oder Firefox). Darin laufen die echte Klangerzeugung und der Sequencer des Synths als WebAssembly, alle Engines, Presets und Patterns sind spielbar (Maus, Computertastatur A–L). Speichern wirkt nur in der Vorschau. Neu bauen: `python3 tools/preview/build_preview.py` (braucht gcc, clang und wasm-ld); GitHub Actions legt sie als Artefakt `webinterface-vorschau` ab.
 
 ## Andere Boards
 

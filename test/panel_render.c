@@ -1,7 +1,7 @@
 /*
  * PC-Test der Geräte-Oberfläche: rendert alle Seiten als Rohbild (RGB565).
  *   gcc -O2 -DSYNTH_HOST -I../main panel_render.c ../main/panel_ui.c ../main/gfx.c ../main/font_data.c \
- *       ../main/synth.c ../main/seq.c ../main/seq_factory.c ../main/presets_factory.c -lm -o panel_render
+ *       ../main/synth.c ../main/eng_*.c ../main/seq.c ../main/seq_factory.c ../main/presets_factory.c -lm -o panel_render
  */
 #include <stdio.h>
 #include <string.h>
@@ -43,6 +43,20 @@ int main(int argc, char **argv)
         FILE *f = fopen(fn, "wb"); fwrite(px, 2, w * h, f); fclose(f);
         panel_set_fine(false);
     }
+    /* Engine-Seiten 1-3 für jede Engine (Werkspreset der Engine) */
+    static const int eng_preset[NUM_ENGINES] = {2, 17, 24, 34};
+    for (int e = 0; e < NUM_ENGINES; e++) {
+        load_preset(eng_preset[e]);
+        for (int pg = 0; pg < 3; pg++) {
+            panel_button(pg);
+            panel_tick(30000 + e * 100 + pg * 10);
+            panel_render(&g);
+            char fn[64]; snprintf(fn, sizeof(fn), "/tmp/panel_%d_e%d_%d.raw", h, e, pg);
+            FILE *f = fopen(fn, "wb"); fwrite(px, 2, w * h, f); fclose(f);
+        }
+    }
+    load_preset(2);
+
     /* Meldung testen */
     panel_button(6); panel_tick(20000); panel_render(&g);
     char fm[64]; snprintf(fm, sizeof(fm), "/tmp/panel_msg_%d.raw", h); FILE *f = fopen(fm, "wb"); fwrite(px, 2, w * h, f); fclose(f);
