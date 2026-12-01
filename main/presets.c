@@ -33,16 +33,17 @@ static void unlock(void) { xSemaphoreGive(s_lock); }
 
 static bool valid(int index) { return index >= 0 && index < PRESET_TOTAL; }
 
+/* NVS-Schlüssel "e<bank>p<platz>", höchstens 15 Zeichen */
 static void key_for(int index, char *key)
 {
-    snprintf(key, 12, "e%02dp%03d", index / PRESET_SLOTS, index % PRESET_SLOTS);
+    snprintf(key, 16, "e%02up%03u", (unsigned)(index / PRESET_SLOTS) % 100u, (unsigned)(index % PRESET_SLOTS) % 1000u);
 }
 
 static bool read_blob(int index, preset_blob_t *b)
 {
     nvs_handle_t h;
     if (nvs_open(NVS_NS, NVS_READONLY, &h) != ESP_OK) return false;
-    char key[12];
+    char key[16];
     key_for(index, key);
     size_t len = sizeof(*b);
     esp_err_t err = nvs_get_blob(h, key, b, &len);
@@ -55,7 +56,7 @@ static esp_err_t write_blob(int index, const preset_blob_t *b)
     nvs_handle_t h;
     esp_err_t err = nvs_open(NVS_NS, NVS_READWRITE, &h);
     if (err != ESP_OK) return err;
-    char key[12];
+    char key[16];
     key_for(index, key);
     err = nvs_set_blob(h, key, b, sizeof(*b));
     if (err == ESP_OK) err = nvs_commit(h);
@@ -142,7 +143,7 @@ esp_err_t preset_erase(int index)
     nvs_handle_t h;
     esp_err_t err = nvs_open(NVS_NS, NVS_READWRITE, &h);
     if (err == ESP_OK) {
-        char key[12];
+        char key[16];
         key_for(index, key);
         err = nvs_erase_key(h, key);
         if (err == ESP_ERR_NVS_NOT_FOUND) err = ESP_OK;
