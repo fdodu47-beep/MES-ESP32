@@ -9,7 +9,7 @@ Polyphoner virtuell-analoger Synthesizer für den **ESP32-S3**:
 
 Zielhardware: **ESP32-S3-DevKitC-1-N8R8**. Andere S3-Boards mit PSRAM gehen auch, siehe „Andere Boards“.
 
-> **Status:** Die Klangerzeugung ist am PC getestet (`test/`). Die Firmware wurde gegen die Schnittstellen von ESP-IDF 5.x und TinyUSB 0.21 geschrieben, aber **noch nicht auf echter Hardware kompiliert und getestet**. Rechne beim ersten Build mit kleinen Anpassungen.
+> **Status:** Die Firmware baut fehlerfrei in der Cloud (GitHub Actions, ESP-IDF 5.4, TinyUSB 0.21), die Klangerzeugung ist am PC getestet (`test/`). Auf echter Hardware wurde sie **noch nicht getestet**.
 
 ---
 
@@ -40,7 +40,22 @@ Die zwei Buchsen haben verschiedene Aufgaben:
 | UART | „UART“ / „COM“ | Flashen und Log-Ausgabe |
 | USB | „USB“ | Audio + MIDI zum Rechner (nach dem Flashen) |
 
-## Bauen und Flashen
+## Ohne Installation: Firmware aus der Cloud, Flashen im Browser
+
+Jeder Push baut die Firmware automatisch mit GitHub Actions (siehe `.github/workflows/build.yml`).
+
+1. Im Repository auf **Actions** gehen, den neuesten grünen Lauf „Build“ öffnen und unten bei **Artifacts** `firmware-esp32s3` herunterladen und entpacken.
+2. Board in den **Download-Modus** bringen: **BOOT** gedrückt halten, kurz **RESET** drücken, **BOOT** loslassen. Dann die **USB**-Buchse (native USB) mit dem Rechner verbinden. So brauchst du keinen Treiber.
+3. In **Chrome oder Edge** den offiziellen Espressif-Flasher öffnen: <https://espressif.github.io/esptool-js/>
+4. Baudrate 921600, **Connect** klicken und den Port „USB JTAG/serial debug unit“ (oder ähnlich) wählen.
+5. Unter **Flash Address** `0x0` eintragen, die Datei `esp32-usb-synth-komplett.bin` auswählen und **Program** klicken.
+6. Nach „Leaving…“ einmal **RESET** drücken. Der Synth startet und meldet sich als Soundkarte und MIDI-Gerät an.
+
+Für spätere Updates genauso vorgehen: Da die USB-Buchse im Betrieb dem Synth gehört, immer zuerst BOOT + RESET drücken.
+
+Die Klangdemo jedes Builds gibt es als Artifact `klangdemo`.
+
+## Bauen und Flashen (lokal, optional)
 
 Voraussetzung: **ESP-IDF 5.3 oder neuer (5.x)**, siehe die [Installationsanleitung](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/get-started/).
 
