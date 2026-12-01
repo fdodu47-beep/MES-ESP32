@@ -3,7 +3,7 @@
 #include <stdbool.h>
 #include "esp_err.h"
 
-#define PATTERN_SLOTS 16
+#define PATTERN_SLOTS 64
 
 /* Lädt Pattern-Slot (NVS, sonst Werks-Pattern). with_sound: zugehöriges Preset mitladen */
 esp_err_t pattern_load(int slot, bool with_sound);

@@ -5,7 +5,7 @@ Polyphoner virtuell-analoger Synthesizer für den **ESP32-S3**:
 - **Audio über USB:** Der Synth meldet sich als USB-Soundkarte (UAC2, 48 kHz, 16 Bit, Stereo) an und erscheint in der DAW als Aufnahmequelle „ESP32 USB Synth“.
 - **MIDI über USB:** treiberloses USB-MIDI-Gerät (Noten, Velocity, Pitchbend, Modwheel, Sustain, CCs, Program Change).
 - **Step-Sequencer im Gerät:** 16 Schritte, Akkorde, Accent und Tie, Swing, synchron zur DAW per MIDI-Clock, 8 Beispiel-Patterns.
-- **Weboberfläche über WLAN:** alle Parameter, 32 Presets (16 Werksklänge), Sequencer-Raster, Klaviatur, WLAN-Einstellungen.
+- **Weboberfläche über WLAN:** alle Parameter, 64 Presets (16 Werksklänge), 64 Patterns, Sequencer-Raster, Klaviatur, WLAN-Einstellungen.
 - Kein Treiber nötig unter Windows 10/11, macOS und Linux.
 
 Zielhardware: **ESP32-S3-DevKitC-1-N16R8** (Original von Espressif, z. B. bei Reichelt). Andere S3-Boards mit PSRAM gehen auch, siehe „Andere Boards“.
@@ -24,7 +24,7 @@ Zielhardware: **ESP32-S3-DevKitC-1-N16R8** (Original von Espressif, z. B. bei Re
 | Hüllkurven | 2× ADSR (Filter, Amp), exponentiell |
 | LFO | Sine/Tri/Saw/Square → Tonhöhe und Cutoff, Modwheel gibt zusätzliches Vibrato |
 | Effekt | Stereo-Ping-Pong-Delay (bis 0,75 s mit PSRAM) |
-| Presets | 32 Plätze im Flash. Plätze 1–16 haben Werksklänge: Init, Warm Pad, Acid Bass, Square Lead, Pluck, Soft Keys, Sub Bass, Brass, Strings, Reso Sweep, Glocke, Chord Stab, Trance Saw, Wobble Bass, Saw Bass, Orgel. Plätze 17–32 sind frei. |
+| Presets | 64 Plätze im Flash. Plätze 1–16 haben Werksklänge: Init, Warm Pad, Acid Bass, Square Lead, Pluck, Soft Keys, Sub Bass, Brass, Strings, Reso Sweep, Glocke, Chord Stab, Trance Saw, Wobble Bass, Saw Bass, Orgel. Plätze 17–64 sind frei. |
 
 Latenz von MIDI bis Audio: ca. 4–6 ms plus Puffer der DAW.
 
@@ -35,7 +35,7 @@ Latenz von MIDI bis Audio: ca. 4–6 ms plus Puffer der DAW.
 | Raster | 16 Schritte × 25 Töne (2 Oktaven ab frei wählbarem Grundton), mehrere Töne pro Schritt = Akkorde |
 | Pro Schritt | Accent (Velocity 127 statt 92), Tie (Ton hält in den nächsten Schritt, ohne neu anzuschlagen) |
 | Pattern | Tempo 40–240 BPM, Swing 0–50 %, Gate (Tonlänge), Länge 1–16 Schritte |
-| Speicher | 16 Pattern-Plätze im Flash, Plätze 1–8 mit Beispielen. Beim Laden wird auf Wunsch der passende Sound mitgeladen. |
+| Speicher | 64 Pattern-Plätze im Flash, Plätze 1–8 mit Beispielen. Beim Laden wird auf Wunsch der passende Sound mitgeladen. |
 | Sync | Folgt automatisch der MIDI-Clock der DAW (24 ppqn); MIDI Start/Stop/Continue steuern den Sequencer. Ohne Clock läuft er mit eigenem Tempo. |
 
 Beispiel-Patterns und ihre Sounds:
@@ -145,7 +145,7 @@ Omni (alle Kanäle). Die CC-Nummer steht in der Oberfläche auch neben jedem Reg
 | 29 | LFO → Cutoff | 30 / 31 | Delay-Zeit / Feedback |
 | 120 | All Sound Off | 123 | All Notes Off |
 
-Program Change 0–31 lädt Preset 1–32. MIDI-Clock (0xF8), Start (0xFA), Continue (0xFB) und Stop (0xFC) steuern den Sequencer.
+Program Change 0–63 lädt Preset 1–64. MIDI-Clock (0xF8), Start (0xFA), Continue (0xFB) und Stop (0xFC) steuern den Sequencer.
 
 ## WebSocket-Protokoll
 
@@ -169,6 +169,7 @@ main/
   web/index.html        Weboberfläche (wird in die Firmware eingebettet)
   main.c                Tasks, BOOT-Taste, Status-LED
 test/host_test.c        PC-Test der Klangerzeugung (rendert eine WAV-Datei)
+partitions.csv          Partitionstabelle (256 KB NVS für Presets/Patterns)
 test/seq_demo.c         PC-Test des Sequencers (alle Beispiel-Patterns als WAV)
 ```
 

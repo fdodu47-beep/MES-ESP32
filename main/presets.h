@@ -3,7 +3,7 @@
 #include <stdbool.h>
 #include "esp_err.h"
 
-#define PRESET_SLOTS     32
+#define PRESET_SLOTS     64
 #define PRESET_NAME_LEN  24
 
 /* Lädt Slot aus NVS; ist der Slot leer, wird ggf. das Werks-Preset geladen. */

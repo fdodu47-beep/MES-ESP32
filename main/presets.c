@@ -1,6 +1,6 @@
 /*
- * Presets: 32 Speicherplätze im NVS. Plätze 1-16 haben Werksklänge als Vorgabe
- * (presets_factory.c), 17-32 sind frei.
+ * Presets: 64 Speicherplätze im NVS. Plätze 1-16 haben Werksklänge als Vorgabe
+ * (presets_factory.c), 17-64 sind frei.
  */
 #include <stdio.h>
 #include <string.h>

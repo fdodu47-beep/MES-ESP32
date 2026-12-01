@@ -265,7 +265,7 @@ static esp_err_t state_handler(httpd_req_t *req)
 
 static esp_err_t seq_handler(httpd_req_t *req)
 {
-    const size_t cap = 4096;
+    const size_t cap = 8192;
     char *b = malloc(cap);
     if (!b) return httpd_resp_send_500(req);
     size_t n = pattern_state_json(b, cap);

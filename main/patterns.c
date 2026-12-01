@@ -1,5 +1,5 @@
 /*
- * Sequencer-Patterns: 16 Speicherplätze im NVS, Plätze 1-8 mit Beispiel-Patterns
+ * Sequencer-Patterns: 64 Speicherplätze im NVS, Plätze 1-8 mit Beispiel-Patterns
  * als Vorgabe (seq_factory.c).
  */
 #include <stdio.h>
