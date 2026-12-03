@@ -173,6 +173,7 @@ svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
   <span id="usb" class="pill">USB –</span>
   <span id="cpu" class="pill" title="Rechenlast der Klangerzeugung (Mittel / Spitze) und Aussetzer">CPU –</span>
   <span id="voices" class="pill">0 Stimmen</span>
+  <span id="logpill" class="pill bad" hidden title="Leistungsprotokoll läuft – Einstellungen (⚙) zum Herunterladen">● Protokoll</span>
   <span class="sp"></span>
   <select id="preset" aria-label="Preset"></select>
   <button id="save">Speichern</button>
@@ -242,6 +243,14 @@ svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
     <button id="wifiForget">Access-Point-Modus</button><button id="setClose">Schließen</button><button id="wifiSave" class="on">WLAN speichern</button>
   </div>
   <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+  <h3>Leistungsprotokoll</h3>
+  <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="logOn"> Aufzeichnen (jede Sekunde CPU, Reserve, Stimmen, Engine, Preset)</label>
+  <p class="hint" id="logInfo">Aus. Das Protokoll bleibt nur in diesem Browser-Tab und wird erst beim Herunterladen als Datei gespeichert.</p>
+  <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
+    <button id="logClear">Leeren</button><button id="logSave" class="on">Herunterladen (CSV)</button>
+  </div>
+  <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+  <p class="hint" id="fwInfo"></p>
   <p class="hint">Drehknöpfe: ziehen nach oben/unten oder Mausrad, Umschalt-Taste = fein. Doppelklick setzt einen Regler auf den Standardwert zurück. Die kleinen Zahlen sind die MIDI-CC-Nummern, CC 3 wählt die Engine. MIDI: Bank Select (CC 0 = Engine-Nummer 0–11) und Program Change 0–127 wählen die Presets. Leertaste startet/stoppt den Sequencer.</p>
 </dialog>
 
@@ -500,10 +509,38 @@ setInterval(()=>{if(!pending.size||!ws||ws.readyState!=1)return;let s='';for(con
 
 async function loadState(){
   const j=await(await fetch('/api/state',{cache:'no-store'})).json();
-  P=j.params;presets=j.presets;cur=j.preset;wifi=j.wifi;if(j.ebase)EBASE=j.ebase;bank=j.bank??0;if(j.banksize)BS=j.banksize;
+  P=j.params;presets=j.presets;cur=j.preset;wifi=j.wifi;if(j.version){FW=j.version;FWB=j.built||'';$('fwInfo').textContent=`MES Firmware ${FW} · gebaut ${FWB}`;document.querySelector('header h1').title=`Multi-Engine Synth · Firmware ${FW}`}if(j.ebase)EBASE=j.ebase;bank=j.bank??0;if(j.banksize)BS=j.banksize;
   if(!built||Math.round(P[0].val)!==engine)build();
   P.forEach(p=>setLocal(p,p.val));fillPresets();
 }
+/* ---------- Leistungsprotokoll ---------- */
+let FW='?',FWB='',LOG=[],logT0=0,logOn=false,logLastEng=-1;const LOGMAX=36000;
+function engName(){try{return P[0].opts.split('|')[engine]??engine}catch(e){return engine}}
+function presetName(){return cur>=0&&Math.floor(cur/BS)==bank?`${bank}:${String(cur%BS+1).padStart(3,'0')} ${presets[cur%BS]??''}`:''}
+function logRow(ev,a){
+  const t=new Date(),r=[t.toLocaleTimeString('de-DE'),((t-logT0)/1000).toFixed(1),engName(),presetName()];
+  if(a)r.push(a[1],a[4]??'',a[5]??'',a.length>8?(+a[8]/48).toFixed(1):'',a[7]??'',a[6]??'',a[3],a[9]??'',a[10]??'',a[11]??'');
+  else r.push('','','','','','','','','','');
+  r.push(SQ&&SQ.playing?'an':'aus',SQ?SQ.bpm:'',ev||'');
+  if(LOG.length>=LOGMAX)LOG.shift();LOG.push(r);logInfo()}
+function logStat(a){if(!logOn)return;if(engine!==logLastEng){logLastEng=engine;logRow('Engine '+engName())}logRow('',a)}
+function logEvent(ev){if(logOn)logRow(ev)}
+function logInfo(){const n=LOG.length,s=Math.round(n?((Date.now()-logT0)/1000):0);
+  $('logInfo').textContent=(logOn?'Läuft':'Aus')+` · ${n} Einträge`+(n?` · ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')} min`:'')+(n>=LOGMAX?' · älteste Einträge werden überschrieben':'');
+  $('logpill').hidden=!logOn}
+$('logOn').onchange=e=>{logOn=e.target.checked;if(logOn){if(!LOG.length)logT0=Date.now();logLastEng=-1;logRow('Aufzeichnung an')}else logRow('Aufzeichnung aus');try{localStorage.setItem('mesLog',logOn?'1':'')}catch(e){}logInfo()};
+$('logClear').onclick=()=>{LOG=[];logT0=Date.now();logInfo()};
+$('logSave').onclick=()=>{if(!LOG.length){toast('Das Protokoll ist leer');return}
+  const q=v=>/[;"\n]/.test(String(v))?`"${String(v).replace(/"/g,'""')}"`:v;
+  const head=[`# MES Leistungsprotokoll`,`# Firmware ${FW} (gebaut ${FWB})`,`# Start ${new Date(logT0).toLocaleString('de-DE')}`,`# Browser ${navigator.userAgent}`,
+    '# CPU = mittlere Rechenlast der letzten Sekunde, Spitze = längster 1-ms-Block (100 % = 1 ms), Reserve = kleinster Audio-Vorrat im Puffer'];
+  const cols=['Uhrzeit','Sekunde','Engine','Preset','Stimmen','CPU %','Spitze %','Reserve ms','Aussetzer/s','Aussetzer gesamt','USB-Audio','RAM frei KB','RAM min KB','Laufzeit s','Sequencer','BPM','Ereignis'];
+  const txt=head.join('\n')+'\n'+cols.join(';')+'\n'+LOG.map(r=>r.map(q).join(';')).join('\n')+'\n';
+  const d=new Date(),f=`mes-protokoll-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}-${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}.csv`;
+  const u=URL.createObjectURL(new Blob(['﻿'+txt],{type:'text/csv;charset=utf-8'}));const l=document.createElement('a');l.href=u;l.download=f;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)};
+try{if(localStorage.getItem('mesLog')){logOn=true;$('logOn').checked=true;logT0=Date.now();setTimeout(()=>{logRow('Aufzeichnung an');},0)}}catch(e){}
+setTimeout(logInfo,0);
+
 let reloadT=null;function reloadSoon(){clearTimeout(reloadT);reloadT=setTimeout(()=>loadState().catch(()=>toast('Status konnte nicht geladen werden')),60)}
 function connect(){
   ws=new WebSocket(`ws://${location.host}/ws`);
@@ -512,13 +549,13 @@ function connect(){
   ws.onmessage=e=>{for(const line of e.data.split('\n')){
     const a=line.split(' ');
     if(a[0]=='p'){const id=+a[1];if(id==0&&Math.round(+a[2])!==engine){reloadSoon();continue}const p=P[id];if(p)setLocal(p,+a[2])}
-    else if(a[0]=='preset'){cur=+a[1];if(Math.floor(cur/BS)==bank)$('preset').value=cur%BS}
+    else if(a[0]=='preset'){logEvent('Preset '+a[1]);cur=+a[1];if(Math.floor(cur/BS)==bank)$('preset').value=cur%BS}
     else if((a[0]=='bok'||a[0]=='pok')&&waitAck){const w=waitAck;waitAck=null;w.res()}
     else if(a[0]=='presets'){loadState()}
     else if(a[0]=='seqstep'){sqHighlight(+a[1]);if(SQ&&(+a[1]>=0)!==SQ.playing)sqPlayBtn(+a[1]>=0)}
     else if(a[0]=='seqreload'){sqLoad()}
     else if(a[0]=='seq'){sqApply(a)}
-    else if(a[0]=='stat'){$('voices').textContent=a[1]+(a[1]=='1'?' Stimme':' Stimmen');
+    else if(a[0]=='stat'){logStat(a);$('voices').textContent=a[1]+(a[1]=='1'?' Stimme':' Stimmen');
       const u=$('usb');u.textContent=a[3]=='1'?'USB-Audio läuft':a[2]=='1'?'USB verbunden':'USB getrennt';u.className='pill'+(a[3]=='1'?' ok':'');
       if(a.length>5){const c=$('cpu'),ur=+a[7]||0,st=a[3]=='1',res=a.length>8?(+a[8])/48:null;
         c.textContent=`CPU ${a[4]} %`+(st&&res!==null?` · Reserve ${res.toFixed(1)} ms`:'')+(+a[6]?` · ${a[6]} Aussetzer`:'');
@@ -593,7 +630,7 @@ function sqRender(){
   SQ.patterns.forEach((n,i)=>{const o=new Option(`${String(i+1).padStart(2,'0')}  ${n??'– leer –'}`,i);o.disabled=n==null;ps.add(o);sl.add(new Option(`${i+1}: ${n??'leer'}`,i))});
   ps.value=SQ.slot;
 }
-function sqPlayBtn(on){const b=$('sqplay');b.textContent=on?'■ Stop':'▶ Start';b.classList.toggle('on',on);if(SQ)SQ.playing=on}
+function sqPlayBtn(on){if(SQ&&SQ.playing!==on)logEvent(on?'Sequencer Start':'Sequencer Stop');const b=$('sqplay');b.textContent=on?'■ Stop':'▶ Start';b.classList.toggle('on',on);if(SQ)SQ.playing=on}
 function sqHighlight(s){if(sqStep>=0&&sqCols[sqStep])sqCols[sqStep].forEach(c=>c.classList.remove('cur'));sqStep=s;if(s>=0&&sqCols[s])sqCols[s].forEach(c=>c.classList.add('cur'))}
 async function sqLoad(){try{SQ=await(await fetch('/api/seq',{cache:'no-store'})).json();sqRender()}catch(e){toast('Sequencer-Status konnte nicht geladen werden')}}
 function sqApply(a){ /* Echo vom Gerät: "seq <cmd> ..." */

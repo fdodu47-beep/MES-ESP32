@@ -42,6 +42,13 @@ Hat das Board vorher eine andere Firmware, vorher einmal **Erase Flash** klicken
 - **CC0 (Bank Select)** 0–11 wählt die Engine/Bank, **CC3** schaltet die Engine direkt um.
 - Ohne Rechner: der **BOOT**-Taster springt zum nächsten Klang.
 
+## Leistung prüfen
+
+Oben in der Kopfzeile zeigt **„CPU x % · Reserve y ms“**, wie stark der Synth ausgelastet ist. Normal sind eine
+Reserve um 8 ms und eine CPU-Last unter 85 %. Für eine genaue Auswertung unter **⚙ Einstellungen → Leistungsprotokoll**
+„Aufzeichnen“ einschalten, die Klänge spielen und danach **Herunterladen (CSV)** klicken. Die Datei kann man in Excel
+öffnen oder zur Auswertung weitergeben.
+
 ## Wenn etwas hakt
 
 | Problem | Lösung |

@@ -28,6 +28,7 @@
 #include "patterns.h"
 #include "usb_audio_midi.h"
 #include "esp_timer.h"
+#include "esp_app_desc.h"
 #include "presets.h"
 #include "wifi.h"
 #include "web_server.h"
@@ -220,6 +221,8 @@ void app_main(void)
         err = nvs_flash_init();
     }
     ESP_ERROR_CHECK(err);
+    ESP_LOGI(TAG, "MES Multi-Engine Synth, Firmware %s (%s %s)", esp_app_get_description()->version,
+             esp_app_get_description()->date, esp_app_get_description()->time);
 
     synth_init();
     seq_init();

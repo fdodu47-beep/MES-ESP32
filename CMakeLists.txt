@@ -1,3 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
+# Versionsnummer steht zentral in der Datei VERSION (Firmware, Weboberfläche, Log)
+file(STRINGS "${CMAKE_CURRENT_LIST_DIR}/VERSION" PROJECT_VER LIMIT_COUNT 1)
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 project(esp32_usb_synth)

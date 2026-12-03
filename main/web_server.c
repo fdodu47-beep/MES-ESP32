@@ -24,7 +24,8 @@
  *     p <id> <wert>          Parameter hat sich geändert
  *     preset <nr>            aktuelles Preset
  *     presets                Preset-Liste neu laden (/api/state)
- *     stat <stimmen> <usb> <stream>
+ *     stat <stimmen> <usb> <stream> <cpu%> <spitze%> <aussetzer gesamt> <aussetzer letzte s>
+ *          <reserve frames> <freier RAM KB> <min. freier RAM KB> <laufzeit s>
  *     seqstep <n>            aktueller Schritt (-1 = gestoppt)
  *     seq ...                Änderung am Pattern (wie oben), seqreload = /api/seq neu laden
  *     msg <text> / err <text>
@@ -42,6 +43,9 @@
 #include "esp_http_server.h"
 #include "esp_log.h"
 #include "esp_system.h"
+#include "esp_heap_caps.h"
+#include "esp_timer.h"
+#include "esp_app_desc.h"
 #include "synth.h"
 #include "presets.h"
 #include "seq.h"
@@ -299,7 +303,9 @@ static esp_err_t state_handler(httpd_req_t *req)
     if (n < cap) n += preset_list_json(bank, b + n, cap - n);
     if (n < cap) n += snprintf(b + n, cap - n, ",\"preset\":%d,\"wifi\":", preset_current());
     if (n < cap) n += wifi_status_json(b + n, cap - n);
-    if (n < cap) n += snprintf(b + n, cap - n, "}");
+    if (n < cap) n += snprintf(b + n, cap - n, ",\"version\":\"%s\",\"built\":\"%s %s\"}",
+                               esp_app_get_description()->version, esp_app_get_description()->date,
+                               esp_app_get_description()->time);
     if (n >= cap) { free(b); return httpd_resp_send_500(req); }
     httpd_resp_set_type(req, "application/json; charset=utf-8");
     httpd_resp_set_hdr(req, "Cache-Control", "no-store");
@@ -446,8 +452,11 @@ static void push_task(void *arg)
             tick = 0;
             int cpu, peak, res; uint32_t ur_tot, ur_last;
             audio_stats(&cpu, &peak, &ur_tot, &ur_last, &res);
-            snprintf(buf, sizeof(buf), "stat %d %d %d %d %d %" PRIu32 " %" PRIu32 " %d", synth_active_voices(),
-                     usb_is_mounted(), usb_audio_is_streaming(), cpu, peak, ur_tot, ur_last, res);
+            snprintf(buf, sizeof(buf), "stat %d %d %d %d %d %" PRIu32 " %" PRIu32 " %d %u %u %" PRIu32,
+                     synth_active_voices(), usb_is_mounted(), usb_audio_is_streaming(), cpu, peak, ur_tot, ur_last, res,
+                     (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
+                     (unsigned)(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL) / 1024),
+                     (uint32_t)(esp_timer_get_time() / 1000000));
             web_broadcast(buf);
         }
     }

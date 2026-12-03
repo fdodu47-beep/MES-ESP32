@@ -1,0 +1,50 @@
+# Funktionen – MES Multi-Engine Synth
+
+Stand: 03.12.2026 · Version 0.8.0
+
+Synthesizer auf dem ESP32-S3 mit zwölf umschaltbaren Klangerzeugungen, USB-Audio, USB-MIDI und Weboberfläche über WLAN.
+Was sich wann geändert hat, steht im `CHANGELOG.md`; was noch geplant ist, in der `ROADMAP.md`. Technische Details
+zu jeder Engine stehen im `README.md`.
+
+## Klangerzeugung
+
+| Funktion | Kurzbeschreibung |
+|---|---|
+| **12 Engines** | Poly VA, Mono 3-OSC, Acid Bass, Poly DCO, FM 4-OP, Drums, String Machine, Wavetable, Macro Osc, Saiten & Mallets, Orgel, Chiptune. Umschalten in der Weboberfläche, am Panel, per MIDI-CC 3 oder über ein Preset. |
+| **Effekte** | Drive, Chorus (I / II / I+II), Stereo-Ping-Pong-Delay bis 0,75 s, Hall (Freeverb-Prinzip); gelten für alle Engines. |
+| **Spielhilfen** | Velocity-Empfindlichkeit, Pitchbend-Bereich, Modwheel, Sustain-Pedal, Glide/Slide in den Mono-Engines, Arpeggio in Chiptune. |
+
+## Presets und Patterns
+
+| Funktion | Kurzbeschreibung |
+|---|---|
+| **Preset-Bänke** | Je Engine eine Bank mit 128 Plätzen (1536 insgesamt), davon 16 Werksklänge je Engine (192), lautheitsausgeglichen. |
+| **Bänke-Dialog** | Bank als Datei exportieren und importieren, Komplettsicherung aller Bänke und Patterns, Wiederherstellen. |
+| **Step-Sequencer** | 16 Schritte, Akkorde, Accent, Tie/Slide, Swing, Gate, Länge, 64 Pattern-Plätze mit 17 Beispielen, Drum-Ansicht, folgt der MIDI-Clock der DAW. |
+
+## Anschlüsse und Bedienung
+
+| Funktion | Kurzbeschreibung |
+|---|---|
+| **USB-Audio** | Soundkarte nach UAC2 (48 kHz, 16 Bit, Stereo), erscheint als Aufnahmequelle „MES“; ohne Treiber unter Windows, macOS und Linux. |
+| **USB-MIDI** | Noten, Velocity, Pitchbend, Modwheel, Sustain, CCs für alle Regler, Bank Select (CC 0) + Program Change, MIDI-Clock/Start/Stop. |
+| **Weboberfläche** | Über WLAN (eigener Access Point „MES-Synth“ oder Heimnetz, http://mes.local): eigenes Bedienfeld je Engine, Presets, Sequencer, Klaviatur auch per Computertastatur. |
+| **Bedienpanel (optional)** | M5Stack 8Encoder und 1,3"-Display ST7789, werden beim Start automatisch erkannt. |
+| **Vorschau ohne Gerät** | `docs/webinterface-vorschau.html` spielt die echte Klangerzeugung im Browser (WebAssembly). |
+
+## Diagnose
+
+| Funktion | Kurzbeschreibung |
+|---|---|
+| **Lastanzeige** | Kopfzeile: CPU-Last, Puffer-Reserve, Aussetzer; Tooltip mit längstem Block. |
+| **Leistungsprotokoll** | Optional unter ⚙ Einstellungen: jede Sekunde ein Eintrag mit Last, Reserve, Stimmen, Speicher, Engine, Preset und Sequencer, plus Ereignisse; Download als CSV. |
+| **Startprotokoll** | Über die COM-Buchse (115200 Baud): Version, Status, Last und Aussetzer alle 2 s. |
+| **Versionsanzeige** | Firmware-Version und Build-Zeit unter ⚙ Einstellungen und als Tooltip auf „MES“. |
+
+## Bau und Installation
+
+| Funktion | Kurzbeschreibung |
+|---|---|
+| **Build in der Cloud** | GitHub Actions baut Firmware, PC-Tests und Web-Vorschau; die fertige Firmware liegt im Branch `firmware`. |
+| **Flashen im Browser** | Eine Datei an Adresse 0x0, ohne Installation (Chrome/Edge); Anleitung in `LOSLEGEN.md`. |
+| **Gehäuse** | Konzept für Teko 363.8 mit Ausschnitten, Montage und Verkabelung im README und in `docs/gehaeuse-konzept.xlsx`. |

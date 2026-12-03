@@ -1,5 +1,7 @@
 # MES – Multi-Engine Synth (ESP32-S3)
 
+Version **0.8.0** (siehe `VERSION`) · Funktionen: `FEATURES.md` · Änderungen: `CHANGELOG.md` · Pläne: `ROADMAP.md` · Schnellstart: `LOSLEGEN.md`
+
 **MES** ist ein Synthesizer mit **zwölf umschaltbaren Klangerzeugungen** für den **ESP32-S3**:
 
 - **Engines:** Poly VA, Mono 3-OSC (im Stil der klassischen Mono-Synths der 70er), Acid Bass (im Stil der Bass-Maschinen der 80er, mit Accent und Slide), Poly DCO (im Stil der Poly-Synths der frühen 80er), FM 4-OP, Drums (synthetisches Drumkit), String Machine, Wavetable, Macro Osc (8 Klangmodelle), Saiten & Mallets (Physical Modeling), Orgel (Zugriegel + Rotor), Chiptune.
@@ -13,7 +15,7 @@
 
 Zielhardware: **ESP32-S3-DevKitC-1-N16R8** (Original von Espressif, z. B. bei Reichelt). Andere S3-Boards mit PSRAM gehen auch, siehe „Andere Boards“.
 
-> **Status:** Die Firmware baut fehlerfrei in der Cloud (GitHub Actions, ESP-IDF 5.4, TinyUSB 0.21), die Klangerzeugung ist am PC getestet (`test/`). Auf echter Hardware wurde sie **noch nicht getestet**.
+> **Status:** Die Firmware baut fehlerfrei in der Cloud (GitHub Actions, ESP-IDF 5.4, TinyUSB 0.21), die Klangerzeugung ist am PC getestet (`test/`). Auf dem ESP32-S3 DevKitC-1 N16R8 laufen USB-Audio, USB-MIDI und die Weboberfläche; Bedienpanel und Gehäuse sind noch nicht getestet.
 
 ---
 
@@ -349,17 +351,14 @@ GitHub Actions macht das bei jedem Push automatisch; die WAV-Dateien liegen dann
 |---|---|
 | Rechner erkennt nichts | Kabel ist nur ein Ladekabel, oder es steckt an der UART- statt an der USB-Buchse |
 | Windows zeigt das Gerät mit Fehler | Nach Änderungen an den Deskriptoren `USB_PID` in `usb_descriptors.c` hochzählen oder das Gerät im Geräte-Manager deinstallieren |
-| Knackser | Im Log auf „Aussetzer“ achten. WLAN-Last reduzieren, DAW-Puffer vergrößern, Delay-Anteil testweise auf 0 |
+| Knackser | Lastanzeige in der Kopfzeile beobachten (Reserve sollte über 4 ms bleiben). Unter ⚙ Einstellungen das Leistungsprotokoll einschalten, die betroffenen Klänge spielen und die CSV-Datei auswerten bzw. weitergeben. DAW-Puffer vergrößern, Delay-Anteil testweise auf 0 |
 | Delay nur kurz | PSRAM wird nicht erkannt: PSRAM-Modus (Octal/Quad) in `sdkconfig.defaults` prüfen |
 | `.local` geht nicht | IP-Adresse aus dem Log bzw. Einstellungsdialog verwenden |
 | Build-Fehler in TinyUSB | Version `espressif/tinyusb ~0.21.0` beibehalten. TinyUSB ändert seine Schnittstellen zwischen Versionen. |
 
-## Nächste Schritte (Ideen)
+## Versionen und Pläne
 
-- Firmware-Update über WLAN (OTA)
-- MIDI-Learn in der Oberfläche
-- Sequencer-Noten zusätzlich als MIDI an die DAW senden, 32 Schritte, Pattern-Ketten
-- Zweite Engine (FM im DX7-Stil), Arpeggiator, Glide/Slide für Acid-Lines
+Die Versionsnummer steht in `VERSION` (erscheint unter ⚙ Einstellungen und im Startprotokoll). Änderungen je Version: `CHANGELOG.md`, Funktionsübersicht: `FEATURES.md`, geplante Funktionen: `ROADMAP.md`.
 
 ## Lizenz
 
