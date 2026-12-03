@@ -174,6 +174,6 @@ void usb_audio_midi_init(usb_midi_handler_t midi_handler, TaskHandle_t audio_tas
     };
     ESP_ERROR_CHECK(usb_new_phy(&phy_conf, &s_phy));
 
-    xTaskCreatePinnedToCore(tusb_task, "tusb", 4096, NULL, configMAX_PRIORITIES - 3, NULL, 1);
+    xTaskCreatePinnedToCore(tusb_task, "tusb", 4096, NULL, configMAX_PRIORITIES - 1, NULL, 1);
     xTaskCreatePinnedToCore(midi_task, "midi", 3072, NULL, configMAX_PRIORITIES - 6, NULL, 1);
 }

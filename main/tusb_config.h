@@ -53,8 +53,9 @@ extern "C" {
 #define CFG_TUD_AUDIO_FUNC_1_N_BYTES_PER_SAMPLE_TX  SYNTH_USB_BYTES_PER_SAMPLE
 #define CFG_TUD_AUDIO_FUNC_1_N_CHANNELS_TX          SYNTH_USB_CHANNELS
 #define CFG_TUD_AUDIO_FUNC_1_EP_IN_SZ_MAX           CFG_TUD_AUDIO_EP_SZ_IN
-/* Software-FIFO: 8 Pakete ≈ 8 ms. Der Audio-Task hält ihn etwa halb voll (≈ 4 ms Latenz). */
-#define CFG_TUD_AUDIO_FUNC_1_EP_IN_SW_BUF_SZ        (8 * CFG_TUD_AUDIO_EP_SZ_IN)
+/* Software-FIFO: 16 Pakete ≈ 16 ms. Der Audio-Task hält ihn etwa halb voll (≈ 8 ms Latenz),
+ * damit kurze Rechenspitzen (Stimmenwechsel, WLAN) nicht zu Aussetzern führen. */
+#define CFG_TUD_AUDIO_FUNC_1_EP_IN_SW_BUF_SZ        (16 * CFG_TUD_AUDIO_EP_SZ_IN)
 
 #ifdef __cplusplus
 }

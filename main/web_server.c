@@ -1,3 +1,4 @@
+#include <inttypes.h>
 /*
  * Webserver: liefert die Oberfläche aus und spricht per WebSocket mit ihr.
  *
@@ -443,7 +444,10 @@ static void push_task(void *arg)
         }
         if (++tick >= 40) {   /* ca. 1x pro Sekunde */
             tick = 0;
-            snprintf(buf, sizeof(buf), "stat %d %d %d", synth_active_voices(), usb_is_mounted(), usb_audio_is_streaming());
+            int cpu, peak; uint32_t ur_tot, ur_last;
+            audio_stats(&cpu, &peak, &ur_tot, &ur_last);
+            snprintf(buf, sizeof(buf), "stat %d %d %d %d %d %" PRIu32 " %" PRIu32, synth_active_voices(),
+                     usb_is_mounted(), usb_audio_is_streaming(), cpu, peak, ur_tot, ur_last);
             web_broadcast(buf);
         }
     }

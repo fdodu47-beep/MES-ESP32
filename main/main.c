@@ -26,6 +26,7 @@
 #include "seq.h"
 #include "patterns.h"
 #include "usb_audio_midi.h"
+#include "esp_timer.h"
 #include "presets.h"
 #include "wifi.h"
 #include "web_server.h"
@@ -43,28 +44,59 @@ static volatile uint32_t s_last_note_ms;
 /* ------------------------------------------------------------------ */
 /* Audio: hält den USB-FIFO gefüllt                                    */
 /* ------------------------------------------------------------------ */
+/* Lastmessung: Rechenzeit pro Block gegen die verfügbare Zeit (1 ms) */
+static uint32_t s_busy_us, s_peak_us, s_win_start_us;
+static volatile uint8_t  s_cpu_pct, s_cpu_peak_pct;
+static volatile uint32_t s_underruns_win, s_underruns_last;
+
+void audio_stats(int *cpu_pct, int *peak_pct, uint32_t *underruns_total, uint32_t *underruns_last_s)
+{
+    if (cpu_pct)          *cpu_pct = s_cpu_pct;
+    if (peak_pct)         *peak_pct = s_cpu_peak_pct;
+    if (underruns_total)  *underruns_total = s_underruns;
+    if (underruns_last_s) *underruns_last_s = s_underruns_last;
+}
+
+static inline void render_block(int16_t *blk)
+{
+    uint32_t t0 = (uint32_t)esp_timer_get_time();
+    seq_process(AUDIO_BLOCK);
+    synth_render(blk, AUDIO_BLOCK);
+    uint32_t dt = (uint32_t)esp_timer_get_time() - t0;
+    s_busy_us += dt;
+    if (dt > s_peak_us) s_peak_us = dt;
+    uint32_t win = t0 + dt - s_win_start_us;
+    if (win >= 1000000) {
+        s_cpu_pct = (uint8_t)(s_busy_us * 100u / win > 255 ? 255 : s_busy_us * 100u / win);
+        s_cpu_peak_pct = (uint8_t)(s_peak_us / 10 > 255 ? 255 : s_peak_us / 10);   /* 1 ms = 100 % */
+        s_underruns_last = s_underruns_win;
+        s_busy_us = s_peak_us = 0;
+        s_underruns_win = 0;
+        s_win_start_us = t0 + dt;
+    }
+}
+
 static void audio_task(void *arg)
 {
     (void)arg;
     static int16_t blk[AUDIO_BLOCK * 2];
+    s_win_start_us = (uint32_t)esp_timer_get_time();
     for (;;) {
         if (usb_audio_is_streaming()) {
             /* Wecken durch den USB-Interrupt (jede ms), spätestens nach 2 ms */
             ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(2));
             uint32_t target = usb_audio_target_frames();
             uint32_t fill = usb_audio_fifo_frames();
-            if (fill == 0) s_underruns++;
+            if (fill == 0) { s_underruns++; s_underruns_win++; }
             while (fill < target) {
-                seq_process(AUDIO_BLOCK);
-                synth_render(blk, AUDIO_BLOCK);
+                render_block(blk);
                 if (usb_audio_write(blk, AUDIO_BLOCK) < AUDIO_BLOCK) break;
                 fill += AUDIO_BLOCK;
             }
         } else {
             /* Kein Stream: trotzdem in Echtzeit weiterrechnen, damit Hüllkurven
              * und Noten-Events sauber durchlaufen */
-            seq_process(AUDIO_BLOCK);
-            synth_render(blk, AUDIO_BLOCK);
+            render_block(blk);
             vTaskDelay(1);
         }
     }
@@ -196,11 +228,11 @@ void app_main(void)
     panel_task_start();
 
     for (;;) {
-        vTaskDelay(pdMS_TO_TICKS(10000));
-        ESP_LOGI(TAG, "USB %s, Audio %s, Stimmen %d, Aussetzer %" PRIu32 ", freier RAM %u KB (PSRAM %u KB)",
+        vTaskDelay(pdMS_TO_TICKS(2000));
+        ESP_LOGI(TAG, "USB %s, Audio %s, Stimmen %d, CPU %u %% (Spitze %u %%), Aussetzer %" PRIu32 ", freier RAM %u KB (PSRAM %u KB)",
                  usb_is_mounted() ? "verbunden" : "getrennt",
                  usb_audio_is_streaming() ? "läuft" : "aus",
-                 synth_active_voices(), s_underruns,
+                 synth_active_voices(), (unsigned)s_cpu_pct, (unsigned)s_cpu_peak_pct, s_underruns,
                  (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
                  (unsigned)(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024));
     }

@@ -16,6 +16,7 @@ h1{font-size:16px;font-weight:600;margin:0 6px 0 0}
 .pill{font-size:12px;padding:2px 9px;border-radius:10px;background:var(--line);color:var(--mut);white-space:nowrap}
 .pill.ok{background:color-mix(in srgb,var(--acc2) 18%,transparent);color:var(--acc2)}
 .pill.bad{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.warn{background:color-mix(in srgb,#e0b020 18%,transparent);color:#e0b020}
 .sp{flex:1}
 button,select,input[type=text],input[type=password]{font:inherit;font-size:13px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:7px;padding:6px 10px}
 button{cursor:pointer}button:hover{border-color:var(--acc)}
@@ -170,6 +171,7 @@ svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
   <h1 title="Multi-Engine Synth">MES</h1>
   <span id="conn" class="pill bad">getrennt</span>
   <span id="usb" class="pill">USB –</span>
+  <span id="cpu" class="pill" title="Rechenlast der Klangerzeugung (Mittel / Spitze) und Aussetzer">CPU –</span>
   <span id="voices" class="pill">0 Stimmen</span>
   <span class="sp"></span>
   <select id="preset" aria-label="Preset"></select>
@@ -517,7 +519,9 @@ function connect(){
     else if(a[0]=='seqreload'){sqLoad()}
     else if(a[0]=='seq'){sqApply(a)}
     else if(a[0]=='stat'){$('voices').textContent=a[1]+(a[1]=='1'?' Stimme':' Stimmen');
-      const u=$('usb');u.textContent=a[3]=='1'?'USB-Audio läuft':a[2]=='1'?'USB verbunden':'USB getrennt';u.className='pill'+(a[3]=='1'?' ok':'')}
+      const u=$('usb');u.textContent=a[3]=='1'?'USB-Audio läuft':a[2]=='1'?'USB verbunden':'USB getrennt';u.className='pill'+(a[3]=='1'?' ok':'');
+      if(a.length>5){const c=$('cpu'),ur=+a[7]||0;c.textContent=`CPU ${a[4]} % · Spitze ${a[5]} %`+(+a[6]?` · ${a[6]} Aussetzer`:'');
+        c.className='pill'+(ur>0||+a[5]>=100?' bad':+a[4]>=80?' warn':'')}}
     else if(a[0]=='msg')toast(line.slice(4));
     else if(a[0]=='err'){if(waitAck){const w=waitAck;waitAck=null;w.rej(new Error(line.slice(4)))}toast('⚠ '+line.slice(4))}
   }};

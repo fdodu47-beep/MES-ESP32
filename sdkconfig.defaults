@@ -10,6 +10,13 @@ CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
 CONFIG_COMPILER_OPTIMIZATION_PERF=y
 CONFIG_FREERTOS_HZ=1000
 
+# Schneller Flash-Zugriff und größere Caches: der Klangcode läuft aus dem Flash,
+# Cache-Fehlgriffe kosten sonst Rechenzeit und erzeugen Spitzen
+CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
+CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
+CONFIG_ESP32S3_INSTRUCTION_CACHE_32KB=y
+CONFIG_ESP32S3_DATA_CACHE_LINE_64B=y
+
 # PSRAM (Octal bei N8R8/N16R8). Fehlt PSRAM, startet die Firmware trotzdem.
 CONFIG_SPIRAM=y
 CONFIG_SPIRAM_MODE_OCT=y
