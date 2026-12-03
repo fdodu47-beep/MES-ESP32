@@ -48,7 +48,9 @@ static volatile uint32_t s_last_note_ms;
 /* ------------------------------------------------------------------ */
 /* Lastmessung: Rechenzeit pro Block gegen die verfügbare Zeit (1 ms) */
 static uint32_t s_busy_us, s_peak_us, s_win_start_us;
-static volatile uint8_t  s_cpu_pct, s_cpu_peak_pct;
+static volatile uint8_t  s_cpu_pct, s_cpu_peak_pct, s_eng_pct;
+static uint32_t s_stream_start_us;
+static bool s_was_streaming;
 static volatile uint32_t s_underruns_win, s_underruns_last;
 static uint32_t s_min_fill = UINT32_MAX;
 static volatile uint16_t s_reserve_frames;
@@ -56,6 +58,11 @@ static volatile uint16_t s_reserve_frames;
 void audio_stats(int *cpu_pct, int *peak_pct, uint32_t *underruns_total, uint32_t *underruns_last_s, int *reserve_frames)
 {
     if (reserve_frames)   *reserve_frames = s_reserve_frames;
+}
+
+int audio_engine_pct(void)
+{
+    return s_eng_pct;
     if (cpu_pct)          *cpu_pct = s_cpu_pct;
     if (peak_pct)         *peak_pct = s_cpu_peak_pct;
     if (underruns_total)  *underruns_total = s_underruns;
@@ -73,6 +80,8 @@ static inline void render_block(int16_t *blk)
     uint32_t win = t0 + dt - s_win_start_us;
     if (win >= 1000000) {
         s_cpu_pct = (uint8_t)(s_busy_us * 100u / win > 255 ? 255 : s_busy_us * 100u / win);
+        uint32_t eu = synth_take_engine_us();
+        s_eng_pct = (uint8_t)(eu * 100u / win > 255 ? 255 : eu * 100u / win);
         s_cpu_peak_pct = (uint8_t)(s_peak_us / 10 > 255 ? 255 : s_peak_us / 10);   /* 1 ms = 100 % */
         s_underruns_last = s_underruns_win;
         s_reserve_frames = (uint16_t)(s_min_fill == UINT32_MAX ? 0 : (s_min_fill > 65535 ? 65535 : s_min_fill));
@@ -90,18 +99,23 @@ static void audio_task(void *arg)
     s_win_start_us = (uint32_t)esp_timer_get_time();
     for (;;) {
         if (usb_audio_is_streaming()) {
+            if (!s_was_streaming) { s_was_streaming = true; s_stream_start_us = (uint32_t)esp_timer_get_time(); }
             /* Wecken durch den USB-Interrupt (jede ms), spätestens nach 2 ms */
             ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(2));
             uint32_t target = usb_audio_target_frames();
             uint32_t fill = usb_audio_fifo_frames();
-            if (fill == 0) { s_underruns++; s_underruns_win++; }
-            if (fill < s_min_fill) s_min_fill = fill;
+            /* Die ersten 100 ms nach dem Start eines Streams ist der Puffer leer und wird erst
+             * gefüllt – das ist kein Aussetzer und zählt auch nicht für die Reserve */
+            bool settled = (uint32_t)esp_timer_get_time() - s_stream_start_us > 100000;
+            if (settled && fill == 0) { s_underruns++; s_underruns_win++; }
+            if (settled && fill < s_min_fill) s_min_fill = fill;
             while (fill < target) {
                 render_block(blk);
                 if (usb_audio_write(blk, AUDIO_BLOCK) < AUDIO_BLOCK) break;
                 fill += AUDIO_BLOCK;
             }
         } else {
+            s_was_streaming = false;
             /* Kein Stream: trotzdem in Echtzeit weiterrechnen, damit Hüllkurven
              * und Noten-Events sauber durchlaufen */
             render_block(blk);

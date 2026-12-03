@@ -14,6 +14,7 @@
 /* ---- PC-Test-Build: einfache Ersatzfunktionen ------------------------ */
 #include <stdlib.h>
 #define SYNTH_LOGI(...) ((void)0)
+#define SYNTH_NOW_US() 0u
 typedef struct { uint8_t st, d1, d2; } midi_ev_t;
 static midi_ev_t s_hostq[256];
 static unsigned  s_hq_w, s_hq_r;
@@ -28,6 +29,8 @@ static void *buf_alloc_small(size_t n) { return calloc(1, n); }
 #include "freertos/queue.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
+#include "esp_timer.h"
+#define SYNTH_NOW_US() ((uint32_t)esp_timer_get_time())
 static const char *TAG = "synth";
 #define SYNTH_LOGI(...) ESP_LOGI(TAG, __VA_ARGS__)
 typedef struct { uint8_t st, d1, d2; } midi_ev_t;
@@ -355,6 +358,10 @@ int synth_active_voices(void)
 /* ------------------------------------------------------------------------ */
 /* Render                                                                    */
 /* ------------------------------------------------------------------------ */
+/* Rechenzeit der Engine (ohne Effekte), für die Lastanzeige */
+static uint32_t s_eng_us;
+uint32_t synth_take_engine_us(void) { uint32_t t = s_eng_us; s_eng_us = 0; return t; }
+
 void synth_render(int16_t *out, int frames)
 {
     /* Engine gewechselt? Alte sofort stumm, neue frisch starten */
@@ -398,7 +405,9 @@ void synth_render(int16_t *out, int frames)
 
     for (int base = 0; base < frames; base += CTRL_DIV) {
         float mono[CTRL_DIV] = {0};
+        uint32_t t0 = SYNTH_NOW_US();
         eng->block(mono);
+        s_eng_us += SYNTH_NOW_US() - t0;
 
         for (int i = 0; i < CTRL_DIV; i++) {
             float in = mono[i] * 0.45f, L = in, R = in;

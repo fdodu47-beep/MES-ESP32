@@ -1,6 +1,6 @@
 # Funktionen – MES Multi-Engine Synth
 
-Stand: 03.12.2026 · Version 0.8.0
+Stand: 03.12.2026 · Version 0.8.1
 
 Synthesizer auf dem ESP32-S3 mit zwölf umschaltbaren Klangerzeugungen, USB-Audio, USB-MIDI und Weboberfläche über WLAN.
 Was sich wann geändert hat, steht im `CHANGELOG.md`; was noch geplant ist, in der `ROADMAP.md`. Technische Details
@@ -36,8 +36,8 @@ zu jeder Engine stehen im `README.md`.
 
 | Funktion | Kurzbeschreibung |
 |---|---|
-| **Lastanzeige** | Kopfzeile: CPU-Last, Puffer-Reserve, Aussetzer; Tooltip mit längstem Block. |
-| **Leistungsprotokoll** | Optional unter ⚙ Einstellungen: jede Sekunde ein Eintrag mit Last, Reserve, Stimmen, Speicher, Engine, Preset und Sequencer, plus Ereignisse; Download als CSV. |
+| **Lastanzeige** | Kopfzeile: CPU-Last, Puffer-Reserve, Aussetzer; Tooltip mit Anteil Engine/Effekte und längstem Block. |
+| **Leistungsprotokoll** | Optional unter ⚙ Einstellungen: jede Sekunde ein Eintrag mit Last (aufgeteilt in Engine und Effekte), Reserve, Stimmen, Speicher, Engine, Preset und Sequencer, plus Ereignisse wie Preset-Wechsel und Reglerbewegungen; Download als CSV. |
 | **Startprotokoll** | Über die COM-Buchse (115200 Baud): Version, Status, Last und Aussetzer alle 2 s. |
 | **Versionsanzeige** | Firmware-Version und Build-Zeit unter ⚙ Einstellungen und als Tooltip auf „MES“. |
 

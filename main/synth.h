@@ -207,6 +207,8 @@ void synth_panic(void);
 
 /* Rendert `frames` Stereo-Frames (interleaved int16). frames muss Vielfaches von 16 sein. */
 void synth_render(int16_t *out, int frames);
+/* Seit dem letzten Aufruf in der Engine (ohne Effekte) verbrachte Zeit in µs */
+uint32_t synth_take_engine_us(void);
 
 /* Statistik */
 int synth_active_voices(void);

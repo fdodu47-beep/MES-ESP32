@@ -317,7 +317,10 @@ const clamp01=x=>Math.max(0,Math.min(1,x));
 function arcPath(a,b){if(a>b)[a,b]=[b,a];const ang=n=>(-135+270*n-90)*Math.PI/180,r=26,
   p=n=>[32+r*Math.cos(ang(n)),32+r*Math.sin(ang(n))],[x0,y0]=p(a),[x1,y1]=p(b);
   return b-a<0.002?'':`M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${(b-a)*270>180?1:0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`}
-function setFromUser(p,v){setLocal(p,v,true);pending.set(p.id,v)}
+function setFromUser(p,v){setLocal(p,v,true);pending.set(p.id,v);if(logOn)logParam(p,v)}
+/* Reglerbewegungen im Protokoll: höchstens ein Eintrag je Regler und Sekunde, Schalter sofort */
+const logPT={};function logParam(p,v){const k=p.id,t=Date.now();clearTimeout(logPT[k]);
+  logPT[k]=setTimeout(()=>{delete logPT[k];logEvent(`Regler ${p.label} = ${fmt(p,v)}`)},p.curve==2||p.opts?0:800)}
 function mkKnob(p){
   const el=document.createElement('div');el.className='kn';
   el.innerHTML=`<svg viewBox="0 0 64 64" aria-label="${p.label}"><path class="kt" d="${arcPath(0,1)}"/><path class="ka"/><circle class="kr" cx="32" cy="32" r="21"/><circle class="kc" cx="32" cy="32" r="16"/><line class="ki" x1="32" y1="30" x2="32" y2="14"/></svg><div class="kv"></div><div class="kl">${p.label}</div>`;
@@ -519,8 +522,8 @@ function engName(){try{return P[0].opts.split('|')[engine]??engine}catch(e){retu
 function presetName(){return cur>=0&&Math.floor(cur/BS)==bank?`${bank}:${String(cur%BS+1).padStart(3,'0')} ${presets[cur%BS]??''}`:''}
 function logRow(ev,a){
   const t=new Date(),r=[t.toLocaleTimeString('de-DE'),((t-logT0)/1000).toFixed(1),engName(),presetName()];
-  if(a)r.push(a[1],a[4]??'',a[5]??'',a.length>8?(+a[8]/48).toFixed(1):'',a[7]??'',a[6]??'',a[3],a[9]??'',a[10]??'',a[11]??'');
-  else r.push('','','','','','','','','','');
+  if(a)r.push(a[1],a[4]??'',a.length>12?a[12]:'',a.length>12?Math.max(0,+a[4]-+a[12]):'',a[5]??'',a.length>8?(+a[8]/48).toFixed(1):'',a[7]??'',a[6]??'',a[3],a[9]??'',a[10]??'',a[11]??'');
+  else r.push('','','','','','','','','','','','');
   r.push(SQ&&SQ.playing?'an':'aus',SQ?SQ.bpm:'',ev||'');
   if(LOG.length>=LOGMAX)LOG.shift();LOG.push(r);logInfo()}
 function logStat(a){if(!logOn)return;if(engine!==logLastEng){logLastEng=engine;logRow('Engine '+engName())}logRow('',a)}
@@ -534,7 +537,7 @@ $('logSave').onclick=()=>{if(!LOG.length){toast('Das Protokoll ist leer');return
   const q=v=>/[;"\n]/.test(String(v))?`"${String(v).replace(/"/g,'""')}"`:v;
   const head=[`# MES Leistungsprotokoll`,`# Firmware ${FW} (gebaut ${FWB})`,`# Start ${new Date(logT0).toLocaleString('de-DE')}`,`# Browser ${navigator.userAgent}`,
     '# CPU = mittlere Rechenlast der letzten Sekunde, Spitze = längster 1-ms-Block (100 % = 1 ms), Reserve = kleinster Audio-Vorrat im Puffer'];
-  const cols=['Uhrzeit','Sekunde','Engine','Preset','Stimmen','CPU %','Spitze %','Reserve ms','Aussetzer/s','Aussetzer gesamt','USB-Audio','RAM frei KB','RAM min KB','Laufzeit s','Sequencer','BPM','Ereignis'];
+  const cols=['Uhrzeit','Sekunde','Engine','Preset','Stimmen','CPU %','davon Engine %','davon Effekte+Rest %','Spitze %','Reserve ms','Aussetzer/s','Aussetzer gesamt','USB-Audio','RAM frei KB','RAM min KB','Laufzeit s','Sequencer','BPM','Ereignis'];
   const txt=head.join('\n')+'\n'+cols.join(';')+'\n'+LOG.map(r=>r.map(q).join(';')).join('\n')+'\n';
   const d=new Date(),f=`mes-protokoll-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}-${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}.csv`;
   const u=URL.createObjectURL(new Blob(['﻿'+txt],{type:'text/csv;charset=utf-8'}));const l=document.createElement('a');l.href=u;l.download=f;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)};
@@ -559,7 +562,7 @@ function connect(){
       const u=$('usb');u.textContent=a[3]=='1'?'USB-Audio läuft':a[2]=='1'?'USB verbunden':'USB getrennt';u.className='pill'+(a[3]=='1'?' ok':'');
       if(a.length>5){const c=$('cpu'),ur=+a[7]||0,st=a[3]=='1',res=a.length>8?(+a[8])/48:null;
         c.textContent=`CPU ${a[4]} %`+(st&&res!==null?` · Reserve ${res.toFixed(1)} ms`:'')+(+a[6]?` · ${a[6]} Aussetzer`:'');
-        c.title=`Rechenlast der Klangerzeugung im Mittel der letzten Sekunde; längster 1-ms-Block: ${a[5]} %. Reserve = Audio-Vorrat im Puffer (wenig Reserve → Gefahr von Knacksern).`;
+        c.title=`Rechenlast der Klangerzeugung im Mittel der letzten Sekunde`+(a.length>12?` (Engine ${a[12]} %, Effekte und Rest ${Math.max(0,+a[4]-+a[12])} %)`:'')+`; längster 1-ms-Block: ${a[5]} %. Reserve = Audio-Vorrat im Puffer (wenig Reserve → Gefahr von Knacksern).`;
         c.className='pill'+(ur>0||(st&&res!==null&&res<2)||+a[4]>=100?' bad':(+a[4]>=85||(st&&res!==null&&res<4))?' warn':'')}}
     else if(a[0]=='msg')toast(line.slice(4));
     else if(a[0]=='err'){if(waitAck){const w=waitAck;waitAck=null;w.rej(new Error(line.slice(4)))}toast('⚠ '+line.slice(4))}

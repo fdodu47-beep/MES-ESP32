@@ -6,6 +6,18 @@ Weboberfläche (⚙ Einstellungen), im Startprotokoll über die COM-Buchse und i
 Schema: **Haupt.Neben.Korrektur**. Neue Funktionen erhöhen die mittlere Zahl, reine Fehlerbehebungen die letzte.
 Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die Hauptnummer 0.
 
+## 0.8.1 – 03.12.2026
+- **Auswertung des ersten Leistungsprotokolls:** Alle Engines laufen ohne Aussetzer; typische Last 30–55 %,
+  Spitzen bis etwa 80 % bei den Poly-DCO-Flächen. Einzig Macro Osc kam kurz auf 96 % Last mit nur 0,2 ms Reserve.
+- **Macro Osc, Modell Additiv:** Obertöne per Rekursion statt acht Tabellenzugriffen je Stimme und Sample (deutlich
+  weniger Rechenzeit, gleicher Klang).
+- **Aussetzer-Zähler korrigiert:** Beim Start eines Audio-Streams (z. B. wenn Windows oder die DAW den Eingang öffnet)
+  ist der Puffer kurz leer; das zählte bisher fälschlich als Aussetzer und drückte die Reserve auf 0 ms.
+- **Lastanzeige und Protokoll aufgeteilt:** zusätzlich „davon Engine %“ und „davon Effekte+Rest %“ (im Tooltip der
+  Kopfzeile und als Spalten im Protokoll). Damit ist erkennbar, ob eine Engine oder die Effekte die Last erzeugen.
+- **Protokoll zeichnet Reglerbewegungen auf** (z. B. „Regler Modell = Additiv“), damit Lastspitzen ohne gespeichertes
+  Preset einem Klang zugeordnet werden können.
+
 ## 0.8.0 – 03.12.2026
 - **Versionierung:** Versionsnummer in der Datei `VERSION`, sichtbar in der Weboberfläche (⚙ und Tooltip auf „MES“),
   in `/api/state` und im Startprotokoll. Dazu dieses Änderungsprotokoll, `FEATURES.md` und `ROADMAP.md`.

@@ -1,6 +1,6 @@
 # MES – Multi-Engine Synth (ESP32-S3)
 
-Version **0.8.0** (siehe `VERSION`) · Funktionen: `FEATURES.md` · Änderungen: `CHANGELOG.md` · Pläne: `ROADMAP.md` · Schnellstart: `LOSLEGEN.md`
+Version **0.8.1** (siehe `VERSION`) · Funktionen: `FEATURES.md` · Änderungen: `CHANGELOG.md` · Pläne: `ROADMAP.md` · Schnellstart: `LOSLEGEN.md`
 
 **MES** ist ein Synthesizer mit **zwölf umschaltbaren Klangerzeugungen** für den **ESP32-S3**:
 

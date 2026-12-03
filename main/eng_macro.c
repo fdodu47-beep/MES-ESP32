@@ -217,9 +217,13 @@ static void mc_block(float *mono)
                 a[k - 1] = g; norm += g;
             }
             norm = 0.9f / fmaxf(norm, 0.3f);
+            int nk = 8; while (nk > 1 && a[nk - 1] == 0.f) nk--;
             for (int i = 0; i < CTRL_DIV; i++) {
-                float s = 0.f, ph = v->ph[0];
-                for (int k = 0; k < 8; k++) s += a[k] * sine_lu(ph * (float)(k + 1));
+                /* Obertöne per Rekursion sin((k+1)x) = 2cos(x)·sin(kx) − sin((k−1)x):
+                 * zwei Tabellenzugriffe statt acht */
+                float ph = v->ph[0], s1 = sine_lu(ph), c2 = 2.f * sine_lu(ph + 0.25f);
+                float sp = 0.f, sk = s1, s = a[0] * s1;
+                for (int k = 1; k < nk; k++) { float sn = c2 * sk - sp; sp = sk; sk = sn; s += a[k] * sk; }
                 buf[i] = s * norm;
                 v->ph[0] += dt; if (v->ph[0] >= 1.f) v->ph[0] -= 1.f;
             }

@@ -1,6 +1,6 @@
 # Roadmap – MES Multi-Engine Synth
 
-Stand: 03.12.2026 · aktuelle Version: 0.8.0
+Stand: 03.12.2026 · aktuelle Version: 0.8.1
 
 Geplante Funktionen, gruppiert nach Nutzen. Die Reihenfolge innerhalb der Prioritäten ist ein Vorschlag.
 Erledigte Punkte werden abgehakt und mit der Version vermerkt, in der sie umgesetzt wurden.
@@ -11,7 +11,9 @@ Punkte in Priorität 2 und 3 sind Vorschläge; was davon umgesetzt wird, entsche
 - [ ] **Leistung auf der Hardware auswerten und optimieren**
   Mit dem Leistungsprotokoll (0.8.0) alle Engines und Werksklänge auf dem Board messen. Engines, die dauerhaft über
   85 % Last liegen oder die Reserve unter 4 ms drücken, gezielt sparsamer machen (Stimmenzahl, Filter, Hall).
-  Erledigt: Knacken über USB behoben (0.7.2), Lastanzeige (0.7.2/0.7.3), Leistungsprotokoll (0.8.0).
+  Erledigt: Knacken über USB behoben (0.7.2), Lastanzeige (0.7.2/0.7.3), Leistungsprotokoll (0.8.0), erstes Protokoll
+  ausgewertet, Macro Osc „Additiv“ optimiert, Aufteilung Engine/Effekte (0.8.1). Als Nächstes: Grundlast ohne Stimmen
+  (rund 27 %) senken, dann Poly DCO, Mono 3-OSC und FM.
 - [ ] **Bedienpanel in Betrieb nehmen**
   8Encoder und Display anschließen und testen; offene Punkte: Schritte pro Rastung, Display-Drehung/Invertierung.
 - [ ] **Gehäuse aufbauen** (Teko 363.8)
