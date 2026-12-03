@@ -1,3 +1,4 @@
+#include <stdint.h>
 /*
  * MES - Multi-Engine Synth (ESP32-S3)
  *
@@ -48,9 +49,12 @@ static volatile uint32_t s_last_note_ms;
 static uint32_t s_busy_us, s_peak_us, s_win_start_us;
 static volatile uint8_t  s_cpu_pct, s_cpu_peak_pct;
 static volatile uint32_t s_underruns_win, s_underruns_last;
+static uint32_t s_min_fill = UINT32_MAX;
+static volatile uint16_t s_reserve_frames;
 
-void audio_stats(int *cpu_pct, int *peak_pct, uint32_t *underruns_total, uint32_t *underruns_last_s)
+void audio_stats(int *cpu_pct, int *peak_pct, uint32_t *underruns_total, uint32_t *underruns_last_s, int *reserve_frames)
 {
+    if (reserve_frames)   *reserve_frames = s_reserve_frames;
     if (cpu_pct)          *cpu_pct = s_cpu_pct;
     if (peak_pct)         *peak_pct = s_cpu_peak_pct;
     if (underruns_total)  *underruns_total = s_underruns;
@@ -70,6 +74,8 @@ static inline void render_block(int16_t *blk)
         s_cpu_pct = (uint8_t)(s_busy_us * 100u / win > 255 ? 255 : s_busy_us * 100u / win);
         s_cpu_peak_pct = (uint8_t)(s_peak_us / 10 > 255 ? 255 : s_peak_us / 10);   /* 1 ms = 100 % */
         s_underruns_last = s_underruns_win;
+        s_reserve_frames = (uint16_t)(s_min_fill == UINT32_MAX ? 0 : (s_min_fill > 65535 ? 65535 : s_min_fill));
+        s_min_fill = UINT32_MAX;
         s_busy_us = s_peak_us = 0;
         s_underruns_win = 0;
         s_win_start_us = t0 + dt;
@@ -88,6 +94,7 @@ static void audio_task(void *arg)
             uint32_t target = usb_audio_target_frames();
             uint32_t fill = usb_audio_fifo_frames();
             if (fill == 0) { s_underruns++; s_underruns_win++; }
+            if (fill < s_min_fill) s_min_fill = fill;
             while (fill < target) {
                 render_block(blk);
                 if (usb_audio_write(blk, AUDIO_BLOCK) < AUDIO_BLOCK) break;
@@ -229,10 +236,10 @@ void app_main(void)
 
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(2000));
-        ESP_LOGI(TAG, "USB %s, Audio %s, Stimmen %d, CPU %u %% (Spitze %u %%), Aussetzer %" PRIu32 ", freier RAM %u KB (PSRAM %u KB)",
+        ESP_LOGI(TAG, "USB %s, Audio %s, Stimmen %d, CPU %u %% (Spitze %u %%), Reserve %.1f ms, Aussetzer %" PRIu32 ", freier RAM %u KB (PSRAM %u KB)",
                  usb_is_mounted() ? "verbunden" : "getrennt",
                  usb_audio_is_streaming() ? "läuft" : "aus",
-                 synth_active_voices(), (unsigned)s_cpu_pct, (unsigned)s_cpu_peak_pct, s_underruns,
+                 synth_active_voices(), (unsigned)s_cpu_pct, (unsigned)s_cpu_peak_pct, s_reserve_frames / 48.0, s_underruns,
                  (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
                  (unsigned)(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024));
     }

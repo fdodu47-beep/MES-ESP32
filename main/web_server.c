@@ -444,10 +444,10 @@ static void push_task(void *arg)
         }
         if (++tick >= 40) {   /* ca. 1x pro Sekunde */
             tick = 0;
-            int cpu, peak; uint32_t ur_tot, ur_last;
-            audio_stats(&cpu, &peak, &ur_tot, &ur_last);
-            snprintf(buf, sizeof(buf), "stat %d %d %d %d %d %" PRIu32 " %" PRIu32, synth_active_voices(),
-                     usb_is_mounted(), usb_audio_is_streaming(), cpu, peak, ur_tot, ur_last);
+            int cpu, peak, res; uint32_t ur_tot, ur_last;
+            audio_stats(&cpu, &peak, &ur_tot, &ur_last, &res);
+            snprintf(buf, sizeof(buf), "stat %d %d %d %d %d %" PRIu32 " %" PRIu32 " %d", synth_active_voices(),
+                     usb_is_mounted(), usb_audio_is_streaming(), cpu, peak, ur_tot, ur_last, res);
             web_broadcast(buf);
         }
     }

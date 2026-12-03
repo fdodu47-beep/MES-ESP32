@@ -45,8 +45,9 @@ uint32_t usb_audio_target_frames(void);
 uint32_t usb_audio_write(const int16_t *frames, uint32_t n);
 
 /* Audio-Last (in main.c): CPU-Anteil der Klangerzeugung im Mittel der letzten
- * Sekunde und längster Block (100 % = 1 ms), Aussetzer gesamt und in der letzten Sekunde */
-void audio_stats(int *cpu_pct, int *peak_pct, uint32_t *underruns_total, uint32_t *underruns_last_s);
+ * Sekunde und längster Block (100 % = 1 ms), Aussetzer gesamt und in der letzten Sekunde,
+ * kleinster FIFO-Füllstand der letzten Sekunde in Frames (= Reserve gegen Aussetzer) */
+void audio_stats(int *cpu_pct, int *peak_pct, uint32_t *underruns_total, uint32_t *underruns_last_s, int *reserve_frames);
 
 /* intern (usb_descriptors.c) */
 void usb_desc_init_serial(void);

@@ -520,8 +520,10 @@ function connect(){
     else if(a[0]=='seq'){sqApply(a)}
     else if(a[0]=='stat'){$('voices').textContent=a[1]+(a[1]=='1'?' Stimme':' Stimmen');
       const u=$('usb');u.textContent=a[3]=='1'?'USB-Audio läuft':a[2]=='1'?'USB verbunden':'USB getrennt';u.className='pill'+(a[3]=='1'?' ok':'');
-      if(a.length>5){const c=$('cpu'),ur=+a[7]||0;c.textContent=`CPU ${a[4]} % · Spitze ${a[5]} %`+(+a[6]?` · ${a[6]} Aussetzer`:'');
-        c.className='pill'+(ur>0||+a[5]>=100?' bad':+a[4]>=80?' warn':'')}}
+      if(a.length>5){const c=$('cpu'),ur=+a[7]||0,st=a[3]=='1',res=a.length>8?(+a[8])/48:null;
+        c.textContent=`CPU ${a[4]} %`+(st&&res!==null?` · Reserve ${res.toFixed(1)} ms`:'')+(+a[6]?` · ${a[6]} Aussetzer`:'');
+        c.title=`Rechenlast der Klangerzeugung im Mittel der letzten Sekunde; längster 1-ms-Block: ${a[5]} %. Reserve = Audio-Vorrat im Puffer (wenig Reserve → Gefahr von Knacksern).`;
+        c.className='pill'+(ur>0||(st&&res!==null&&res<2)||+a[4]>=100?' bad':(+a[4]>=85||(st&&res!==null&&res<4))?' warn':'')}}
     else if(a[0]=='msg')toast(line.slice(4));
     else if(a[0]=='err'){if(waitAck){const w=waitAck;waitAck=null;w.rej(new Error(line.slice(4)))}toast('⚠ '+line.slice(4))}
   }};
