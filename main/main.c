@@ -58,15 +58,15 @@ static volatile uint16_t s_reserve_frames;
 void audio_stats(int *cpu_pct, int *peak_pct, uint32_t *underruns_total, uint32_t *underruns_last_s, int *reserve_frames)
 {
     if (reserve_frames)   *reserve_frames = s_reserve_frames;
+    if (cpu_pct)          *cpu_pct = s_cpu_pct;
+    if (peak_pct)         *peak_pct = s_cpu_peak_pct;
+    if (underruns_total)  *underruns_total = s_underruns;
+    if (underruns_last_s) *underruns_last_s = s_underruns_last;
 }
 
 int audio_engine_pct(void)
 {
     return s_eng_pct;
-    if (cpu_pct)          *cpu_pct = s_cpu_pct;
-    if (peak_pct)         *peak_pct = s_cpu_peak_pct;
-    if (underruns_total)  *underruns_total = s_underruns;
-    if (underruns_last_s) *underruns_last_s = s_underruns_last;
 }
 
 static inline void render_block(int16_t *blk)
