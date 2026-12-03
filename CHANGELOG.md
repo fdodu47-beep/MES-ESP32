@@ -1,110 +1,116 @@
-# Änderungsprotokoll – MES Multi-Engine Synth
+# Changelog – MES Multi-Engine Synth
 
-**Deutsch** · [English](CHANGELOG.en.md)
+[Deutsch](CHANGELOG.de.md) · **English**
 
-Die aktuelle Versionsnummer steht in der Datei `VERSION`. Sie wird in die Firmware übernommen und erscheint in der
-Weboberfläche (⚙ Einstellungen), im Startprotokoll über die COM-Buchse und in `firmware/VERSION.txt`.
+The current version number is in the file `VERSION`. It is built into the firmware and appears in the web interface
+(header and ⚙ Settings), in the boot log on the COM port and in `firmware/VERSION.txt`.
 
-Schema: **Haupt.Neben.Korrektur**. Neue Funktionen erhöhen die mittlere Zahl, reine Fehlerbehebungen die letzte.
-Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die Hauptnummer 0.
+Scheme: **major.minor.patch**. New features increase the middle number, pure bug fixes the last one.
+The major number stays 0 until the hardware (panel, enclosure) is fully built and tested.
 
-## 0.10.0 – 04.12.2026
-- **Patterns je Engine:** Jede Engine hat eine eigene Bank mit **128 Patterns** (1664 insgesamt), alle mit Werks-Patterns
-  belegt, die zum Klang passen: Basslinien, Arpeggios, Akkorde, Flächen, Melodien, Ostinati, Drum-Grooves (Techno, House,
-  Electro, Breakbeat, Hip-Hop, Trap, Disco, Garage, Dub, Minimal, Rock, Funk, Latin, Half-Time, Shuffle, Ambient),
-  Orgel-Comping, Drones und generative Flächen, dazu experimentelle Patterns. Jedes bringt einen passenden Werksklang
-  derselben Engine mit. Erzeugt von `tools/gen_patterns.py`; der PC-Test spielt alle 1664 Patterns und prüft auf hängende Töne.
-- Die Pattern-Auswahl in Weboberfläche und Panel zeigt die Bank der aktiven Engine; Speichern legt in dieser Bank ab.
-  Neuer Speicherbereich für Patterns: die bis zu 64 Patterns aus 0.9.0 und älter sind nicht mehr sichtbar.
-  Die Komplettsicherung enthält nur noch selbst gespeicherte Patterns; ältere Sicherungen landen in der Bank von Poly VA.
-- **Firmware-Update über WLAN (OTA):** unter ⚙ Einstellungen → Firmware-Update. „Nach Update suchen“ fragt bei GitHub
-  nach der neuesten Version und spielt sie auf Wunsch direkt ein; alternativ eine Datei wählen (App- oder komplette
-  Datei). Zwei App-Bereiche à 3 MB: Geht etwas schief, startet die bisherige Firmware. Presets, Patterns und WLAN
-  bleiben erhalten. **Einmalig** muss diese Version per Kabel geflasht werden (neue Partitionstabelle).
-- **Englische Oberfläche:** Sprachwahl unter ⚙ (voreingestellt nach Browsersprache); übersetzt werden alle Texte,
-  Reglernamen, Schalter und Meldungen. Englische Dokumente: `README.en.md`, `FEATURES.en.md`, `ROADMAP.en.md`,
-  `CHANGELOG.en.md`, `QUICKSTART.en.md`.
-- **Hörprobe** `docs/MES-demo-sounds.mp3` neu: je Engine vier Werks-Patterns mit ihrem Sound.
-- Der Build legt zusätzlich `esp32_usb_synth.bin` (für das Update über WLAN) im Branch `firmware` ab.
+## 0.10.1 – 2026-12-04
+- **English is now the default language** of the web interface; German can be selected under ⚙ Settings →
+  Language / Sprache (the choice is remembered by the browser).
+- The documents are now English by default (`README.md`, `FEATURES.md`, `ROADMAP.md`, `CHANGELOG.md`,
+  `QUICKSTART.md`); the German versions are `*.de.md` and `LOSLEGEN.md`.
+- `firmware/VERSION.txt` is written in English.
 
-## 0.9.0 – 03.12.2026
-- **Neue Engine „Ambient“ (Nr. 13):** Drone-Flächen aus bis zu 6 verstimmten Oszillatoren je Ton (Klangfarbe stufenlos von
-  Sinus bis Rauschband, Schichtung in Oktaven, Quinten oder Akkorden), langsame Zufallsbewegung von Tonhöhe, Teiltönen und
-  Filter, Rauschtextur mit Knistern, Kammfilter, Shimmer, Attack/Release bis 30 s und Hold. **Generativ:** Solange eine
-  Taste gehalten wird (oder Hold an ist), spielt die Engine selbst glockenartige Noten einer wählbaren Tonleiter rund um den
-  gehaltenen Ton (Selten/Mittel/Dicht, Umfang, Ausklang, Helligkeit). Eigenes Bedienfeld, Panel-Seiten, MIDI-CCs.
-- **Alle 128 Plätze je Engine mit Werksklängen belegt** (1664 insgesamt): Plätze 17–128 erzeugt `tools/gen_presets.py`
-  aus Klangkategorien je Engine (Bass, Lead, Pad, Keys, Pluck, Brass, Effekte …), dazu je Engine ein Block
-  **experimenteller Klänge** („Exp …“). Alle Klänge sind am PC geprüft (keine Übersteuerung, keine hängenden Töne) und in
-  der Lautheit angeglichen.
-- **Fehler behoben – Geräusche/Knackser:** Delay (alle Engines), Ensemble der String Machine, Rotor der Orgel und
-  Saiten-Engine konnten durch einen Rundungsfehler einen Wert außerhalb ihres Puffers lesen. Das konnte zu Knacksen,
-  Rauschen oder sich aufschaukelnden Tönen führen. Gefunden mit einer Speicherprüfung (AddressSanitizer), die jetzt über
-  alle Klänge läuft; der PC-Test erkennt zusätzlich ungültige Werte im Ausgang.
-- **Firmware-Version direkt in der Kopfzeile** der Weboberfläche (neben „MES“).
-- MIDI Bank Select (CC 0) und Engine-Wahl (CC 3) jetzt 0–12.
+## 0.10.0 – 2026-12-04
+- **Patterns per engine:** every engine has its own bank with **128 patterns** (1664 in total), all filled with factory
+  patterns that suit the sound: bass lines, arpeggios, chords, pads, melodies, ostinatos, drum grooves (techno, house,
+  electro, breakbeat, hip-hop, trap, disco, garage, dub, minimal, rock, funk, Latin, half-time, shuffle, ambient),
+  organ comping, drones and generative textures, plus experimental patterns. Each one brings a matching factory sound of
+  the same engine. Generated by `tools/gen_patterns.py`; the PC test plays all 1664 patterns and checks for hanging notes.
+- The pattern selection in the web interface and on the panel shows the bank of the active engine; saving stores into
+  that bank. New storage area for patterns: the up to 64 patterns from 0.9.0 and earlier are no longer visible.
+  The full backup now only contains patterns you saved yourself; older backups are restored into the Poly VA bank.
+- **Firmware update over Wi-Fi (OTA):** under ⚙ Settings → Firmware update. "Check for updates" asks GitHub for the
+  latest version and installs it directly if you want; alternatively choose a file (app-only or complete file).
+  Two app partitions of 3 MB each: if anything goes wrong, the previous firmware keeps running. Presets, patterns and
+  Wi-Fi are kept. **Once**, this version has to be flashed by cable (new partition table).
+- **English interface:** language selection under ⚙ (default follows the browser language); all texts, control names,
+  switches and messages are translated. English documents: `README.md`, `FEATURES.md`, `ROADMAP.md`,
+  `CHANGELOG.md`, `QUICKSTART.md`.
+- **Audio demo** `docs/MES-demo-sounds.mp3` renewed: four factory patterns with their sound per engine.
+- The build additionally puts `esp32_usb_synth.bin` (for the update over Wi-Fi) on branch `firmware`.
 
-## 0.8.1 – 03.12.2026
-- **Auswertung des ersten Leistungsprotokolls:** Alle Engines laufen ohne Aussetzer; typische Last 30–55 %,
-  Spitzen bis etwa 80 % bei den Poly-DCO-Flächen. Einzig Macro Osc kam kurz auf 96 % Last mit nur 0,2 ms Reserve.
-- **Macro Osc, Modell Additiv:** Obertöne per Rekursion statt acht Tabellenzugriffen je Stimme und Sample (deutlich
-  weniger Rechenzeit, gleicher Klang).
-- **Aussetzer-Zähler korrigiert:** Beim Start eines Audio-Streams (z. B. wenn Windows oder die DAW den Eingang öffnet)
-  ist der Puffer kurz leer; das zählte bisher fälschlich als Aussetzer und drückte die Reserve auf 0 ms.
-- **Lastanzeige und Protokoll aufgeteilt:** zusätzlich „davon Engine %“ und „davon Effekte+Rest %“ (im Tooltip der
-  Kopfzeile und als Spalten im Protokoll). Damit ist erkennbar, ob eine Engine oder die Effekte die Last erzeugen.
-- **Protokoll zeichnet Reglerbewegungen auf** (z. B. „Regler Modell = Additiv“), damit Lastspitzen ohne gespeichertes
-  Preset einem Klang zugeordnet werden können.
+## 0.9.0 – 2026-12-03
+- **New engine "Ambient" (no. 13):** drone textures from up to 6 detuned oscillators per note (timbre continuously from
+  sine to noise band, stacking in octaves, fifths or chords), slow random motion of pitch, partials and filter, noise
+  texture with crackle, comb filter, shimmer, attack/release up to 30 s and hold. **Generative:** while a key is held
+  (or hold is on), the engine plays bell-like notes of a selectable scale around the held note (sparse/medium/dense,
+  range, ring-out, brightness). Own panel, panel pages, MIDI CCs.
+- **All 128 slots per engine filled with factory sounds** (1664 in total): slots 17–128 are generated by
+  `tools/gen_presets.py` from sound categories per engine (bass, lead, pad, keys, pluck, brass, effects …), plus a block
+  of **experimental sounds** ("Exp …") per engine. All sounds are checked on the PC (no clipping, no hanging notes) and
+  loudness-matched.
+- **Bug fixed – noises/clicks:** the delay (all engines), the String Machine ensemble, the organ rotor and the strings
+  engine could read a value outside their buffer because of a rounding error. This could cause clicks, noise or tones
+  building up. Found with a memory checker (AddressSanitizer) that now runs over all sounds; the PC test additionally
+  detects invalid values in the output.
+- **Firmware version right in the header** of the web interface (next to "MES").
+- MIDI Bank Select (CC 0) and engine selection (CC 3) now 0–12.
 
-## 0.8.0 – 03.12.2026
-- **Versionierung:** Versionsnummer in der Datei `VERSION`, sichtbar in der Weboberfläche (⚙ und Tooltip auf „MES“),
-  in `/api/state` und im Startprotokoll. Dazu dieses Änderungsprotokoll, `FEATURES.md` und `ROADMAP.md`.
-- **Leistungsprotokoll (optional):** Unter ⚙ Einstellungen → „Leistungsprotokoll“ zeichnet die Weboberfläche jede
-  Sekunde CPU-Last, Spitze, Puffer-Reserve, Aussetzer, Stimmen, freien Speicher, Engine, Preset und Sequencer-Zustand
-  auf, dazu Ereignisse wie Engine- und Preset-Wechsel. „Herunterladen (CSV)“ speichert die Datei
-  `mes-protokoll-JJJJMMTT-HHMM.csv` (öffnet sich auch in Excel). Während der Aufzeichnung zeigt die Kopfzeile
-  „● Protokoll“. Die Einstellung bleibt im Browser gespeichert.
-- Das Gerät meldet jetzt zusätzlich freien internen Speicher (aktuell und Minimum) und die Laufzeit.
+## 0.8.1 – 2026-12-03
+- **Analysis of the first performance log:** all engines run without dropouts; typical load 30–55 %, peaks up to about
+  80 % with the Poly DCO pads. Only Macro Osc briefly reached 96 % load with only 0.2 ms reserve.
+- **Macro Osc, model Additive:** partials via recursion instead of eight table look-ups per voice and sample (much less
+  processing time, same sound).
+- **Dropout counter corrected:** when an audio stream starts (e.g. when Windows or the DAW opens the input) the buffer is
+  briefly empty; this was wrongly counted as a dropout and pushed the reserve to 0 ms.
+- **Load display and log split:** additionally "of which engine %" and "of which effects+rest %" (in the header tooltip
+  and as columns in the log). This shows whether an engine or the effects cause the load.
+- **The log records control moves** (e.g. "Control Model = Additive"), so load peaks without a saved preset can be
+  attributed to a sound.
 
-## 0.7.3 – 03.12.2026
-- **Lastanzeige verständlicher:** „CPU x % · Reserve y ms“. Gelb ab 85 % Last oder unter 4 ms Reserve, rot erst bei
-  100 % Last, unter 2 ms Reserve oder echten Aussetzern. Die Blockspitze steht im Tooltip (vorher wurde die Anzeige
-  schon bei einzelnen langen Blöcken rot, obwohl nichts zu hören war).
+## 0.8.0 – 2026-12-03
+- **Versioning:** version number in the file `VERSION`, visible in the web interface (⚙ and tooltip on "MES"), in
+  `/api/state` and in the boot log. Plus this changelog, the feature list and the roadmap.
+- **Performance log (optional):** under ⚙ Settings → "Performance log" the web interface records CPU load, peak, buffer
+  reserve, dropouts, voices, free memory, engine, preset and sequencer state every second, plus events such as engine and
+  preset changes. "Download (CSV)" saves the file `mes-protokoll-YYYYMMDD-HHMM.csv` (also opens in Excel). While
+  recording, the header shows "● Log". The setting is remembered by the browser.
+- The device additionally reports free internal memory (current and minimum) and the uptime.
 
-## 0.7.2 – 03.12.2026
-- **Kein Knacken mehr über USB:** Audio-Puffer von 8 auf 16 ms vergrößert (ca. 8 ms Vorrat, ca. 4 ms mehr Latenz),
-  USB-Task mit höchster Priorität, Flash im QIO-Modus mit 80 MHz, Befehls-Cache 32 KB.
-- **Neue Lastanzeige** in der Kopfzeile (CPU, Spitze, Aussetzer); Startprotokoll alle 2 s mit denselben Werten.
+## 0.7.3 – 2026-12-03
+- **Clearer load display:** "CPU x % · reserve y ms". Yellow from 85 % load or below 4 ms reserve, red only at 100 % load,
+  below 2 ms reserve or real dropouts. The block peak is in the tooltip (before, the display turned red on single long
+  blocks although nothing was audible).
 
-## 0.7.1 – 03.12.2026
-- `LOSLEGEN.md`: Kurzanleitung für das ESP32-S3 DevKitC-1 N16R8 (Flashen, erster Start, WLAN, MIDI, Fehlersuche).
-- Der Build legt die fertige Firmware zusätzlich im Branch `firmware` ab.
+## 0.7.2 – 2026-12-03
+- **No more clicks over USB:** audio buffer enlarged from 8 to 16 ms (about 8 ms in reserve, about 4 ms more latency),
+  USB task with highest priority, flash in QIO mode at 80 MHz, instruction cache 32 KB.
+- **New load display** in the header (CPU, peak, dropouts); boot log every 2 s with the same values.
 
-## 0.7.0 – 02.12.2026
-- **Name „MES“ (Multi-Engine Synth):** USB-Gerät „MES“, WLAN „MES-Synth“, Adresse http://mes.local.
-- **12 Engines:** zusätzlich Wavetable, Macro Osc, Saiten & Mallets, Orgel und Chiptune.
-- **Preset-Bänke:** 12 Bänke × 128 Plätze, 16 Werksklänge je Engine (192 insgesamt), Pegel aller Werksklänge angeglichen.
-- **Bänke-Dialog:** Bank als Datei exportieren/importieren, alles sichern/wiederherstellen.
+## 0.7.1 – 2026-12-03
+- Quick start guide for the ESP32-S3 DevKitC-1 N16R8 (flashing, first start, Wi-Fi, MIDI, troubleshooting).
+- The build additionally puts the finished firmware on branch `firmware`.
+
+## 0.7.0 – 2026-12-02
+- **Name "MES" (Multi-Engine Synth):** USB device "MES", Wi-Fi "MES-Synth", address http://mes.local.
+- **12 engines:** additionally Wavetable, Macro Osc, Strings & Mallets, Organ and Chiptune.
+- **Preset banks:** 12 banks × 128 slots, 16 factory sounds per engine (192 in total), levels of all factory sounds matched.
+- **Banks dialog:** export/import a bank as a file, back up/restore everything.
 - **MIDI:** Bank Select (CC 0) plus Program Change.
-- NVS-Partition auf 1 MB vergrößert (beim ersten Flashen dieser Version gehen vorher gespeicherte Presets verloren).
-- README: Gehäuse und Montage (Teko 363.8, Ausschnitte, Montage, Verkabelung).
+- NVS partition enlarged to 1 MB (the first flash of this version erases previously saved presets).
+- README: enclosure and assembly (Teko 363.8, cut-outs, assembly, wiring).
 
-## 0.6.0 – 01.12.2026
-- Drei weitere Engines: FM 4-OP, Drums, String Machine.
+## 0.6.0 – 2026-12-01
+- Three more engines: FM 4-OP, Drums, String Machine.
 
-## 0.5.0 – 01.12.2026
-- Umschaltbare Engines: Poly VA, Mono 3-OSC, Acid Bass, Poly DCO, jede mit eigenem Web-Panel.
+## 0.5.0 – 2026-12-01
+- Switchable engines: Poly VA, Mono 3-OSC, Acid Bass, Poly DCO, each with its own web panel.
 
-## 0.4.0 – 01.12.2026
-- Bedienpanel: M5Stack 8Encoder (I2C) und 1,3"-Display ST7789 (SPI), automatisch erkannt.
-- Gehäusekonzept als Tabelle (`docs/gehaeuse-konzept.xlsx`).
+## 0.4.0 – 2026-12-01
+- Control panel: M5Stack 8Encoder (I²C) and 1.3" ST7789 display (SPI), detected automatically.
+- Enclosure concept as a spreadsheet (`docs/gehaeuse-konzept.xlsx`).
 
-## 0.3.0 – 01.12.2026
-- Effekte: Drive, Chorus (I / II / I+II), Hall (das Delay kam später dazu).
+## 0.3.0 – 2026-12-01
+- Effects: drive, chorus (I / II / I+II), reverb (the delay was added later).
 
-## 0.2.0 – 01.12.2026
-- Step-Sequencer mit Beispiel-Patterns und MIDI-Clock-Sync, Werksklänge, 64 Preset- und 64 Pattern-Plätze.
+## 0.2.0 – 2026-12-01
+- Step sequencer with example patterns and MIDI clock sync, factory sounds, 64 preset and 64 pattern slots.
 
-## 0.1.0 – 01.12.2026
-- Erste Version: Poly-VA-Synth auf dem ESP32-S3 mit USB-Audio (UAC2), USB-MIDI und Weboberfläche über WLAN.
-- Build in der Cloud (GitHub Actions), Flashen im Browser ohne Installation.
+## 0.1.0 – 2026-12-01
+- First version: Poly VA synth on the ESP32-S3 with USB audio (UAC2), USB MIDI and a web interface over Wi-Fi.
+- Build in the cloud (GitHub Actions), flashing in the browser without installation.

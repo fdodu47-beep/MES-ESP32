@@ -240,7 +240,7 @@ svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
 
 <dialog id="dlgSet">
   <h3>Einstellungen</h3>
-  <div class="f"><label>Sprache / Language <select id="langSel"><option value="de">Deutsch</option><option value="en">English</option></select></label></div>
+  <div class="f"><label>Language / Sprache <select id="langSel"><option value="en">English</option><option value="de">Deutsch</option></select></label></div>
   <p class="hint" id="wifiInfo"></p>
   <div class="f">
     <label>WLAN-Name <input id="ssid" type="text" maxlength="32" autocomplete="off"></label>
@@ -289,11 +289,11 @@ svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
 
 <script>
 'use strict';
-/* ---------- Sprache (Deutsch / English) ----------
+/* ---------- Sprache (English / Deutsch) ----------
  * Die Oberfläche ist auf Deutsch geschrieben. Für Englisch übersetzt ein Beobachter jeden angezeigten
  * Text (feste Texte, Reglernamen der Firmware, Meldungen) über die Tabelle unten bzw. Muster für
- * Texte mit Zahlen. Wahl unter ⚙, gespeichert im Browser; voreingestellt ist die Browsersprache. */
-let LANG='de';try{LANG=localStorage.getItem('mesLang')||((navigator.language||'de').toLowerCase().startsWith('de')?'de':'en')}catch(e){}
+ * Texte mit Zahlen. Wahl unter ⚙, gespeichert im Browser; voreingestellt ist Englisch. */
+let LANG='en';try{LANG=localStorage.getItem('mesLang')||'en'}catch(e){}
 const EN={
 /* Kopfzeile, Knöpfe, Dialoge */
 'Multi-Engine Synth':'Multi-Engine Synth','verbunden':'connected','getrennt':'disconnected','USB –':'USB –','CPU –':'CPU –',

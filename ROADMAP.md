@@ -1,45 +1,43 @@
 # Roadmap – MES Multi-Engine Synth
 
-**Deutsch** · [English](ROADMAP.en.md)
+[Deutsch](ROADMAP.de.md) · **English**
 
-Stand: 04.12.2026 · aktuelle Version: 0.10.0
+As of: 2026-12-04 · current version: 0.10.1
 
-Geplante Funktionen, gruppiert nach Nutzen. Die Reihenfolge innerhalb der Prioritäten ist ein Vorschlag.
-Erledigte Punkte werden abgehakt und mit der Version vermerkt, in der sie umgesetzt wurden.
-Punkte in Priorität 2 und 3 sind Vorschläge.
+Planned features, grouped by benefit. The order within each priority is a suggestion.
+Finished items are ticked and marked with the version in which they were implemented.
+Items in priorities 2 and 3 are suggestions.
 
-## Priorität 1 – als Nächstes
+## Priority 1 – next
 
-- [ ] **Leistung auf der Hardware auswerten und optimieren**
-  Mit dem Leistungsprotokoll (0.8.0) alle Engines und Werksklänge auf dem Board messen. Engines, die dauerhaft über
-  85 % Last liegen oder die Reserve unter 4 ms drücken, gezielt sparsamer machen (Stimmenzahl, Filter, Hall).
-  Erledigt: Knacken über USB behoben (0.7.2), Lastanzeige (0.7.2/0.7.3), Leistungsprotokoll (0.8.0), erstes Protokoll
-  ausgewertet, Macro Osc „Additiv“ optimiert, Aufteilung Engine/Effekte (0.8.1). Als Nächstes: Grundlast ohne Stimmen
-  (rund 27 %) senken, dann Poly DCO, Mono 3-OSC und FM.
-- [ ] **Bedienpanel in Betrieb nehmen**
-  8Encoder und Display anschließen und testen; offene Punkte: Schritte pro Rastung, Display-Drehung/Invertierung.
-- [ ] **Gehäuse aufbauen** (Teko 363.8)
-  Ausschnitte, Montage und Verkabelung nach README; danach Version 1.0.
+- [ ] **Measure and optimise performance on the hardware**
+  Measure all engines and factory sounds on the board with the performance log (0.8.0). Make engines that stay above
+  85 % load or push the reserve below 4 ms more economical (voice count, filters, reverb).
+  Done: USB clicks fixed (0.7.2), load display (0.7.2/0.7.3), performance log (0.8.0), first log analysed,
+  Macro Osc "Additive" optimised, engine/effects split (0.8.1). Next: lower the idle load without voices
+  (about 27 %), then Poly DCO, Mono 3-OSC and FM.
+- [ ] **Bring up the control panel**
+  Connect and test the 8Encoder and the display; open points: steps per detent, display rotation/inversion.
+- [ ] **Build the enclosure** (Teko 363.8)
+  Cut-outs, assembly and wiring as described in the README; then version 1.0.
 
-## Priorität 2 – Bedienung im Alltag
+## Priority 2 – everyday use
 
-- [ ] **MIDI-Learn**
-  Regler in der Oberfläche anklicken und einen Hardware-Regler bewegen, um ihn zuzuordnen.
-- [ ] **Layer und Split**
-  Zwei Engines gleichzeitig, übereinander oder auf Tastaturzonen verteilt (nur soweit die Rechenleistung reicht).
+- [ ] **MIDI learn**
+  Click a control in the interface and move a hardware controller to assign it.
+- [ ] **Layer and split**
+  Two engines at the same time, stacked or on keyboard zones (as far as the processing power allows).
 
-## Priorität 3 – Sequencer
+## Priority 3 – sequencer
 
-- [ ] **Sequencer-Noten auch als MIDI an die DAW senden**
-- [ ] **32 Schritte und Pattern-Ketten**
+- [ ] **Send sequencer notes to the DAW as MIDI**
+- [ ] **32 steps and pattern chains**
 
-## Erledigt
+## Done
 
-- [x] Firmware-Update über WLAN mit Updateprüfung, Pattern-Bänke je Engine (128 Werks-Patterns), englische Oberfläche und Dokumente (0.10.0)
-
-- [x] Werksklänge auf allen 128 Plätzen je Engine, experimentelle Klänge, Ambient-&-Drone-Engine mit generativem Teil, Versionsanzeige in der Kopfzeile (0.9.0)
-
-- [x] FM-Engine (0.6.0), Glide/Slide für Acid-Lines (0.5.0), Arpeggio (Chiptune, 0.7.0)
-- [x] 12 Engines, Preset-Bänke, Bank-Export/-Import, Komplettsicherung, Bank Select (0.7.0)
-- [x] Kurzanleitung `LOSLEGEN.md`, Firmware im Branch `firmware` (0.7.1)
-- [x] Versionierung, Änderungsprotokoll, Funktionsliste, Roadmap (0.8.0)
+- [x] Firmware update over Wi-Fi with update check, pattern banks per engine (128 factory patterns), English interface and documents (0.10.0)
+- [x] Factory sounds on all 128 slots per engine, experimental sounds, Ambient & Drone engine with a generative part, version in the header (0.9.0)
+- [x] FM engine (0.6.0), glide/slide for acid lines (0.5.0), arpeggio (Chiptune, 0.7.0)
+- [x] 12 engines, preset banks, bank export/import, full backup, Bank Select (0.7.0)
+- [x] Quick start guide, firmware on branch `firmware` (0.7.1)
+- [x] Versioning, changelog, feature list, roadmap (0.8.0)

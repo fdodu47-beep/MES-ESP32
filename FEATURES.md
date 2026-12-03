@@ -1,56 +1,56 @@
-# Funktionen – MES Multi-Engine Synth
+# Features – MES Multi-Engine Synth
 
-**Deutsch** · [English](FEATURES.en.md)
+[Deutsch](FEATURES.de.md) · **English**
 
-Stand: 04.12.2026 · Version 0.10.0
+As of: 2026-12-04 · Version 0.10.1
 
-Synthesizer auf dem ESP32-S3 mit dreizehn umschaltbaren Klangerzeugungen, USB-Audio, USB-MIDI und Weboberfläche über WLAN.
-Was sich wann geändert hat, steht im `CHANGELOG.md`; was noch geplant ist, in der `ROADMAP.md`. Technische Details
-zu jeder Engine stehen im `README.md`.
+Synthesizer on the ESP32-S3 with thirteen switchable sound engines, USB audio, USB MIDI and a web interface over Wi-Fi.
+What changed when is in `CHANGELOG.md`; what is planned is in `ROADMAP.md`. Technical details of each engine are
+in `README.md`.
 
-## Klangerzeugung
+## Sound generation
 
-| Funktion | Kurzbeschreibung |
+| Feature | Description |
 |---|---|
-| **13 Engines** | Poly VA, Mono 3-OSC, Acid Bass, Poly DCO, FM 4-OP, Drums, String Machine, Wavetable, Macro Osc, Saiten & Mallets, Orgel, Chiptune, Ambient. Umschalten in der Weboberfläche, am Panel, per MIDI-CC 3 oder über ein Preset. |
-| **Effekte** | Drive, Chorus (I / II / I+II), Stereo-Ping-Pong-Delay bis 0,75 s, Hall (Freeverb-Prinzip); gelten für alle Engines. |
-| **Ambient & Drone** | Sich selbst bewegende Klangflächen (Drift, Filterbewegung, Textur, Kammfilter, Shimmer, Hold) und ein generativer Teil, der rund um den gehaltenen Ton eigene Noten einer Tonleiter spielt. |
-| **Spielhilfen** | Velocity-Empfindlichkeit, Pitchbend-Bereich, Modwheel, Sustain-Pedal, Glide/Slide in den Mono-Engines, Arpeggio in Chiptune. |
+| **13 engines** | Poly VA, Mono 3-OSC, Acid Bass, Poly DCO, FM 4-OP, Drums, String Machine, Wavetable, Macro Osc, Strings & Mallets, Organ, Chiptune, Ambient. Switch in the web interface, on the panel, via MIDI CC 3 or by loading a preset. |
+| **Effects** | Drive, chorus (I / II / I+II), stereo ping-pong delay up to 0.75 s, reverb (Freeverb principle); shared by all engines. |
+| **Ambient & drone** | Self-moving soundscapes (drift, filter motion, texture, comb filter, shimmer, hold) and a generative part that plays its own notes of a scale around the held note. |
+| **Playing aids** | Velocity sensitivity, pitch bend range, mod wheel, sustain pedal, glide/slide in the mono engines, arpeggio in Chiptune. |
 
-## Presets und Patterns
+## Presets and patterns
 
-| Funktion | Kurzbeschreibung |
+| Feature | Description |
 |---|---|
-| **Preset-Bänke** | Je Engine eine Bank mit 128 Plätzen (1664 insgesamt), alle mit Werksklängen belegt, darunter je Engine experimentelle Klänge („Exp …“); lautheitsausgeglichen. |
-| **Bänke-Dialog** | Bank als Datei exportieren und importieren, Komplettsicherung aller Bänke und Patterns, Wiederherstellen. |
-| **Step-Sequencer** | 16 Schritte, Akkorde, Accent, Tie/Slide, Swing, Gate, Länge, Drum-Ansicht, folgt der MIDI-Clock der DAW. |
-| **Pattern-Bänke** | Je Engine 128 eigene Patterns (1664 insgesamt), alle mit Werks-Patterns belegt, die zur Engine passen, jeweils mit passendem Werksklang; eigene Patterns überschreiben den Platz. |
+| **Preset banks** | One bank with 128 slots per engine (1664 in total), all filled with factory sounds, including experimental sounds per engine ("Exp …"); loudness-matched. |
+| **Banks dialog** | Export and import a bank as a file, full backup of all banks and patterns, restore. |
+| **Step sequencer** | 16 steps, chords, accent, tie/slide, swing, gate, length, drum view, follows the DAW's MIDI clock. |
+| **Pattern banks** | 128 patterns per engine (1664 in total), all filled with factory patterns that suit the engine, each with a matching factory sound; your own patterns overwrite the slot. |
 
-## Anschlüsse und Bedienung
+## Connections and operation
 
-| Funktion | Kurzbeschreibung |
+| Feature | Description |
 |---|---|
-| **USB-Audio** | Soundkarte nach UAC2 (48 kHz, 16 Bit, Stereo), erscheint als Aufnahmequelle „MES“; ohne Treiber unter Windows, macOS und Linux. |
-| **USB-MIDI** | Noten, Velocity, Pitchbend, Modwheel, Sustain, CCs für alle Regler, Bank Select (CC 0) + Program Change, MIDI-Clock/Start/Stop. |
-| **Weboberfläche** | Über WLAN (eigener Access Point „MES-Synth“ oder Heimnetz, http://mes.local): eigenes Bedienfeld je Engine, Presets, Sequencer, Klaviatur auch per Computertastatur. Deutsch oder Englisch (⚙). |
-| **Firmware-Update über WLAN** | Updateprüfung bei GitHub und Einspielen direkt aus der Weboberfläche oder aus einer Datei; zwei App-Bereiche, bei Fehlern läuft die bisherige Firmware weiter; Presets, Patterns und WLAN bleiben. |
-| **Bedienpanel (optional)** | M5Stack 8Encoder und 1,3"-Display ST7789, werden beim Start automatisch erkannt. |
-| **Vorschau ohne Gerät** | `docs/webinterface-vorschau.html` spielt die echte Klangerzeugung im Browser (WebAssembly). |
+| **USB audio** | UAC2 sound card (48 kHz, 16 bit, stereo), appears as recording source "MES"; driverless on Windows, macOS and Linux. |
+| **USB MIDI** | Notes, velocity, pitch bend, mod wheel, sustain, CCs for all controls, Bank Select (CC 0) + Program Change, MIDI clock/start/stop. |
+| **Web interface** | Over Wi-Fi (own access point "MES-Synth" or home network, http://mes.local): a panel per engine, presets, sequencer, keyboard (also via computer keyboard). English (default) or German (⚙). |
+| **Firmware update over Wi-Fi** | Update check on GitHub and installation directly from the web interface or from a file; two app partitions, if anything fails the previous firmware keeps running; presets, patterns and Wi-Fi are kept. |
+| **Control panel (optional)** | M5Stack 8Encoder and 1.3" ST7789 display, detected automatically at start-up. |
+| **Preview without device** | `docs/webinterface-vorschau.html` plays the real sound engine in the browser (WebAssembly). |
 
-## Diagnose
+## Diagnostics
 
-| Funktion | Kurzbeschreibung |
+| Feature | Description |
 |---|---|
-| **Lastanzeige** | Kopfzeile: CPU-Last, Puffer-Reserve, Aussetzer; Tooltip mit Anteil Engine/Effekte und längstem Block. |
-| **Leistungsprotokoll** | Optional unter ⚙ Einstellungen: jede Sekunde ein Eintrag mit Last (aufgeteilt in Engine und Effekte), Reserve, Stimmen, Speicher, Engine, Preset und Sequencer, plus Ereignisse wie Preset-Wechsel und Reglerbewegungen; Download als CSV. |
-| **Startprotokoll** | Über die COM-Buchse (115200 Baud): Version, Status, Last und Aussetzer alle 2 s. |
-| **Versionsanzeige** | Firmware-Version direkt in der Kopfzeile neben „MES“, Build-Zeit im Tooltip und unter ⚙ Einstellungen. |
+| **Load display** | Header: CPU load, buffer reserve, dropouts; tooltip with engine/effects share and longest block. |
+| **Performance log** | Optional under ⚙ Settings: one entry per second with load (split into engine and effects), reserve, voices, memory, engine, preset and sequencer, plus events such as preset changes and control moves; download as CSV. |
+| **Boot log** | Via the COM port (115200 baud): version, status, load and dropouts every 2 s. |
+| **Version display** | Firmware version right in the header next to "MES", build time in the tooltip and under ⚙ Settings. |
 
-## Bau und Installation
+## Build and installation
 
-| Funktion | Kurzbeschreibung |
+| Feature | Description |
 |---|---|
-| **Build in der Cloud** | GitHub Actions baut Firmware, PC-Tests und Web-Vorschau; die fertige Firmware liegt im Branch `firmware`. |
-| **Flashen im Browser** | Eine Datei an Adresse 0x0, ohne Installation (Chrome/Edge); Anleitung in `LOSLEGEN.md`. Danach Updates über WLAN. |
-| **Hörprobe** | `docs/MES-demo-sounds.mp3`: je Engine vier Werks-Patterns mit ihrem Sound. |
-| **Gehäuse** | Konzept für Teko 363.8 mit Ausschnitten, Montage und Verkabelung im README und in `docs/gehaeuse-konzept.xlsx`. |
+| **Build in the cloud** | GitHub Actions builds firmware, PC tests and web preview; the finished firmware is on branch `firmware`. |
+| **Flashing in the browser** | One file at address 0x0, no installation (Chrome/Edge); instructions in `QUICKSTART.md`. Afterwards updates over Wi-Fi. |
+| **Audio demo** | `docs/MES-demo-sounds.mp3`: four factory patterns with their sound per engine. |
+| **Enclosure** | Concept for the Teko 363.8 with cut-outs, assembly and wiring in the README and in `docs/gehaeuse-konzept.xlsx`. |

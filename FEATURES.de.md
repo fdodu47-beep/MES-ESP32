@@ -1,0 +1,56 @@
+# Funktionen – MES Multi-Engine Synth
+
+**Deutsch** · [English](FEATURES.md)
+
+Stand: 04.12.2026 · Version 0.10.1
+
+Synthesizer auf dem ESP32-S3 mit dreizehn umschaltbaren Klangerzeugungen, USB-Audio, USB-MIDI und Weboberfläche über WLAN.
+Was sich wann geändert hat, steht im `CHANGELOG.de.md`; was noch geplant ist, in der `ROADMAP.de.md`. Technische Details
+zu jeder Engine stehen im `README.de.md`.
+
+## Klangerzeugung
+
+| Funktion | Kurzbeschreibung |
+|---|---|
+| **13 Engines** | Poly VA, Mono 3-OSC, Acid Bass, Poly DCO, FM 4-OP, Drums, String Machine, Wavetable, Macro Osc, Saiten & Mallets, Orgel, Chiptune, Ambient. Umschalten in der Weboberfläche, am Panel, per MIDI-CC 3 oder über ein Preset. |
+| **Effekte** | Drive, Chorus (I / II / I+II), Stereo-Ping-Pong-Delay bis 0,75 s, Hall (Freeverb-Prinzip); gelten für alle Engines. |
+| **Ambient & Drone** | Sich selbst bewegende Klangflächen (Drift, Filterbewegung, Textur, Kammfilter, Shimmer, Hold) und ein generativer Teil, der rund um den gehaltenen Ton eigene Noten einer Tonleiter spielt. |
+| **Spielhilfen** | Velocity-Empfindlichkeit, Pitchbend-Bereich, Modwheel, Sustain-Pedal, Glide/Slide in den Mono-Engines, Arpeggio in Chiptune. |
+
+## Presets und Patterns
+
+| Funktion | Kurzbeschreibung |
+|---|---|
+| **Preset-Bänke** | Je Engine eine Bank mit 128 Plätzen (1664 insgesamt), alle mit Werksklängen belegt, darunter je Engine experimentelle Klänge („Exp …“); lautheitsausgeglichen. |
+| **Bänke-Dialog** | Bank als Datei exportieren und importieren, Komplettsicherung aller Bänke und Patterns, Wiederherstellen. |
+| **Step-Sequencer** | 16 Schritte, Akkorde, Accent, Tie/Slide, Swing, Gate, Länge, Drum-Ansicht, folgt der MIDI-Clock der DAW. |
+| **Pattern-Bänke** | Je Engine 128 eigene Patterns (1664 insgesamt), alle mit Werks-Patterns belegt, die zur Engine passen, jeweils mit passendem Werksklang; eigene Patterns überschreiben den Platz. |
+
+## Anschlüsse und Bedienung
+
+| Funktion | Kurzbeschreibung |
+|---|---|
+| **USB-Audio** | Soundkarte nach UAC2 (48 kHz, 16 Bit, Stereo), erscheint als Aufnahmequelle „MES“; ohne Treiber unter Windows, macOS und Linux. |
+| **USB-MIDI** | Noten, Velocity, Pitchbend, Modwheel, Sustain, CCs für alle Regler, Bank Select (CC 0) + Program Change, MIDI-Clock/Start/Stop. |
+| **Weboberfläche** | Über WLAN (eigener Access Point „MES-Synth“ oder Heimnetz, http://mes.local): eigenes Bedienfeld je Engine, Presets, Sequencer, Klaviatur auch per Computertastatur. Englisch (Standard) oder Deutsch (⚙ → Language / Sprache). |
+| **Firmware-Update über WLAN** | Updateprüfung bei GitHub und Einspielen direkt aus der Weboberfläche oder aus einer Datei; zwei App-Bereiche, bei Fehlern läuft die bisherige Firmware weiter; Presets, Patterns und WLAN bleiben. |
+| **Bedienpanel (optional)** | M5Stack 8Encoder und 1,3"-Display ST7789, werden beim Start automatisch erkannt. |
+| **Vorschau ohne Gerät** | `docs/webinterface-vorschau.html` spielt die echte Klangerzeugung im Browser (WebAssembly). |
+
+## Diagnose
+
+| Funktion | Kurzbeschreibung |
+|---|---|
+| **Lastanzeige** | Kopfzeile: CPU-Last, Puffer-Reserve, Aussetzer; Tooltip mit Anteil Engine/Effekte und längstem Block. |
+| **Leistungsprotokoll** | Optional unter ⚙ Einstellungen: jede Sekunde ein Eintrag mit Last (aufgeteilt in Engine und Effekte), Reserve, Stimmen, Speicher, Engine, Preset und Sequencer, plus Ereignisse wie Preset-Wechsel und Reglerbewegungen; Download als CSV. |
+| **Startprotokoll** | Über die COM-Buchse (115200 Baud): Version, Status, Last und Aussetzer alle 2 s. |
+| **Versionsanzeige** | Firmware-Version direkt in der Kopfzeile neben „MES“, Build-Zeit im Tooltip und unter ⚙ Einstellungen. |
+
+## Bau und Installation
+
+| Funktion | Kurzbeschreibung |
+|---|---|
+| **Build in der Cloud** | GitHub Actions baut Firmware, PC-Tests und Web-Vorschau; die fertige Firmware liegt im Branch `firmware`. |
+| **Flashen im Browser** | Eine Datei an Adresse 0x0, ohne Installation (Chrome/Edge); Anleitung in `LOSLEGEN.md`. Danach Updates über WLAN. |
+| **Hörprobe** | `docs/MES-demo-sounds.mp3`: je Engine vier Werks-Patterns mit ihrem Sound. |
+| **Gehäuse** | Konzept für Teko 363.8 mit Ausschnitten, Montage und Verkabelung im README und in `docs/gehaeuse-konzept.xlsx`. |

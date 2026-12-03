@@ -240,7 +240,7 @@ svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
 
 <dialog id="dlgSet">
   <h3>Einstellungen</h3>
-  <div class="f"><label>Sprache / Language <select id="langSel"><option value="de">Deutsch</option><option value="en">English</option></select></label></div>
+  <div class="f"><label>Language / Sprache <select id="langSel"><option value="en">English</option><option value="de">Deutsch</option></select></label></div>
   <p class="hint" id="wifiInfo"></p>
   <div class="f">
     <label>WLAN-Name <input id="ssid" type="text" maxlength="32" autocomplete="off"></label>
@@ -298,7 +298,7 @@ D.presets.forEach(p=>PR[p.index]={name:p.name,vals:p.vals});
 const ST={cur:0,wifi:{mode:'sta',ssid:'Heimnetz',ip:'192.168.178.42',host:'mes.local'}};
 const defs=e=>D.shared.concat(D.engines[e]);
 const bankList=b=>Array.from({length:BS},(_,i)=>PR[b*BS+i]?PR[b*BS+i].name:null);
-const state=()=>{const e=Math.round(V[0]);return{params:defs(e).map((d,i)=>Object.assign({id:i,val:V[i]},d)),ebase:EB,bank:e,banksize:BS,presets:bankList(e),preset:ST.cur,wifi:ST.wifi,version:'0.9.0 (Vorschau)',built:'Web-Vorschau'}};
+const state=()=>{const e=Math.round(V[0]);return{params:defs(e).map((d,i)=>Object.assign({id:i,val:V[i]},d)),ebase:EB,bank:e,banksize:BS,presets:bankList(e),preset:ST.cur,wifi:ST.wifi,version:'0.10.1 (Vorschau)',built:'Web-Vorschau'}};
 const pat=i=>Object.assign(JSON.parse(JSON.stringify(D.patterns[i])),{slot:i});
 const PAT={};D.patterns.forEach(p=>PAT[p.index]=Object.assign(JSON.parse(JSON.stringify(p)),{slot:p.index}));
 let SQ=Object.assign(JSON.parse(JSON.stringify(PAT[0])),{slot:0,playing:false,ext:false});
@@ -388,11 +388,11 @@ document.addEventListener('DOMContentLoaded',()=>{const b=document.createElement
 </script>
 <script>
 'use strict';
-/* ---------- Sprache (Deutsch / English) ----------
+/* ---------- Sprache (English / Deutsch) ----------
  * Die Oberfläche ist auf Deutsch geschrieben. Für Englisch übersetzt ein Beobachter jeden angezeigten
  * Text (feste Texte, Reglernamen der Firmware, Meldungen) über die Tabelle unten bzw. Muster für
- * Texte mit Zahlen. Wahl unter ⚙, gespeichert im Browser; voreingestellt ist die Browsersprache. */
-let LANG='de';try{LANG=localStorage.getItem('mesLang')||((navigator.language||'de').toLowerCase().startsWith('de')?'de':'en')}catch(e){}
+ * Texte mit Zahlen. Wahl unter ⚙, gespeichert im Browser; voreingestellt ist Englisch. */
+let LANG='en';try{LANG=localStorage.getItem('mesLang')||'en'}catch(e){}
 const EN={
 /* Kopfzeile, Knöpfe, Dialoge */
 'Multi-Engine Synth':'Multi-Engine Synth','verbunden':'connected','getrennt':'disconnected','USB –':'USB –','CPU –':'CPU –',

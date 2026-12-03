@@ -81,7 +81,7 @@ jobs:
           mkdir -p /tmp/fw && cd /tmp/fw
           sudo cp "$GITHUB_WORKSPACE/build/esp32-usb-synth-komplett.bin" "$GITHUB_WORKSPACE/build/esp32_usb_synth.bin" .
           sudo chown "$(id -u)" esp32-usb-synth-komplett.bin esp32_usb_synth.bin
-          printf 'MES Firmware %s\nCommit: %s\nGebaut: %s UTC\nKabel: esp32-usb-synth-komplett.bin an Adresse 0x0 (siehe LOSLEGEN.md)\nWLAN-Update: esp32_usb_synth.bin unter Einstellungen -> Firmware-Update\n' "$(cat "$GITHUB_WORKSPACE/VERSION")" "$GITHUB_SHA" "$(date -u '+%Y-%m-%d %H:%M')" > VERSION.txt
+          printf 'MES Firmware %s\nCommit: %s\nBuilt: %s UTC\nCable: esp32-usb-synth-komplett.bin at address 0x0 (see QUICKSTART.md)\nWi-Fi update: esp32_usb_synth.bin under Settings -> Firmware update\n' "$(cat "$GITHUB_WORKSPACE/VERSION")" "$GITHUB_SHA" "$(date -u '+%Y-%m-%d %H:%M')" > VERSION.txt
           git init -q -b firmware
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"

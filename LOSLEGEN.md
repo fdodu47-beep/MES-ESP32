@@ -1,6 +1,6 @@
 # MES – Loslegen mit dem ESP32-S3 DevKitC-1 N16R8
 
-**Deutsch** · [English](QUICKSTART.en.md)
+**Deutsch** · [English](QUICKSTART.md)
 
 Für den ersten Test brauchst du nur das Board und ein USB-C-**Datenkabel** (reine Ladekabel funktionieren nicht). Display und Drehregler können später dazukommen; die Firmware erkennt sie beim Start automatisch.
 
@@ -12,7 +12,7 @@ Für den ersten Test brauchst du nur das Board und ein USB-C-**Datenkabel** (rei
 | `firmware/esp32_usb_synth.bin` | Nur das Programm, für das **Update über WLAN** (siehe unten) |
 | `firmware/VERSION.txt` | Von welchem Stand die Firmware ist |
 | `docs/webinterface-vorschau.html` | Die Weboberfläche zum Ausprobieren im Browser, ganz ohne Board |
-| `README.md` | Alles im Detail: Engines, Presets, Sequencer, Panel, Gehäuse, Fehlersuche |
+| `README.de.md` | Alles im Detail: Engines, Presets, Sequencer, Panel, Gehäuse, Fehlersuche |
 
 
 ## 1. Flashen (einmalig, ca. 2 Minuten)
@@ -56,7 +56,7 @@ Flashen per Kabel (Schritt 1) löscht dagegen immer den ganzen Speicher. Vorher 
 
 ## Sprache
 
-Unter **⚙ Einstellungen → Sprache / Language** lässt sich die Oberfläche auf Englisch umstellen.
+Die Oberfläche startet auf Englisch. Unter **⚙ Settings → Language / Sprache** auf **Deutsch** umstellen; die Wahl merkt sich der Browser.
 
 ## Leistung prüfen
 

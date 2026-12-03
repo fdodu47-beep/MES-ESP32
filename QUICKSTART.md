@@ -12,7 +12,7 @@ For a first test you only need the board and a USB-C **data cable** (charge-only
 | `firmware/esp32_usb_synth.bin` | The program only, for the **update over Wi-Fi** (see below) |
 | `firmware/VERSION.txt` | Which version the firmware is |
 | `docs/webinterface-vorschau.html` | The web interface to try out in the browser, without a board |
-| `README.en.md` | Everything in detail: engines, presets, sequencer, panel, enclosure, troubleshooting |
+| `README.md` | Everything in detail: engines, presets, sequencer, panel, enclosure, troubleshooting |
 
 ## 1. Flashing (once, about 2 minutes)
 
@@ -55,7 +55,7 @@ Flashing by cable (step 1), however, always erases the entire memory. Back up fi
 
 ## Language
 
-Under **⚙ Settings → Sprache / Language** the interface can be switched between German and English.
+The interface is in English by default. Under **⚙ Settings → Language / Sprache** it can be switched to German.
 
 ## Checking performance
 
