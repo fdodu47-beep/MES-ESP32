@@ -181,6 +181,8 @@ Maße je nach Hersteller um 1–2 mm abweichend: **vor dem Sägen mit dem Messsc
 
 ## Ohne Installation: Firmware aus der Cloud, Flashen im Browser
 
+Kurzfassung für den Start: **`LOSLEGEN.md`**. Die neueste fertige Firmware liegt nach jedem Build außerdem im Branch **`firmware`** (Datei `esp32-usb-synth-komplett.bin`).
+
 Jeder Push baut die Firmware automatisch mit GitHub Actions (siehe `.github/workflows/build.yml`).
 
 1. Im Repository auf **Actions** gehen, den neuesten grünen Lauf „Build“ öffnen und unten bei **Artifacts** `firmware-esp32s3` herunterladen und entpacken.
