@@ -91,18 +91,19 @@ const defs=e=>D.shared.concat(D.engines[e]);
 const bankList=b=>Array.from({length:BS},(_,i)=>PR[b*BS+i]?PR[b*BS+i].name:null);
 const state=()=>{const e=Math.round(V[0]);return{params:defs(e).map((d,i)=>Object.assign({id:i,val:V[i]},d)),ebase:EB,bank:e,banksize:BS,presets:bankList(e),preset:ST.cur,wifi:ST.wifi,version:'__VERSION__ (Vorschau)',built:'Web-Vorschau'}};
 const pat=i=>Object.assign(JSON.parse(JSON.stringify(D.patterns[i])),{slot:i});
-const PAT=D.patterns.map((p,i)=>Object.assign(JSON.parse(JSON.stringify(p)),{slot:i}));
-let SQ=Object.assign(pat(0),{playing:false,ext:false,patterns:D.patterns.map(p=>p.name).concat(Array(64-D.patterns.length).fill(null))});
+const PAT={};D.patterns.forEach(p=>PAT[p.index]=Object.assign(JSON.parse(JSON.stringify(p)),{slot:p.index}));
+let SQ=Object.assign(JSON.parse(JSON.stringify(PAT[0])),{slot:0,playing:false,ext:false});
+const seqState=()=>{const b=Math.round(V[0]);return Object.assign({},SQ,{pbank:b,pbs:128,patterns:Array.from({length:128},(_,i)=>PAT[b*128+i]?PAT[b*128+i].name:null)})};
 const bankJSON=b=>({mes_bank:1,engine_id:b,engine:D.engines.length?D.shared[0].opts.split('|')[b]:'',presets:Object.keys(PR).map(Number).filter(n=>Math.floor(n/BS)==b).sort((x,y)=>x-y)
   .map(n=>{const d=defs(b),vals={};PR[n].vals.forEach((v,i)=>{if(i>0&&d[i].name)vals[d[i].name]=v});return{slot:n%BS,name:PR[n].name,values:vals}})});
 const realFetch=window.fetch.bind(window);
 window.fetch=(u,o)=>{u=String(u);
   if(u.includes('/api/state'))return Promise.resolve(new Response(JSON.stringify(state())));
-  if(u.includes('/api/seq'))return Promise.resolve(new Response(JSON.stringify(SQ)));
+  if(u.includes('/api/seq'))return Promise.resolve(new Response(JSON.stringify(seqState())));
   const q=k=>+(new URL(u,location.href).searchParams.get(k)||0);
   if(u.includes('/api/defs'))return Promise.resolve(new Response(JSON.stringify({engine:q('e'),params:defs(q('e')).map(d=>({name:d.name,def:d.def}))})));
   if(u.includes('/api/bank'))return Promise.resolve(new Response(JSON.stringify(bankJSON(q('b')))));
-  if(u.includes('/api/patterns'))return Promise.resolve(new Response(JSON.stringify(PAT.filter(Boolean))));
+  if(u.includes('/api/patterns'))return Promise.resolve(new Response(JSON.stringify(Object.values(PAT).filter(p=>p.user))));
   return realFetch(u,o)};
 
 /* --- Audio: AudioWorklet mit der Klangerzeugung, sonst ScriptProcessor (z. B. bei file://) --- */
@@ -149,8 +150,8 @@ class FakeWS{
     else if(a[0]=='bput'){const [head,name]=line.split('\t'),f=head.split(' ').slice(1).map(Number),n=f[0],vals=f.slice(1);
       if(vals.length==64&&n>=0&&n<NE*BS){vals[0]=Math.floor(n/BS);PR[n]={name:name||'Import',vals};emit('bok')}else emit('err Preset-Import fehlgeschlagen')}
     else if(a[0]=='pput'){const [head,name]=line.split('\t'),f=head.split(' ').slice(1).map(Number),sl=f[0];
-      if(sl>=0&&sl<64&&f.length>=7+32){PAT[sl]={slot:sl,name:name||'Import',bpm:f[1],swing:f[2],gate:f[3],length:f[4],base:f[5],preset:f[6],
-        steps:Array.from({length:16},(_,i)=>[f[7+2*i],f[8+2*i]])};SQ.patterns[sl]=PAT[sl].name;emit('pok')}else emit('err Pattern-Import fehlgeschlagen')}
+      if(sl>=0&&sl<13*128&&f.length>=7+32){PAT[sl]={slot:sl,user:1,name:name||'Import',bpm:f[1],swing:f[2],gate:f[3],length:f[4],base:f[5],preset:f[6],
+        steps:Array.from({length:16},(_,i)=>[f[7+2*i],f[8+2*i]])};emit('pok')}else emit('err Pattern-Import fehlgeschlagen')}
     else if(a[0]=='panic'){SQ.playing=false;post({t:'call',f:'seq_play',a:[0]});post({t:'midi',a:0xB0,b:120,c:0});emit('seq stop')}
     else if(a[0]=='seq'){const c=a[1];
       if(c=='play'||c=='stop'){audio();SQ.playing=c=='play';post({t:'call',f:'seq_play',a:[SQ.playing?1:0]});emit(line)}
@@ -163,8 +164,8 @@ class FakeWS{
       else if(c=='load'){const i=+a[2];if(!PAT[i]){emit('err Pattern-Platz ist leer');continue}
         Object.assign(SQ,JSON.parse(JSON.stringify(PAT[i])),{slot:i});let out='seqreload';if(!line.includes('nosound')&&PAT[i].preset>=0)out+='\n'+(loadPreset(PAT[i].preset)||'');
         post({t:'seqsync',s:SQ});emit(out)}
-      else if(c=='save'){const i=+a[2];SQ.patterns[i]=a.slice(3).join(' ')||('Pattern '+(i+1));SQ.slot=i;
-        PAT[i]={slot:i,name:SQ.patterns[i],bpm:SQ.bpm,swing:SQ.swing,gate:SQ.gate,length:SQ.length,base:SQ.base,preset:ST.cur,steps:JSON.parse(JSON.stringify(SQ.steps))};emit(`seqreload\nmsg Pattern auf Platz ${i+1} gespeichert (nur in der Vorschau)`)}
+      else if(c=='save'){const i=+a[2],nm=a.slice(3).join(' ')||('Pattern '+(i%128+1));SQ.slot=i;
+        PAT[i]={slot:i,user:1,name:nm,bpm:SQ.bpm,swing:SQ.swing,gate:SQ.gate,length:SQ.length,base:SQ.base,preset:ST.cur,steps:JSON.parse(JSON.stringify(SQ.steps))};emit(`seqreload\nmsg Pattern auf Platz ${i%128+1} gespeichert (nur in der Vorschau)`)}
     }
     else if(a[0]=='wifi'||a[0]=='wififorget')emit('msg Vorschau: WLAN wird nur am Gerät geändert');
   }}

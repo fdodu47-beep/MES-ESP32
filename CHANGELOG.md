@@ -1,10 +1,31 @@
 # Änderungsprotokoll – MES Multi-Engine Synth
 
+**Deutsch** · [English](CHANGELOG.en.md)
+
 Die aktuelle Versionsnummer steht in der Datei `VERSION`. Sie wird in die Firmware übernommen und erscheint in der
 Weboberfläche (⚙ Einstellungen), im Startprotokoll über die COM-Buchse und in `firmware/VERSION.txt`.
 
 Schema: **Haupt.Neben.Korrektur**. Neue Funktionen erhöhen die mittlere Zahl, reine Fehlerbehebungen die letzte.
 Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die Hauptnummer 0.
+
+## 0.10.0 – 04.12.2026
+- **Patterns je Engine:** Jede Engine hat eine eigene Bank mit **128 Patterns** (1664 insgesamt), alle mit Werks-Patterns
+  belegt, die zum Klang passen: Basslinien, Arpeggios, Akkorde, Flächen, Melodien, Ostinati, Drum-Grooves (Techno, House,
+  Electro, Breakbeat, Hip-Hop, Trap, Disco, Garage, Dub, Minimal, Rock, Funk, Latin, Half-Time, Shuffle, Ambient),
+  Orgel-Comping, Drones und generative Flächen, dazu experimentelle Patterns. Jedes bringt einen passenden Werksklang
+  derselben Engine mit. Erzeugt von `tools/gen_patterns.py`; der PC-Test spielt alle 1664 Patterns und prüft auf hängende Töne.
+- Die Pattern-Auswahl in Weboberfläche und Panel zeigt die Bank der aktiven Engine; Speichern legt in dieser Bank ab.
+  Neuer Speicherbereich für Patterns: die bis zu 64 Patterns aus 0.9.0 und älter sind nicht mehr sichtbar.
+  Die Komplettsicherung enthält nur noch selbst gespeicherte Patterns; ältere Sicherungen landen in der Bank von Poly VA.
+- **Firmware-Update über WLAN (OTA):** unter ⚙ Einstellungen → Firmware-Update. „Nach Update suchen“ fragt bei GitHub
+  nach der neuesten Version und spielt sie auf Wunsch direkt ein; alternativ eine Datei wählen (App- oder komplette
+  Datei). Zwei App-Bereiche à 3 MB: Geht etwas schief, startet die bisherige Firmware. Presets, Patterns und WLAN
+  bleiben erhalten. **Einmalig** muss diese Version per Kabel geflasht werden (neue Partitionstabelle).
+- **Englische Oberfläche:** Sprachwahl unter ⚙ (voreingestellt nach Browsersprache); übersetzt werden alle Texte,
+  Reglernamen, Schalter und Meldungen. Englische Dokumente: `README.en.md`, `FEATURES.en.md`, `ROADMAP.en.md`,
+  `CHANGELOG.en.md`, `QUICKSTART.en.md`.
+- **Hörprobe** `docs/MES-demo-sounds.mp3` neu: je Engine vier Werks-Patterns mit ihrem Sound.
+- Der Build legt zusätzlich `esp32_usb_synth.bin` (für das Update über WLAN) im Branch `firmware` ab.
 
 ## 0.9.0 – 03.12.2026
 - **Neue Engine „Ambient“ (Nr. 13):** Drone-Flächen aus bis zu 6 verstimmten Oszillatoren je Ton (Klangfarbe stufenlos von

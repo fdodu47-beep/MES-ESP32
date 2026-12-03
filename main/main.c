@@ -241,7 +241,7 @@ void app_main(void)
     synth_init();
     seq_init();
     preset_load(0);
-    pattern_load(0, false);
+    pattern_load(PATTERN_INDEX((int)synth_get_param(P_ENGINE), 0), false);
 
     xTaskCreatePinnedToCore(audio_task, "audio", 4096, NULL, configMAX_PRIORITIES - 4, &s_audio_task, 1);
     usb_audio_midi_init(on_midi, s_audio_task);

@@ -39,15 +39,19 @@ int main(void)
             first = 0;
         }
     printf("],\"patterns\":[");
-    for (int i = 0; i < seq_factory_count(); i++) {
-        seq_pattern_t p;
-        seq_factory_get(i, &p);
-        printf("%s{\"name\":", i ? "," : ""); str(p.name);
-        printf(",\"bpm\":%g,\"swing\":%g,\"gate\":%g,\"length\":%d,\"base\":%d,\"preset\":%d,\"steps\":[",
-               p.bpm, p.swing, p.gate, p.length, p.base_note, p.preset);
-        for (int s = 0; s < SEQ_STEPS; s++) printf("%s[%u,%u]", s ? "," : "", (unsigned)p.steps[s].notes, (unsigned)p.steps[s].flags);
-        printf("]}");
-    }
+    int firstp = 1;
+    for (int b = 0; b < NUM_ENGINES; b++)
+        for (int k = 0; k < seq_factory_bank_count(b); k++) {
+            seq_pattern_t p;
+            int i = SEQ_INDEX(b, k);
+            if (!seq_factory_get(i, &p)) continue;
+            printf("%s{\"index\":%d,\"name\":", firstp ? "" : ",", i); str(p.name);
+            printf(",\"bpm\":%g,\"swing\":%g,\"gate\":%g,\"length\":%d,\"base\":%d,\"preset\":%d,\"steps\":[",
+                   p.bpm, p.swing, p.gate, p.length, p.base_note, p.preset);
+            for (int s = 0; s < SEQ_STEPS; s++) printf("%s[%u,%u]", s ? "," : "", (unsigned)p.steps[s].notes, (unsigned)p.steps[s].flags);
+            printf("]}");
+            firstp = 0;
+        }
     printf("]}\n");
     return 0;
 }

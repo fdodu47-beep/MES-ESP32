@@ -1,5 +1,7 @@
 # MES – Loslegen mit dem ESP32-S3 DevKitC-1 N16R8
 
+**Deutsch** · [English](QUICKSTART.en.md)
+
 Für den ersten Test brauchst du nur das Board und ein USB-C-**Datenkabel** (reine Ladekabel funktionieren nicht). Display und Drehregler können später dazukommen; die Firmware erkennt sie beim Start automatisch.
 
 ## Was liegt wo
@@ -7,6 +9,7 @@ Für den ersten Test brauchst du nur das Board und ein USB-C-**Datenkabel** (rei
 | Datei | Wozu |
 |---|---|
 | `firmware/esp32-usb-synth-komplett.bin` | Die komplette Firmware (Bootloader, Partitionen, Programm) in einer Datei, wird an Adresse **0x0** geflasht. Die neueste Version liegt nach jedem Build im GitHub-Repo im Branch **`firmware`**. |
+| `firmware/esp32_usb_synth.bin` | Nur das Programm, für das **Update über WLAN** (siehe unten) |
 | `firmware/VERSION.txt` | Von welchem Stand die Firmware ist |
 | `docs/webinterface-vorschau.html` | Die Weboberfläche zum Ausprobieren im Browser, ganz ohne Board |
 | `README.md` | Alles im Detail: Engines, Presets, Sequencer, Panel, Gehäuse, Fehlersuche |
@@ -42,6 +45,19 @@ Hat das Board vorher eine andere Firmware, vorher einmal **Erase Flash** klicken
 - **CC0 (Bank Select)** 0–12 wählt die Engine/Bank, **CC3** schaltet die Engine direkt um.
 - Ohne Rechner: der **BOOT**-Taster springt zum nächsten Klang.
 
+## Spätere Updates über WLAN
+
+Ab Version 0.10.0 brauchst du für Updates kein Kabel mehr: **⚙ Einstellungen → Firmware-Update**.
+- **Nach Update suchen** fragt bei GitHub nach einer neueren Version und spielt sie auf Wunsch direkt ein (der Rechner braucht dafür Internet).
+- Oder **Datei wählen** und `esp32_usb_synth.bin` bzw. `esp32-usb-synth-komplett.bin` auswählen, dann **Installieren**.
+- Presets, Patterns und WLAN bleiben erhalten. Klappt etwas nicht, startet die bisherige Firmware.
+
+Flashen per Kabel (Schritt 1) löscht dagegen immer den ganzen Speicher. Vorher unter **Bänke → Komplettsicherung herunterladen** sichern.
+
+## Sprache
+
+Unter **⚙ Einstellungen → Sprache / Language** lässt sich die Oberfläche auf Englisch umstellen.
+
 ## Leistung prüfen
 
 Oben in der Kopfzeile zeigt **„CPU x % · Reserve y ms“**, wie stark der Synth ausgelastet ist. Normal sind eine
@@ -58,4 +74,4 @@ Reserve um 8 ms und eine CPU-Last unter 85 %. Für eine genaue Auswertung unter 
 | WLAN „MES-Synth“ taucht nicht auf | Einmal RST drücken und 10 Sekunden warten |
 | Knackser | Puffer in der DAW vergrößern, testweise Delay auf 0 |
 
-Bei Problemen: Foto vom Board oder die Meldung aus dem Flasher-Fenster schicken.
+Bei Problemen hilft ein Foto vom Board oder die Meldung aus dem Flasher-Fenster, z. B. in einem Issue auf GitHub.

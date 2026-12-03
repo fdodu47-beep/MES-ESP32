@@ -1,6 +1,8 @@
 # MES – Multi-Engine Synth (ESP32-S3)
 
-Version **0.9.0** (siehe `VERSION`) · Funktionen: `FEATURES.md` · Änderungen: `CHANGELOG.md` · Pläne: `ROADMAP.md` · Schnellstart: `LOSLEGEN.md` · Hörprobe: `docs/MES-demo-sounds.mp3` (4 Klänge je Engine, erzeugt mit `test/demo_sounds.c`)
+**Deutsch** · [English](README.en.md)
+
+Version **0.10.0** (siehe `VERSION`) · Funktionen: `FEATURES.md` · Änderungen: `CHANGELOG.md` · Pläne: `ROADMAP.md` · Schnellstart: `LOSLEGEN.md` · Hörprobe: `docs/MES-demo-sounds.mp3` (je Engine 4 Werks-Patterns mit ihrem Sound, erzeugt mit `test/demo_sounds.c`)
 
 **MES** ist ein Synthesizer mit **dreizehn umschaltbaren Klangerzeugungen** für den **ESP32-S3**:
 
@@ -9,8 +11,9 @@ Version **0.9.0** (siehe `VERSION`) · Funktionen: `FEATURES.md` · Änderungen:
 
 - **Audio über USB:** Der Synth meldet sich als USB-Soundkarte (UAC2, 48 kHz, 16 Bit, Stereo) an und erscheint in der DAW als Aufnahmequelle „MES“.
 - **MIDI über USB:** treiberloses USB-MIDI-Gerät (Noten, Velocity, Pitchbend, Modwheel, Sustain, CCs, Bank Select, Program Change).
-- **Step-Sequencer im Gerät:** 16 Schritte, Akkorde, Accent und Tie (bei Mono-Engines = Slide), Swing, synchron zur DAW per MIDI-Clock, 17 Beispiel-Patterns, Drum-Ansicht mit Instrumentnamen.
-- **Weboberfläche über WLAN:** pro Engine ein eigenes Bedienfeld im Stil des Vorbilds, Preset-Bänke, 64 Patterns, Sequencer-Raster, Klaviatur, WLAN-Einstellungen. Eine **Vorschau ohne Gerät** mit dem echten Klang gibt es als HTML-Datei (siehe unten).
+- **Step-Sequencer im Gerät:** 16 Schritte, Akkorde, Accent und Tie (bei Mono-Engines = Slide), Swing, synchron zur DAW per MIDI-Clock. **Je Engine 128 eigene Patterns**, alle mit Werks-Patterns belegt, die zum Klang der Engine passen (Basslinien, Arpeggios, Akkorde, Flächen, Melodien, Drum-Grooves, Drones …). Drum-Ansicht mit Instrumentnamen.
+- **Weboberfläche über WLAN:** pro Engine ein eigenes Bedienfeld, Preset- und Pattern-Bänke, Sequencer-Raster, Klaviatur, WLAN-Einstellungen, Lastanzeige und Leistungsprotokoll, **Deutsch oder Englisch**. Eine **Vorschau ohne Gerät** mit dem echten Klang gibt es als HTML-Datei (siehe unten).
+- **Firmware-Update über WLAN:** neue Firmware direkt in der Weboberfläche einspielen, mit Updateprüfung bei GitHub. Presets, Patterns und WLAN bleiben erhalten.
 - Kein Treiber nötig unter Windows 10/11, macOS und Linux.
 
 Zielhardware: **ESP32-S3-DevKitC-1-N16R8** (Original von Espressif, z. B. bei Reichelt). Andere S3-Boards mit PSRAM gehen auch, siehe „Andere Boards“.
@@ -41,7 +44,7 @@ Die Engine wählst du in der Weboberfläche, am Panel (Seite 5, Regler 7), per M
 
 | Baustein | Details |
 |---|---|
-| Effekte | Kette: Chorus → Delay → Hall. Chorus im Juno-Stil (Modi I, II, I+II, mono → stereo), Stereo-Ping-Pong-Delay (bis 0,75 s), Hall nach Freeverb-Prinzip (Raumgröße, Dämpfung, Anteil; braucht PSRAM) |
+| Effekte | Kette: Chorus → Delay → Hall. Chorus im Stil der Poly-Synths der frühen 80er (Modi I, II, I+II, mono → stereo), Stereo-Ping-Pong-Delay (bis 0,75 s), Hall nach Freeverb-Prinzip (Raumgröße, Dämpfung, Anteil; braucht PSRAM) |
 | Presets | **Je Engine eine Bank mit 128 Plätzen** (13 × 128 = 1664) im Flash, alle Plätze mit Werksklängen: 1–16 von Hand abgestimmt, 17–128 erzeugt `tools/gen_presets.py` aus Klangkategorien je Engine (dazu jeweils ein Block experimenteller Klänge „Exp …“). Gespeichert wird immer in die Bank der aktuellen Engine. Die Werksklänge sind lautheitsausgeglichen (`tools/normalize_presets.py`). |
 
 Die Engine-Namen sind bewusst neutral gehalten; die Vorbilder sind eingetragene Marken ihrer Hersteller.
@@ -53,10 +56,10 @@ Die Engine-Namen sind bewusst neutral gehalten; die Vorbilder sind eingetragene 
 | Raster | 16 Schritte × 25 Töne (2 Oktaven ab frei wählbarem Grundton), mehrere Töne pro Schritt = Akkorde |
 | Pro Schritt | Accent (Velocity 127 statt 92), Tie (gleicher Ton hält in den nächsten Schritt; ein anderer Ton wird angeschlagen, bevor der alte endet, Mono-Engines gleiten dann hinüber = Slide) |
 | Pattern | Tempo 40–240 BPM, Swing 0–50 %, Gate (Tonlänge), Länge 1–16 Schritte |
-| Speicher | 64 Pattern-Plätze im Flash, Plätze 1–17 mit Beispielen. Beim Laden wird auf Wunsch der passende Sound mitgeladen. |
+| Speicher | **Je Engine eine Bank mit 128 Patterns** (13 × 128 = 1664). Die Pattern-Auswahl zeigt immer die Bank der aktiven Engine. Alle Plätze haben Werks-Patterns: zuerst die handgeschriebenen Beispiele unten, dann erzeugt von `tools/gen_patterns.py` passend zur Engine (z. B. Acid: Acid-Linien; Drums: Grooves von Techno bis Latin; Orgel: Comping; Ambient: Drones und generative Flächen; dazu je Engine einige experimentelle „Exp …“). Jedes Pattern bringt einen passenden Werksklang derselben Engine mit, der beim Laden auf Wunsch („mit Sound“) mitgeladen wird. Eigene Patterns überschreiben den Werks-Platz. |
 | Sync | Folgt automatisch der MIDI-Clock der DAW (24 ppqn); MIDI Start/Stop/Continue steuern den Sequencer. Ohne Clock läuft er mit eigenem Tempo. |
 
-Beispiel-Patterns und ihre Sounds:
+Handgeschriebene Beispiel-Patterns (jeweils die ersten Plätze ihrer Engine-Bank):
 
 | Pattern | Tempo | Sound |
 |---|---|---|
@@ -78,7 +81,7 @@ Beispiel-Patterns und ihre Sounds:
 | FM Keys | 96 | E-Piano (FM 4-OP) |
 | String Pad | 84 | Ensemble Strings (String Machine) |
 
-Bedienung: Im Raster klicken oder ziehen setzt bzw. löscht Töne. Leertaste startet/stoppt. Für den Gleichlauf mit der DAW dort MIDI-Clock an „ESP32 Synth MIDI“ senden, dann startet der Sequencer mit der DAW im gleichen Tempo.
+Bedienung: Im Raster klicken oder ziehen setzt bzw. löscht Töne. Leertaste startet/stoppt. Für den Gleichlauf mit der DAW dort MIDI-Clock an „MES“ senden, dann startet der Sequencer mit der DAW im gleichen Tempo.
 
 ## Hardware
 
@@ -114,7 +117,7 @@ Die Firmware erkennt beim Start, was angeschlossen ist. Pins, Displaygröße (24
 | Regler 8 drücken | Sequencer Start/Stop |
 | Kippschalter | Feineinstellung (10× feinere Schritte, Anzeige „FEIN“) |
 
-Auf Seite 5 wählen Regler 1/2 Preset und Pattern (wird nach kurzer Pause geladen), 3–5 Tempo, Swing, Gate. Die LEDs leuchten in der Farbe der Seite, der gedrehte Regler heller, beim laufenden Sequencer wandert ein Lichtpunkt mit. Alle Änderungen erscheinen sofort auch in der Weboberfläche.
+Auf Seite 5 wählen Regler 1/2 Preset und Pattern aus der Bank der aktiven Engine (wird nach kurzer Pause geladen), 3–5 Tempo, Swing, Gate. Die LEDs leuchten in der Farbe der Seite, der gedrehte Regler heller, beim laufenden Sequencer wandert ein Lichtpunkt mit. Alle Änderungen erscheinen sofort auch in der Weboberfläche.
 
 **Falls etwas nicht passt:** Regler reagieren doppelt so schnell → „Zählschritte pro Rastung“ auf 2 stellen. Falsche Drehrichtung → „Drehrichtung umkehren“. Farben falsch → „Farben invertieren“ umschalten. Bild steht auf dem Kopf → „Anzeige um 180° drehen“.
 
@@ -123,7 +126,8 @@ Auf Seite 5 wählen Regler 1/2 Preset und Pattern (wird nach kurzer Pause gelade
 - **Bänke:** Jede Engine hat ihre eigene Bank mit 128 Plätzen. Die Preset-Auswahl oben in der Weboberfläche zeigt immer die Bank der aktiven Engine; am Gerät blättert Regler 1 auf Seite 5 durch dieselbe Bank, die BOOT-Taste springt zum nächsten belegten Platz.
 - **Speichern:** „Speichern“ legt den aktuellen Klang in der Bank seiner Engine ab. Ein Werksklang, den du überschreibst, kommt nach „Löschen“ des Platzes wieder zum Vorschein.
 - **Bänke (Knopf „Bänke“):** Bank auswählen und als `.json`-Datei **exportieren** oder eine Bankdatei **importieren**. Die Werte stehen in der Datei mit Parameternamen, dadurch bleiben Bänke auch nach Firmware-Updates lesbar. Plätze mit gleicher Nummer werden beim Import überschrieben.
-- **Komplettsicherung:** lädt alle 12 Bänke und alle 64 Patterns in eine Datei (`MES-Sicherung-<Datum>.json`); „Sicherung wiederherstellen“ spielt sie zurück. Empfohlen vor jedem Firmware-Update, das die Partitionstabelle ändert.
+- **Komplettsicherung:** lädt alle 13 Preset-Bänke und alle selbst gespeicherten Patterns in eine Datei (`MES-Sicherung-<Datum>.json`); „Sicherung wiederherstellen“ spielt sie zurück. Empfohlen vor jedem Flashen per Kabel (das löscht den Speicher). Sicherungen bis 0.9.0 (64 Pattern-Plätze) landen beim Wiederherstellen in der Pattern-Bank von Poly VA.
+- **Pattern-Bänke:** wie die Presets je Engine 128 Plätze; „Speichern“ im Sequencer legt das Pattern in der Bank der aktiven Engine ab.
 - **Speicherplatz:** 1 MB Flash (NVS) für Presets, Patterns und WLAN-Daten.
 
 ## Gehäuse und Montage
@@ -182,9 +186,18 @@ Maße je nach Hersteller um 1–2 mm abweichend: **vor dem Sägen mit dem Messsc
 
 > Hinweis: Das Gehäuse muss nicht abgeschirmt sein. Bei einer Metallfrontplatte darf sie keine offenen Kontakte berühren; die Unterseite des DevKitC hat Lötstellen, daher die Abstandshalter.
 
+## Firmware-Update über WLAN (OTA)
+
+Ab Version 0.10.0 lässt sich neue Firmware ohne Kabelwechsel einspielen: **⚙ Einstellungen → Firmware-Update**.
+
+- **Nach Update suchen** fragt bei GitHub die neueste Version ab (Branch `firmware`, Datei `VERSION.txt`) und lädt sie auf Wunsch herunter und spielt sie ein. Dafür braucht der Rechner Internet, im Access-Point-Modus des Synths geht das also nicht.
+- **Datei wählen** nimmt eine heruntergeladene Firmware: `esp32_usb_synth.bin` (nur die App) oder `esp32-usb-synth-komplett.bin` (die Oberfläche schneidet die App selbst heraus). Vor dem Einspielen zeigt sie die Version der Datei.
+- Die neue Firmware landet im zweiten App-Bereich (`partitions.csv`: `ota_0`/`ota_1` à 3 MB). Erst wenn sie vollständig und gültig ist, startet der Synth damit; sonst läuft die bisherige weiter. **Presets, Patterns und WLAN bleiben erhalten.**
+- **Einmalig:** Die Version 0.10.0 selbst muss noch per Kabel geflasht werden (neue Partitionstabelle). Flashen per Kabel löscht immer den gesamten Speicher, also vorher „Bänke → Komplettsicherung herunterladen“ und danach wiederherstellen.
+
 ## Ohne Installation: Firmware aus der Cloud, Flashen im Browser
 
-Kurzfassung für den Start: **`LOSLEGEN.md`**. Die neueste fertige Firmware liegt nach jedem Build außerdem im Branch **`firmware`** (Datei `esp32-usb-synth-komplett.bin`).
+Kurzfassung für den Start: **`LOSLEGEN.md`**. Die neueste fertige Firmware liegt nach jedem Build außerdem im Branch **`firmware`**: `esp32-usb-synth-komplett.bin` (Kabel, Adresse 0x0) und `esp32_usb_synth.bin` (Update über WLAN).
 
 Jeder Push baut die Firmware automatisch mit GitHub Actions (siehe `.github/workflows/build.yml`).
 
@@ -195,7 +208,7 @@ Jeder Push baut die Firmware automatisch mit GitHub Actions (siehe `.github/work
 5. Unter **Flash Address** `0x0` eintragen, die Datei `esp32-usb-synth-komplett.bin` auswählen und **Program** klicken.
 6. Nach „Leaving…“ einmal **RESET** drücken. Der Synth startet und meldet sich als Soundkarte und MIDI-Gerät an.
 
-Für spätere Updates genauso vorgehen: Da die USB-Buchse im Betrieb dem Synth gehört, immer zuerst BOOT + RESET drücken.
+Spätere Updates gehen bequemer über WLAN (siehe oben). Per Kabel genauso vorgehen wie hier: Da die USB-Buchse im Betrieb dem Synth gehört, immer zuerst BOOT + RESET drücken.
 
 Die Klangdemos jedes Builds (Engine und alle Sequencer-Patterns) gibt es als Artifact `klangdemo`.
 
@@ -204,7 +217,7 @@ Die Klangdemos jedes Builds (Engine und alle Sequencer-Patterns) gibt es als Art
 Voraussetzung: **ESP-IDF 5.3 oder neuer (5.x)**, siehe die [Installationsanleitung](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/get-started/).
 
 ```bash
-cd esp32-usb-synth
+cd MES-ESP32
 idf.py set-target esp32s3
 idf.py menuconfig          # optional: Menü "MES Multi-Engine Synth"
 idf.py build
@@ -270,9 +283,10 @@ Omni (alle Kanäle). Die CC-Nummer steht in der Oberfläche auch neben jedem Reg
 **Saiten & Mallets:** 102 Modell, 103 Struktur, 104 Härte, 105 Position, 106 Tremolo, 74 Helligkeit, 75 Ausklang, 72 Dämpfung.
 **Orgel:** 102–110 Zugriegel 16' bis 1', 111 Percussion, 112 Percussion schnell, 113 Percussion-Pegel, 114 Klick, 115 Rotor, 116 Rotor-Intensität.
 **Chiptune:** 102 Wellenform, 103 Pulsbreite, 104/105 PWM Rate/Tiefe, 106 Filter, 107 Arpeggio, 108 Arp-Tempo, 109 Vibrato-Verzögerung, 110 Bits, 111 Samplerate-Teiler.
+**Ambient:** 70 Klangfarbe, 102 Dichte, 94 Verstimmung, 103 Schichtung, 104 Drift, 105 Tempo der Bewegung, 106 Filter-Bewegung, 107 Textur, 108 Kammfilter, 117 Hold, 109 Shimmer, 110 Drone-Pegel, 111 Generativ, 112 Tonleiter, 113 Umfang, 114 Ausklang, 115 Helligkeit, 116 Gen-Pegel.
 **Poly DCO:** 102 Lage, 103 Sägezahn, 104 Puls, 105 Pulsbreite, 106 PWM-Quelle, 107 Sub, 108 Rauschen, 109 Hochpass, 110 Hüllkurven-Polarität, 111 VCA-Modus, 112 LFO-Delay, 29 LFO → Cutoff.
 
-**Bank Select (CC 0)** wählt die Bank = Engine (0 Poly VA, 1 Mono 3-OSC, 2 Acid Bass, 3 Poly DCO, 4 FM 4-OP, 5 Drums, 6 String Machine, 7 Wavetable, 8 Macro Osc, 9 Saiten & Mallets, 10 Orgel, 11 Chiptune), danach lädt **Program Change 0–127** den Platz 1–128 dieser Bank. Ohne Bank Select gilt die Bank der aktuellen Engine. MIDI-Clock (0xF8), Start (0xFA), Continue (0xFB) und Stop (0xFC) steuern den Sequencer.
+**Bank Select (CC 0)** wählt die Bank = Engine (0 Poly VA, 1 Mono 3-OSC, 2 Acid Bass, 3 Poly DCO, 4 FM 4-OP, 5 Drums, 6 String Machine, 7 Wavetable, 8 Macro Osc, 9 Saiten & Mallets, 10 Orgel, 11 Chiptune, 12 Ambient), danach lädt **Program Change 0–127** den Platz 1–128 dieser Bank. Ohne Bank Select gilt die Bank der aktuellen Engine. MIDI-Clock (0xF8), Start (0xFA), Continue (0xFB) und Stop (0xFC) steuern den Sequencer.
 
 ## WebSocket-Protokoll
 
@@ -296,31 +310,36 @@ main/
   eng_pluck.c           Engine Saiten & Mallets
   eng_organ.c           Engine Orgel
   eng_chip.c            Engine Chiptune
+  eng_amb.c             Engine Ambient & Drone (mit generativem Teil)
   usb_audio_midi.c/.h   TinyUSB: Audio-Takt, MIDI-Empfang, Steuerrequests
   usb_descriptors.c     USB-Deskriptoren (UAC2 + MIDI, Composite)
   tusb_config.h         TinyUSB-Konfiguration
   presets.c/.h          Preset-Bänke im NVS (13 × 128 Plätze), Import/Export
   presets_factory.c/.h  Werksklänge (128 je Engine; 17–128 in presets_factory_more.inc, erzeugt von tools/gen_presets.py)
   seq.c/.h              Step-Sequencer (plattformunabhängig)
-  seq_factory.c         Beispiel-Patterns
-  patterns.c/.h         Pattern-Speicher im NVS
+  seq_factory.c         Werks-Patterns (128 je Engine; ab Platz der Beispiele in seq_factory_more.inc, erzeugt von tools/gen_patterns.py)
+  patterns.c/.h         Pattern-Bänke im NVS (13 × 128 Plätze)
   panel_ui.c/.h         Bedienoberfläche am Gerät (plattformunabhängig)
   panel_task.c/.h       Anbindung 8Encoder + Display
   encoder8.c/.h         Treiber M5Stack 8Encoder (I²C)
   display.c/.h          Treiber ST7789 (SPI, esp_lcd)
   gfx.c/.h, font_data.c Grafik und Schriften
   wifi.c/.h             WLAN (Heimnetz / Access Point), mDNS
-  web_server.c/.h       HTTP + WebSocket
-  web/index.html        Weboberfläche (wird in die Firmware eingebettet)
+  web_server.c/.h       HTTP + WebSocket, Firmware-Update (POST /api/ota)
+  web/index.html        Weboberfläche, Deutsch/Englisch (wird in die Firmware eingebettet)
   main.c                Tasks, BOOT-Taste, Status-LED
 test/host_test.c        PC-Test der Klangerzeugung (rendert eine WAV-Datei)
-partitions.csv          Partitionstabelle (1 MB NVS für Preset-Bänke, Patterns, WLAN)
+partitions.csv          Partitionstabelle (1 MB NVS, zwei App-Bereiche à 3 MB für Updates über WLAN)
 test/panel_render.c     PC-Test der Display-Seiten (Rohbilder)
 tools/gen_font.py       erzeugt main/font_data.c (DejaVu Sans, Bitstream-Vera-Lizenz)
-test/seq_demo.c         PC-Test des Sequencers (alle Beispiel-Patterns als WAV)
+test/seq_demo.c         PC-Test des Sequencers (alle 1664 Werks-Patterns, hängende Töne, WAV)
+test/demo_sounds.c      Hörprobe docs/MES-demo-sounds.mp3 (je Engine 4 Patterns)
 test/engines_demo.c     PC-Test aller Engines (Pegel, Stabilität, Rechenzeit, WAV)
 test/presets_check.c    PC-Test aller Werksklänge (Pegel, Übersteuerung, hängende Töne)
 tools/normalize_presets.py  Lautheitsausgleich der Werksklänge
+tools/gen_presets.py    erzeugt die Werksklänge 17–128 je Engine
+tools/gen_patterns.py   erzeugt die Werks-Patterns je Engine
+tools/param_dump.c      Parameterliste aller Engines (für die Generatoren)
 tools/preview/          baut die Web-Vorschau mit der Klangerzeugung als WebAssembly
 ```
 
@@ -329,9 +348,11 @@ Aufteilung der Kerne: **Kern 1** übernimmt USB-Interrupt, TinyUSB, MIDI und Aud
 ## Klangerzeugung am PC testen
 
 ```bash
-E="main/synth.c main/eng_va.c main/eng_mono.c main/eng_acid.c main/eng_dco.c main/eng_fm.c main/eng_drum.c main/eng_str.c"
+E="main/synth.c $(ls main/eng_*.c | tr '\n' ' ')"
 gcc -O2 -DSYNTH_HOST -Imain test/engines_demo.c $E -lm -o engines_demo && ./engines_demo engines.wav
+gcc -O2 -DSYNTH_HOST -Imain test/presets_check.c $E main/presets_factory.c -lm -o presets_check && ./presets_check
 gcc -O2 -DSYNTH_HOST -Imain test/seq_demo.c $E main/seq.c main/seq_factory.c main/presets_factory.c -lm -o seq_demo && ./seq_demo seq.wav
+gcc -O2 -DSYNTH_HOST -Imain test/demo_sounds.c $E main/seq.c main/seq_factory.c main/presets_factory.c -lm -o demo_sounds && ./demo_sounds demo.wav
 ```
 
 GitHub Actions macht das bei jedem Push automatisch; die WAV-Dateien liegen dann im Artefakt `klangdemo`.
@@ -342,7 +363,7 @@ GitHub Actions macht das bei jedem Push automatisch; die WAV-Dateien liegen dann
 
 ## Andere Boards
 
-- **N8R8:** In `sdkconfig.defaults` die Zeile `CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y` durch `..._8MB=y` ersetzen.
+- **N8R8:** In `sdkconfig.defaults` die Zeile `CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y` durch `..._8MB=y` ersetzen. Die zwei App-Bereiche à 3 MB passen dann noch (insgesamt 8 MB), aber knapp.
 - **Boards mit Quad-PSRAM (z. B. N8R2, Super Mini):** `CONFIG_SPIRAM_MODE_OCT=y` entfernen. Ohne PSRAM ist das Delay auf 0,25 s begrenzt.
 - **Boards mit nur einer USB-Buchse am nativen USB:** Flashen über diese Buchse geht nur im Download-Modus (BOOT halten, einstecken). Log-Ausgabe dann über einen USB-UART-Adapter an GPIO43/44.
 
@@ -355,12 +376,13 @@ GitHub Actions macht das bei jedem Push automatisch; die WAV-Dateien liegen dann
 | Knackser | Lastanzeige in der Kopfzeile beobachten (Reserve sollte über 4 ms bleiben). Unter ⚙ Einstellungen das Leistungsprotokoll einschalten, die betroffenen Klänge spielen und die CSV-Datei auswerten bzw. weitergeben. DAW-Puffer vergrößern, Delay-Anteil testweise auf 0 |
 | Delay nur kurz | PSRAM wird nicht erkannt: PSRAM-Modus (Octal/Quad) in `sdkconfig.defaults` prüfen |
 | `.local` geht nicht | IP-Adresse aus dem Log bzw. Einstellungsdialog verwenden |
+| Update-Suche findet nichts | Der Rechner braucht Internet (nicht im Access-Point-Modus des Synths), das Repo muss öffentlich sein. Alternativ die Datei aus dem Branch `firmware` herunterladen und unter „Datei wählen“ einspielen |
 | Build-Fehler in TinyUSB | Version `espressif/tinyusb ~0.21.0` beibehalten. TinyUSB ändert seine Schnittstellen zwischen Versionen. |
 
 ## Versionen und Pläne
 
-Die Versionsnummer steht in `VERSION` (erscheint unter ⚙ Einstellungen und im Startprotokoll). Änderungen je Version: `CHANGELOG.md`, Funktionsübersicht: `FEATURES.md`, geplante Funktionen: `ROADMAP.md`.
+Die Versionsnummer steht in `VERSION` (erscheint in der Kopfzeile der Weboberfläche, unter ⚙ Einstellungen und im Startprotokoll). Änderungen je Version: `CHANGELOG.md`, Funktionsübersicht: `FEATURES.md`, geplante Funktionen: `ROADMAP.md`.
 
 ## Lizenz
 
-Eigener Code: frei verwendbar (MIT). TinyUSB, ESP-IDF und Komponenten unterliegen ihren eigenen Lizenzen. Die eingebettete Schrift DejaVu Sans steht unter der Bitstream-Vera-Lizenz.
+Eigener Code: MIT-Lizenz (siehe `LICENSE`). TinyUSB, ESP-IDF und Komponenten unterliegen ihren eigenen Lizenzen. Die eingebettete Schrift DejaVu Sans steht unter der Bitstream-Vera-Lizenz.

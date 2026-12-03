@@ -32,7 +32,8 @@
  *
  * HTTP: /api/state (Parameter der aktuellen Engine, Presets ihrer Bank),
  *       /api/seq, /api/defs?e=<engine>, /api/bank?b=<bank> (Export als JSON),
- *       /api/patterns (alle Patterns als JSON)
+ *       /api/patterns (selbst gespeicherte Patterns aller Bänke als JSON),
+ *       POST /api/ota (Firmware-Update über WLAN)
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -46,6 +47,7 @@
 #include "esp_heap_caps.h"
 #include "esp_timer.h"
 #include "esp_app_desc.h"
+#include "esp_ota_ops.h"
 #include "synth.h"
 #include "presets.h"
 #include "seq.h"
@@ -142,7 +144,7 @@ static void handle_seq(httpd_req_t *req, char *args)
         char *name = rest + n;
         while (*name == ' ') name++;
         if (pattern_save(a, name) == ESP_OK) {
-            snprintf(out, sizeof(out), "seqreload\nmsg Pattern auf Platz %d gespeichert", a + 1);
+            snprintf(out, sizeof(out), "seqreload\nmsg Pattern auf Platz %d gespeichert", a % PATTERN_SLOTS + 1);
             web_broadcast(out);
         } else {
             ws_reply(req, "err Pattern konnte nicht gespeichert werden");
@@ -386,7 +388,7 @@ static esp_err_t bank_handler(httpd_req_t *req)
     return httpd_resp_send_chunk(req, NULL, 0);
 }
 
-/* Alle Patterns (für die Komplettsicherung) */
+/* Selbst gespeicherte Patterns aller Bänke (für die Komplettsicherung; Werks-Patterns sind ohnehin im Gerät) */
 static esp_err_t patterns_handler(httpd_req_t *req)
 {
     char *b = malloc(1024);
@@ -394,9 +396,9 @@ static esp_err_t patterns_handler(httpd_req_t *req)
     httpd_resp_set_type(req, "application/json; charset=utf-8");
     httpd_resp_send_chunk(req, "[", 1);
     bool first = true;
-    for (int slot = 0; slot < PATTERN_SLOTS; slot++) {
+    for (int slot = 0; slot < PATTERN_TOTAL; slot++) {
         seq_pattern_t p;
-        if (!pattern_get(slot, &p)) continue;
+        if (!pattern_get_user(slot, &p)) continue;
         char safe[SEQ_NAME_LEN];
         p.name[SEQ_NAME_LEN - 1] = 0;
         json_str(safe, sizeof(safe), p.name);
@@ -411,6 +413,55 @@ static esp_err_t patterns_handler(httpd_req_t *req)
     httpd_resp_send_chunk(req, "]", 1);
     free(b);
     return httpd_resp_send_chunk(req, NULL, 0);
+}
+
+/* Firmware-Update über WLAN (OTA): POST /api/ota mit der App-Datei (esp32_usb_synth.bin) als Rumpf.
+ * Die neue Firmware landet im jeweils anderen App-Bereich; erst wenn sie vollständig und gültig ist,
+ * wird sie als Startbereich eingetragen und der Synth startet neu. Presets, Patterns und WLAN bleiben. */
+static volatile bool s_ota_busy;
+static esp_err_t ota_handler(httpd_req_t *req)
+{
+    if (s_ota_busy) { httpd_resp_set_status(req, "409 Conflict"); return httpd_resp_sendstr(req, "Es läuft bereits ein Update"); }
+    const esp_partition_t *part = esp_ota_get_next_update_partition(NULL);
+    if (!part) { httpd_resp_set_status(req, "500 Internal Server Error"); return httpd_resp_sendstr(req, "Kein Update-Bereich: zuerst einmal per Kabel die aktuelle Firmware flashen"); }
+    int total = req->content_len;
+    if (total < 64 * 1024 || (size_t)total > part->size) {
+        httpd_resp_set_status(req, "400 Bad Request");
+        return httpd_resp_sendstr(req, "Datei hat eine unpassende Größe");
+    }
+    s_ota_busy = true;
+    ESP_LOGI(TAG, "OTA: %d Bytes nach %s", total, part->label);
+    synth_panic();
+    esp_ota_handle_t h = 0;
+    esp_err_t err = esp_ota_begin(part, OTA_WITH_SEQUENTIAL_WRITES, &h);
+    char *buf = malloc(4096);
+    int done = 0, retries = 0;
+    while (err == ESP_OK && buf && done < total) {
+        int want = total - done < 4096 ? total - done : 4096;
+        int r = httpd_req_recv(req, buf, want);
+        if (r == HTTPD_SOCK_ERR_TIMEOUT && ++retries < 5) continue;
+        if (r <= 0) { err = ESP_FAIL; break; }
+        retries = 0;
+        if (done == 0 && (r < 1 || (uint8_t)buf[0] != 0xE9)) { err = ESP_ERR_INVALID_VERSION; break; }   /* keine App-Datei */
+        err = esp_ota_write(h, buf, r);
+        done += r;
+    }
+    free(buf);
+    if (err == ESP_OK) err = esp_ota_end(h);       /* prüft die Datei (Prüfsumme, Format) */
+    else if (h) esp_ota_abort(h);
+    if (err == ESP_OK) err = esp_ota_set_boot_partition(part);
+    s_ota_busy = false;
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "OTA fehlgeschlagen: %s", esp_err_to_name(err));
+        httpd_resp_set_status(req, "400 Bad Request");
+        char msg[96];
+        snprintf(msg, sizeof(msg), "Update fehlgeschlagen (%s) – die bisherige Firmware bleibt aktiv", esp_err_to_name(err));
+        return httpd_resp_sendstr(req, msg);
+    }
+    httpd_resp_sendstr(req, "ok");
+    web_broadcast("msg Firmware-Update erfolgreich – der Synth startet neu …");
+    xTaskCreate(restart_task, "restart", 2048, NULL, 5, NULL);
+    return ESP_OK;
 }
 
 static esp_err_t seq_handler(httpd_req_t *req)
@@ -469,7 +520,8 @@ void web_server_start(void)
     cfg.lru_purge_enable = true;
     cfg.core_id = 0;
     cfg.stack_size = 6144;
-    cfg.max_uri_handlers = 12;
+    cfg.max_uri_handlers = 14;
+    cfg.recv_wait_timeout = 15;    /* Firmware-Upload */
     if (httpd_start(&s_server, &cfg) != ESP_OK) {
         ESP_LOGE(TAG, "HTTP-Server konnte nicht starten");
         return;
@@ -481,6 +533,7 @@ void web_server_start(void)
         { .uri = "/api/defs",  .method = HTTP_GET, .handler = defs_handler },
         { .uri = "/api/bank",  .method = HTTP_GET, .handler = bank_handler },
         { .uri = "/api/patterns", .method = HTTP_GET, .handler = patterns_handler },
+        { .uri = "/api/ota",   .method = HTTP_POST, .handler = ota_handler },
         { .uri = "/ws",        .method = HTTP_GET, .handler = ws_handler, .is_websocket = true },
     };
     for (size_t i = 0; i < sizeof(uris) / sizeof(uris[0]); i++) httpd_register_uri_handler(s_server, &uris[i]);

@@ -1,6 +1,6 @@
 /*
- * Sequencer-Patterns: 64 Speicherplätze im NVS, Plätze 1-8 mit Beispiel-Patterns
- * als Vorgabe (seq_factory.c).
+ * Sequencer-Patterns: je Engine eine Bank mit 128 Plätzen (13 × 128) im NVS.
+ * Nicht selbst belegte Plätze liefern das Werks-Pattern (seq_factory.c).
  */
 #include <stdio.h>
 #include <string.h>
@@ -13,7 +13,7 @@
 #include "patterns.h"
 
 static const char *TAG = "patterns";
-#define NVS_NS "patterns"
+#define NVS_NS "mes_patterns"   /* neuer Namensraum: die 64 Plätze bis 0.9.0 lagen in "patterns" */
 
 static int s_current = 0;
 static SemaphoreHandle_t s_lock;
@@ -25,13 +25,17 @@ static void lock(void)
 }
 static void unlock(void) { xSemaphoreGive(s_lock); }
 
-static void key_for(int slot, char *key) { snprintf(key, 8, "s%02d", slot); }
+static bool valid(int slot) { return slot >= 0 && slot < PATTERN_TOTAL; }
+static void key_for(int slot, char *key)
+{
+    snprintf(key, 16, "b%02up%03u", (unsigned)(slot / PATTERN_SLOTS) % 100u, (unsigned)(slot % PATTERN_SLOTS) % 1000u);
+}
 
 static bool read_slot(int slot, seq_pattern_t *p)
 {
     nvs_handle_t h;
     if (nvs_open(NVS_NS, NVS_READONLY, &h) != ESP_OK) return false;
-    char key[8];
+    char key[16];
     key_for(slot, key);
     size_t len = sizeof(*p);
     esp_err_t err = nvs_get_blob(h, key, p, &len);
@@ -46,7 +50,7 @@ static bool get_slot(int slot, seq_pattern_t *p)
 
 esp_err_t pattern_load(int slot, bool with_sound)
 {
-    if (slot < 0 || slot >= PATTERN_SLOTS) return ESP_ERR_INVALID_ARG;
+    if (!valid(slot)) return ESP_ERR_INVALID_ARG;
     seq_pattern_t p;
     lock();
     bool ok = get_slot(slot, &p);
@@ -55,23 +59,23 @@ esp_err_t pattern_load(int slot, bool with_sound)
     seq_load(&p);
     s_current = slot;
     if (with_sound && p.preset >= 0) preset_load(p.preset);
-    ESP_LOGI(TAG, "Pattern %d '%s' geladen", slot + 1, p.name);
+    ESP_LOGI(TAG, "Pattern %d/%d '%s' geladen", slot / PATTERN_SLOTS, slot % PATTERN_SLOTS + 1, p.name);
     return ESP_OK;
 }
 
 esp_err_t pattern_save(int slot, const char *name)
 {
-    if (slot < 0 || slot >= PATTERN_SLOTS) return ESP_ERR_INVALID_ARG;
+    if (!valid(slot)) return ESP_ERR_INVALID_ARG;
     if (name && name[0]) seq_set_name(name);
     seq_pattern_t p;
     memcpy(&p, seq_get(), sizeof(p));
     p.magic = SEQ_MAGIC;
-    if (!p.name[0]) snprintf(p.name, sizeof(p.name), "Pattern %d", slot + 1);
+    if (!p.name[0]) snprintf(p.name, sizeof(p.name), "Pattern %d", slot % PATTERN_SLOTS + 1);
     lock();
     nvs_handle_t h;
     esp_err_t err = nvs_open(NVS_NS, NVS_READWRITE, &h);
     if (err == ESP_OK) {
-        char key[8];
+        char key[16];
         key_for(slot, key);
         err = nvs_set_blob(h, key, &p, sizeof(p));
         if (err == ESP_OK) err = nvs_commit(h);
@@ -84,12 +88,12 @@ esp_err_t pattern_save(int slot, const char *name)
 
 esp_err_t pattern_erase(int slot)
 {
-    if (slot < 0 || slot >= PATTERN_SLOTS) return ESP_ERR_INVALID_ARG;
+    if (!valid(slot)) return ESP_ERR_INVALID_ARG;
     lock();
     nvs_handle_t h;
     esp_err_t err = nvs_open(NVS_NS, NVS_READWRITE, &h);
     if (err == ESP_OK) {
-        char key[8];
+        char key[16];
         key_for(slot, key);
         err = nvs_erase_key(h, key);
         if (err == ESP_ERR_NVS_NOT_FOUND) err = ESP_OK;
@@ -104,16 +108,25 @@ int pattern_current(void) { return s_current; }
 
 bool pattern_get(int slot, seq_pattern_t *p)
 {
-    if (slot < 0 || slot >= PATTERN_SLOTS) return false;
+    if (!valid(slot)) return false;
     lock();
     bool ok = get_slot(slot, p);
     unlock();
     return ok;
 }
 
+bool pattern_get_user(int slot, seq_pattern_t *p)
+{
+    if (!valid(slot)) return false;
+    lock();
+    bool ok = read_slot(slot, p);
+    unlock();
+    return ok;
+}
+
 esp_err_t pattern_put(int slot, const seq_pattern_t *src)
 {
-    if (slot < 0 || slot >= PATTERN_SLOTS) return ESP_ERR_INVALID_ARG;
+    if (!valid(slot)) return ESP_ERR_INVALID_ARG;
     seq_pattern_t p;
     memcpy(&p, src, sizeof(p));
     p.magic = SEQ_MAGIC;
@@ -122,7 +135,7 @@ esp_err_t pattern_put(int slot, const seq_pattern_t *src)
     nvs_handle_t h;
     esp_err_t err = nvs_open(NVS_NS, NVS_READWRITE, &h);
     if (err == ESP_OK) {
-        char key[8];
+        char key[16];
         key_for(slot, key);
         err = nvs_set_blob(h, key, &p, sizeof(p));
         if (err == ESP_OK) err = nvs_commit(h);
@@ -137,13 +150,14 @@ static void json_safe(char *s)
     for (; *s; s++) if (*s == '"' || *s == '\\' || (unsigned char)*s < 0x20) *s = '\'';
 }
 
-size_t pattern_list_json(char *buf, size_t cap)
+size_t pattern_list_json(int bank, char *buf, size_t cap)
 {
+    if (bank < 0 || bank >= PATTERN_BANKS) bank = 0;
     size_t n = snprintf(buf, cap, "[");
     lock();
     for (int i = 0; i < PATTERN_SLOTS && n < cap; i++) {
         seq_pattern_t p;
-        if (get_slot(i, &p)) {
+        if (get_slot(PATTERN_INDEX(bank, i), &p)) {
             p.name[SEQ_NAME_LEN - 1] = 0;
             json_safe(p.name);
             n += snprintf(buf + n, cap - n, "%s\"%s\"", i ? "," : "", p.name);
@@ -159,26 +173,28 @@ size_t pattern_list_json(char *buf, size_t cap)
 size_t pattern_state_json(char *buf, size_t cap)
 {
     const seq_pattern_t *p = seq_get();
+    int bank = (int)synth_get_param(P_ENGINE);
     char name[SEQ_NAME_LEN];
     strlcpy(name, p->name, sizeof(name));
     json_safe(name);
     size_t n = snprintf(buf, cap,
                         "{\"name\":\"%s\",\"bpm\":%g,\"swing\":%g,\"gate\":%g,\"length\":%d,\"base\":%d,"
-                        "\"preset\":%d,\"playing\":%s,\"ext\":%s,\"slot\":%d,\"steps\":[",
+                        "\"preset\":%d,\"playing\":%s,\"ext\":%s,\"slot\":%d,\"pbank\":%d,\"pbs\":%d,\"steps\":[",
                         name, p->bpm, p->swing, p->gate, p->length, p->base_note, p->preset,
-                        seq_is_playing() ? "true" : "false", seq_external_clock() ? "true" : "false", s_current);
+                        seq_is_playing() ? "true" : "false", seq_external_clock() ? "true" : "false", s_current,
+                        bank, PATTERN_SLOTS);
     for (int i = 0; i < SEQ_STEPS && n < cap; i++)
         n += snprintf(buf + n, cap - n, "%s[%lu,%u]", i ? "," : "",
                       (unsigned long)p->steps[i].notes, (unsigned)p->steps[i].flags);
     if (n < cap) n += snprintf(buf + n, cap - n, "],\"patterns\":");
-    if (n < cap) n += pattern_list_json(buf + n, cap - n);
+    if (n < cap) n += pattern_list_json(bank, buf + n, cap - n);
     if (n < cap) n += snprintf(buf + n, cap - n, "}");
     return n;
 }
 
 bool pattern_get_name(int slot, char *buf, int len)
 {
-    if (slot < 0 || slot >= PATTERN_SLOTS) return false;
+    if (!valid(slot)) return false;
     seq_pattern_t p;
     lock();
     bool ok = get_slot(slot, &p);

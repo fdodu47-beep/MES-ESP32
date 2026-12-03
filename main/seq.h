@@ -71,8 +71,12 @@ void seq_set_length(int length);
 void seq_set_base(int base_note);
 void seq_set_name(const char *name);
 
-/* Werks-Patterns (seq_factory.c) */
-int  seq_factory_count(void);
+/* Werks-Patterns (seq_factory.c): je Engine eine Bank mit SEQ_BANK_SIZE Plätzen,
+ * globaler Index = Bank * SEQ_BANK_SIZE + Platz (wie bei den Presets) */
+#define SEQ_BANK_SIZE 128
+#define SEQ_INDEX(bank, slot) ((bank) * SEQ_BANK_SIZE + (slot))
+int  seq_factory_count(void);                     /* Anzahl aller Werks-Patterns */
+int  seq_factory_bank_count(int bank);            /* belegte Plätze einer Bank */
 bool seq_factory_get(int index, seq_pattern_t *out);
 
 #ifdef __cplusplus

@@ -1,0 +1,388 @@
+# MES – Multi-Engine Synth (ESP32-S3)
+
+[Deutsch](README.md) · **English**
+
+Version **0.10.0** (see `VERSION`) · Features: `FEATURES.en.md` · Changes: `CHANGELOG.en.md` · Plans: `ROADMAP.en.md` · Quick start: `QUICKSTART.en.md` · Audio demo: `docs/MES-demo-sounds.mp3` (four factory patterns with their sound per engine, rendered with `test/demo_sounds.c`)
+
+**MES** is a synthesizer with **thirteen switchable sound engines** for the **ESP32-S3**:
+
+- **Engines:** Poly VA, Mono 3-OSC (in the style of the classic mono synths of the 70s), Acid Bass (in the style of the bass machines of the 80s, with accent and slide), Poly DCO (in the style of the poly synths of the early 80s), FM 4-OP, Drums (synthetic drum kit), String Machine, Wavetable, Macro Osc (8 models), Strings & Mallets (physical modelling), Organ (drawbars + rotor), Chiptune, Ambient (drone textures with generative notes).
+- **Presets:** one bank with **128 slots** per engine, all 128 filled with factory sounds (1664 in total, including experimental sounds "Exp …" per engine), loudness-matched. Export/import banks as files, full backup of all banks and patterns, MIDI Bank Select. The engine belongs to the preset and changes when it is loaded.
+
+- **Audio over USB:** the synth appears as a USB sound card (UAC2, 48 kHz, 16 bit, stereo) and shows up in the DAW as recording source "MES".
+- **MIDI over USB:** class-compliant USB MIDI device (notes, velocity, pitch bend, mod wheel, sustain, CCs, Bank Select, Program Change).
+- **Step sequencer in the device:** 16 steps, chords, accent and tie (= slide for mono engines), swing, synchronised to the DAW via MIDI clock. **128 patterns per engine**, all filled with factory patterns that suit the engine's sound (bass lines, arpeggios, chords, pads, melodies, drum grooves, drones …). Drum view with instrument names.
+- **Web interface over Wi-Fi:** a panel per engine, preset and pattern banks, sequencer grid, keyboard, Wi-Fi settings, load display and performance log, **German or English**. A **preview without device** with the real sound is available as an HTML file (see below).
+- **Firmware update over Wi-Fi:** install new firmware right from the web interface, with update check on GitHub. Presets, patterns and Wi-Fi are kept.
+- No driver needed on Windows 10/11, macOS and Linux.
+
+Target hardware: **ESP32-S3-DevKitC-1-N16R8** (original by Espressif or compatible). Other S3 boards with PSRAM work too, see "Other boards".
+
+> **Status:** the firmware builds cleanly in the cloud (GitHub Actions, ESP-IDF 5.4, TinyUSB 0.21), the sound generation is tested on the PC (`test/`). On the ESP32-S3 DevKitC-1 N16R8, USB audio, USB MIDI and the web interface run; the control panel and the enclosure are not tested yet.
+
+---
+
+## Sound generation
+
+Choose the engine in the web interface, on the panel (page 5, encoder 7), via MIDI CC 3 or simply by loading a preset. Effects, drive and master apply to all engines.
+
+| Engine | Structure |
+|---|---|
+| **Poly VA** | 8 voices, 2 oscillators (saw/square with PWM/tri/sine, PolyBLEP) + noise, resonant state-variable filter (LP/BP/HP), 2× ADSR, LFO to pitch and cutoff |
+| **Mono 3-OSC** | monophonic (last-note priority, single trigger), 3 oscillators in footages 32'–2' with 6 waveforms each, osc 3 also as LFO ("Lo"), mixer with noise (drive = mixer overdrive), non-linear 24 dB cascade filter (2× oversampled, emphasis up to self-oscillation), filter and loudness contour (ADS + decay switch), keyboard control 0/⅓/⅔/1, glide (off/always/legato), modulation from osc 3 and noise to oscillators and/or filter, mod wheel = mod amount, slight oscillator drift |
+| **Acid Bass** | monophonic, saw or square, resonant filter with 3-pole tap and high-pass in the feedback path, env mod, decay, accent (velocity ≥ 110: louder, short decay, filter "wah" that builds up over accent sequences), slide (legato notes glide, via tie in the sequencer), drive acts after the filter here |
+| **FM 4-OP** | 8 voices, 4 operators with ratio + fine, level, waveform (sine/half/abs/quarter) and own ADSR, 8 algorithms (diagram in the interface), feedback on operator 4, velocity → modulators (brightness), LFO to pitch and volume |
+| **Drums** | synthetic kit: kick (tune, decay, punch, click), snare (two tones + noise, snappy), clap, three toms, closed/open hi-hat (open is choked), cymbal (six inharmonic squares as in the analogue originals), rimshot, cowbell. Notes as in General MIDI: 36 kick, 37 rimshot, 38 snare, 39 clap, 41/45/48 toms, 42 closed hi-hat, 46 open, 49 cymbal, 56 cowbell |
+| **String Machine** | 16 voices, registers 16'/8'/4' (strings = sawtooth, brass = square), shared tone filter, AR envelope, vibrato, ensemble with three delays offset by 120°, 4-stage phaser with feedback |
+| **Wavetable** | 8 voices, 4 tables (analogue, formant, glass, digital) with 16 waves each, generated additively and band-limited at start-up, position via mod envelope and LFO, unison detune, sub sine, resonant low-pass |
+| **Macro Osc** | 6 voices, 8 models (VA, wavefolder, FM 2-OP, formant/vowels, additive, chord, swarm, noise filter) with harmonics/timbre/morph, low-pass gate (percussive or sustained), envelope and LFO to timbre/morph. Inspired by modern macro oscillator modules, own code |
+| **Strings & Mallets** | 8 voices, physical modelling: string (Karplus-Strong with pluck position and stiffness), marimba, vibraphone, bell, tube (modal synthesis with 6 resonators), hardness, position, damping, tremolo |
+| **Organ** | 12 voices, 9 drawbars (16' to 1', 0–8 each), percussion 2nd/3rd (single trigger), key click, drive as overdrive, rotor effect with horn and bass rotor (slow/fast with ramp time, mod wheel switches) |
+| **Chiptune** | 4 voices, pulse (PWM), 4-bit triangle, saw, noise (LFSR), pulse+triangle, ADSR, multimode filter, arpeggio (up, up+down), delayed vibrato, bitcrusher, sample rate divider |
+| **Ambient** | 4 drone voices with up to 6 detuned oscillators each (sine → triangle → saw → noise band, continuous), stacking (octave, fifth, major, minor, sus), slow random motion of pitch, partials and filter, noise texture with crackle, comb filter on the lowest note, shimmer (fed back one octave up), attack/release up to 30 s, hold. **Generative:** while a key is held (or hold is on), the engine plays its own notes of a scale (major, minor, pentatonic, Dorian, Lydian, whole tone, fifths) around the held note |
+| **Poly DCO** | 6 voices, sawtooth + pulse + sub oscillator at the same time, PWM from LFO/envelope/manual, noise, 4-step high-pass, 24 dB filter with envelope (normal/inverted), LFO and key tracking, one ADSR for filter and VCA (VCA optionally gate), triangle LFO with fade-in delay |
+
+| Block | Details |
+|---|---|
+| Effects | Chain: chorus → delay → reverb. Chorus in the style of the poly synths of the early 80s (modes I, II, I+II, mono → stereo), stereo ping-pong delay (up to 0.75 s), reverb based on the Freeverb principle (room size, damping, mix; needs PSRAM) |
+| Presets | **One bank with 128 slots per engine** (13 × 128 = 1664) in flash, all slots with factory sounds: 1–16 hand-tuned, 17–128 generated by `tools/gen_presets.py` from sound categories per engine (plus a block of experimental sounds "Exp …" each). Saving always goes to the bank of the current engine. The factory sounds are loudness-matched (`tools/normalize_presets.py`). |
+
+The engine names are deliberately neutral; the originals are registered trademarks of their manufacturers.
+
+## Sequencer
+
+| Property | Details |
+|---|---|
+| Grid | 16 steps × 25 notes (2 octaves from a freely selectable root note), several notes per step = chords |
+| Per step | Accent (velocity 127 instead of 92), tie (the same note holds into the next step; a different note is triggered before the old one ends, mono engines then glide = slide) |
+| Pattern | Tempo 40–240 BPM, swing 0–50 %, gate (note length), length 1–16 steps |
+| Storage | **One bank with 128 patterns per engine** (13 × 128 = 1664). The pattern selection always shows the bank of the active engine. All slots have factory patterns: first the hand-written examples below, then patterns generated by `tools/gen_patterns.py` to suit the engine (e.g. Acid: acid lines; Drums: grooves from techno to Latin; Organ: comping; Ambient: drones and generative textures; plus a few experimental "Exp …" per engine). Each pattern brings a matching factory sound of the same engine, which is loaded with it if "with sound" is ticked. Your own patterns overwrite the factory slot. |
+| Sync | Follows the DAW's MIDI clock automatically (24 ppqn); MIDI start/stop/continue control the sequencer. Without clock it runs at its own tempo. |
+
+Hand-written example patterns (the first slots of their engine bank):
+
+| Pattern | Tempo | Sound |
+|---|---|---|
+| Acid Line | 126 | Acid Classic (Acid Bass) |
+| Berlin Arp | 118 | Pluck |
+| Techno Bass | 130 | Sub Bass |
+| House Stabs | 124 | Chord Stab |
+| Ambient Pad | 80 | Warm Pad |
+| Trance Gate | 138 | Trance Saw |
+| Synthpop Bass | 112 | Saw Bass |
+| Melodie | 100 | Square Lead |
+| Acid Slide | 132 | Squelch (Acid Bass) |
+| Mono Lead | 110 | Classic Lead (Mono 3-OSC) |
+| Funk Mono | 104 | Funk Bass (Mono 3-OSC) |
+| DCO Stabs | 120 | Poly Brass (Poly DCO) |
+| Techno 909 | 130 | Kit 909 (Drums) |
+| Electro 808 | 112 | Kit 808 (Drums) |
+| House Groove | 124 | Kit 909 (Drums) |
+| FM Keys | 96 | E-Piano (FM 4-OP) |
+| String Pad | 84 | Ensemble Strings (String Machine) |
+
+Operation: clicking or dragging in the grid sets or clears notes. Space starts/stops. To run in sync with the DAW, send MIDI clock to "MES" there; the sequencer then starts with the DAW at the same tempo.
+
+## Hardware
+
+- ESP32-S3-DevKitC-1-N16R8 (two USB-C ports)
+- USB-C **data cable**
+- Nothing else: the status LED (RGB) and the BOOT button are already on the board.
+
+The two ports have different jobs:
+
+| Port | Label | Job |
+|---|---|---|
+| UART | "UART" / "COM" | Flashing and log output |
+| USB | "USB" | Audio + MIDI to the computer (after flashing) |
+
+## Control panel: 8 encoders + display (optional)
+
+Without the panel everything works via web and MIDI as before. Connections:
+
+| Part | Connection on the DevKitC |
+|---|---|
+| **M5Stack Unit 8Encoder** (I²C, Grove cable) | red → **5V**, black → **GND**, yellow (SDA) → **GPIO1**, white (SCL) → **GPIO2** |
+| **ST7789 display** (e.g. Waveshare 1.3" 240×240) | VCC → **3V3**, GND → **GND**, DIN → **GPIO11**, CLK → **GPIO12**, CS → **GPIO10**, DC → **GPIO9**, RST → **GPIO14**, BL → **GPIO13** |
+
+The firmware detects at start-up what is connected. Pins, display size (240×240 or 240×320), direction and sensitivity can be changed in `menuconfig` under "MES Multi-Engine Synth → Bedienpanel". The panel display is currently in German.
+
+**Operation**
+
+| Action | Effect |
+|---|---|
+| Turn encoders 1–8 | Change the parameters of the current page (turn fast = bigger steps) |
+| Press encoders 1–5 | Select the page. Pages 1–3 belong to the active engine (e.g. Poly VA: oscillators, filter, amp & LFO; Mono 3-OSC: oscillators, mixer & mod, filter & env), 4 effects, 5 preset & sequencer (engine selection on encoder 7) |
+| Press encoder 6 / 7 | Previous / next preset |
+| Press encoder 8 | Sequencer start/stop |
+| Toggle switch | Fine adjustment (10× finer steps, display shows "FEIN") |
+
+On page 5, encoders 1/2 select preset and pattern from the bank of the active engine (loaded after a short pause), 3–5 tempo, swing, gate. The LEDs light up in the page colour, the encoder being turned brighter, and with the sequencer running a dot of light moves along. All changes appear immediately in the web interface too.
+
+**If something is off:** encoders react twice as fast → set "steps per detent" to 2. Wrong direction → "reverse direction". Wrong colours → toggle "invert colours". Picture upside down → "rotate display by 180°".
+
+## Presets, banks and backup
+
+- **Banks:** every engine has its own bank with 128 slots. The preset selection at the top of the web interface always shows the bank of the active engine; on the device, encoder 1 on page 5 browses the same bank, the BOOT button jumps to the next used slot.
+- **Saving:** "Save" stores the current sound in the bank of its engine. A factory sound you overwrite reappears after the slot is erased.
+- **Banks (button "Banks"):** choose a bank and **export** it as a `.json` file or **import** a bank file. The values are stored with parameter names, so banks stay readable after firmware updates. Slots with the same number are overwritten on import.
+- **Full backup:** downloads all 13 preset banks and all patterns you saved yourself into one file (`MES-Sicherung-<date>.json`); "Restore backup" plays it back. Recommended before every flash by cable (which erases the memory). Backups up to 0.9.0 (64 pattern slots) end up in the Poly VA pattern bank when restored.
+- **Pattern banks:** like the presets, 128 slots per engine; "Save" in the sequencer stores the pattern in the bank of the active engine.
+- **Storage:** 1 MB flash (NVS) for presets, patterns and Wi-Fi data.
+
+## Enclosure and assembly
+
+A **sloped console enclosure** is ideal for the synth, the 8Encoder and the display: display and encoders are easy to see and use when seated. An overview with all dimensions and costs is also in `docs/gehaeuse-konzept.xlsx` (German).
+
+### Suitable ready-made enclosures (Teko, series PULT-36 / PULT)
+
+| Model | Outer size (W × D × H rear/front) | Suitability | Price approx. |
+|---|---|---|---|
+| **Teko 363.8** | 216 × 130 × 77/46 mm, front panel 1 mm aluminium | **Recommended:** plenty of room for 8Encoder, display and DevKitC, spare room for later buttons or jacks | €12–19 |
+| Teko 104.9 (series PULT) | 215 × 130 × 77/40 mm, black | same size, black: looks good for a synth | approx. €14 |
+| Teko 362.8 | 161 × 97 × 61/39 mm | compact but tight: the 8Encoder (128 mm) fills almost the whole width | €7–8 |
+
+Sources (Germany/Europe): Reichelt, Conrad/Völkner, Bürklin, TME, SOS electronic.
+
+Alternative: a **3D-printed console enclosure** of about 180 × 95 mm, 32 mm high at the front and 58 mm at the back, 12° slope. Print it yourself, at a makerspace or via a printing service (approx. €10–25). The most elegant option is a front panel made as a black PCB with white silkscreen.
+
+### Component dimensions
+
+| Part | Size | Note |
+|---|---|---|
+| M5Stack Unit 8Encoder | 128 × 24 × 23–25 mm | cut-out approx. **129 × 25 mm**, the unit sits flush in the front |
+| 1.3" ST7789 display (module) | approx. 31 × 45 mm, visible area 240 × 240 px ≈ 23 × 23 mm | window slightly larger than the visible area, module from the inside |
+| ESP32-S3-DevKitC-1 | approx. 63 × 26 mm, height with pin headers approx. 15 mm | both USB-C ports towards the rear panel |
+
+Dimensions vary by 1–2 mm between manufacturers: **measure with calipers before cutting** and leave about 0.3 mm clearance.
+
+### Front panel layout (Teko 363)
+
+```
+ ┌──────────────────────────────────────────────────────┐  rear (higher)
+ │  ┌────────┐                                          │
+ │  │Display │     ESP32 · SYNTH            ● Status    │
+ │  │ 1.3"   │                                          │
+ │  └────────┘                                          │
+ │  ┌────────────────────────────────────────────────┐  │
+ │  │ ◎   ◎   ◎   ◎   ◎   ◎   ◎   ◎   ▮  8Encoder     │  │
+ │  └────────────────────────────────────────────────┘  │
+ └──────────────────────────────────────────────────────┘  front (lower)
+```
+
+- 8Encoder at the bottom, close to the hand; the display top left, with the labelling above or beside it.
+- Encoders 1–8 are numbered like the display pages (pressing encoder 1–5 selects the page). Stick or print numbers or page names above the encoders.
+
+### Assembly
+
+1. **Cut-outs in the front panel:** mark the corners of the 8Encoder cut-out (129 × 25 mm) and the display window and pre-drill with 6–8 mm. Then cut out with a fretsaw (metal blade) or nibbler and file to size. With 1 mm aluminium this is easy by hand. Deburr the edges.
+2. **Mount the 8Encoder:** push the unit into the cut-out from below until the top is flush. Hold it from below with two small brackets or spacers (M3); if needed, fix it at the sides with hot glue. The encoders and the toggle switch protrude, the RGB LEDs stay visible.
+3. **Mount the display:** place the module behind the window from the inside and hold it with two M2 screws and spacers or a small clamping frame (3D print). A thin acrylic pane in front protects the glass.
+4. **Install the DevKitC:** on four spacers (M3, 5–8 mm) on the floor of the lower part at the back, USB-C ports flush with the rear panel. In Teko enclosures, use the inner ribs or hot glue on a plastic carrier.
+5. **Rear panel:** two cut-outs for USB-C (approx. 10 × 4.5 mm, better 12 × 7 mm to leave room for the plug housing): port **"USB"** for audio, MIDI and power, port **"UART"** for flashing and log output. Plus a 2 mm hole above the RESET button (paper clip). BOOT is normally not needed for flashing in the browser; add a second hole above it if you like.
+6. **Status LED:** the DevKitC's RGB LED is inside. Either a small opening or a light pipe from the LED to the front, or a second WS2812 LED on GPIO 48 (already supported by the firmware) directly behind a hole in the front.
+7. **Wiring** (pin assignment see "Control panel" above): route the Grove cable (20 cm) to the 8Encoder and the Dupont cables to the display loosely inside, not across the DevKitC chip. Long display cables (> 15 cm) can cause picture errors; shorten them or lower the SPI clock.
+8. **Ventilation and feet:** a few slots or holes in the bottom are enough, the ESP32 only gets hand-warm. Four rubber feet so the enclosure does not slide when turning the encoders.
+
+> Note: the enclosure does not need shielding. A metal front panel must not touch any open contacts; the underside of the DevKitC has solder joints, hence the spacers.
+
+## Firmware update over Wi-Fi (OTA)
+
+From version 0.10.0 on, new firmware can be installed without switching cables: **⚙ Settings → Firmware update**.
+
+- **Check for updates** asks GitHub for the latest version (branch `firmware`, file `VERSION.txt`) and downloads and installs it if you want. The computer needs internet access for this, so it does not work in the synth's access point mode.
+- **Choose file** takes a downloaded firmware: `esp32_usb_synth.bin` (app only) or `esp32-usb-synth-komplett.bin` (the interface extracts the app itself). Before installing, it shows the version of the file.
+- The new firmware is written to the second app partition (`partitions.csv`: `ota_0`/`ota_1` with 3 MB each). Only when it is complete and valid does the synth start with it; otherwise the previous one keeps running. **Presets, patterns and Wi-Fi are kept.**
+- **Once:** version 0.10.0 itself has to be flashed by cable (new partition table). Flashing by cable always erases the entire memory, so first use "Banks → Download full backup" and restore it afterwards.
+
+## No installation: firmware from the cloud, flashing in the browser
+
+Short version for getting started: **`QUICKSTART.en.md`**. After every build the latest firmware is also on branch **`firmware`**: `esp32-usb-synth-komplett.bin` (cable, address 0x0) and `esp32_usb_synth.bin` (update over Wi-Fi).
+
+Every push builds the firmware automatically with GitHub Actions (see `.github/workflows/build.yml`).
+
+1. Download the firmware from branch `firmware` (or in the repository under **Actions**, open the latest green "Build" run and download `firmware-esp32s3` under **Artifacts**).
+2. Put the board into **download mode**: hold **BOOT**, press **RESET** briefly, release **BOOT**. Then connect the **USB** port (native USB) to the computer. This way no driver is needed.
+3. Open the official Espressif flasher in **Chrome or Edge**: <https://espressif.github.io/esptool-js/>
+4. Baud rate 921600, click **Connect** and choose the port "USB JTAG/serial debug unit" (or similar).
+5. Enter `0x0` as **Flash Address**, choose the file `esp32-usb-synth-komplett.bin` and click **Program**.
+6. After "Leaving…" press **RESET** once. The synth starts and registers as a sound card and MIDI device.
+
+Later updates are more convenient over Wi-Fi (see above). By cable, proceed as described here: since the USB port belongs to the synth during operation, always press BOOT + RESET first.
+
+The sound demos of every build (engines and sequencer patterns) are available as the artifact `klangdemo`.
+
+## Building and flashing locally (optional)
+
+Requirement: **ESP-IDF 5.3 or newer (5.x)**, see the [installation guide](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/get-started/).
+
+```bash
+cd MES-ESP32
+idf.py set-target esp32s3
+idf.py menuconfig          # optional: menu "MES Multi-Engine Synth"
+idf.py build
+idf.py -p <UART port> flash monitor
+```
+
+On the first `build` the component manager downloads TinyUSB, mDNS and led_strip automatically (`main/idf_component.yml`).
+
+In `menuconfig` → "MES Multi-Engine Synth" you can set:
+- Wi-Fi name/password (optional, can also be set later in the interface)
+- Name and password of the synth's own access point (default: `MES-Synth` / `synth1234`)
+- Host name (default: `mes` → `http://mes.local`)
+- GPIOs of the RGB LED (default: 38 and 48, fits both board revisions)
+
+## First steps
+
+1. Flash the firmware, then connect the **USB** port to the computer. The UART port may be connected as well if you want to see the log.
+2. The computer detects "MES" as an audio input and as a MIDI device.
+3. **Wi-Fi:** without saved credentials the synth opens the access point `MES-Synth` (password `synth1234`). Connect to it and open `http://192.168.4.1`. Under ⚙ enter your home Wi-Fi; afterwards the synth is reachable at `http://mes.local`. If `.local` does not work (some Android devices), use the IP address from the log or the settings dialog.
+4. **DAW:** create an audio track with input "MES" (stereo) and switch on monitoring. Create a MIDI track with output "MES" (or "MES MIDI").
+
+### Operation on the device
+
+| Action | Effect |
+|---|---|
+| Press BOOT briefly | next preset |
+| Hold BOOT 1–4 s | panic (all notes off) |
+| Hold BOOT 5 s | delete Wi-Fi credentials, restart as access point |
+
+| LED | Meaning |
+|---|---|
+| Blue blinking | access point mode |
+| Cyan | in the home Wi-Fi |
+| Green | audio is streamed to the computer |
+| Brief white | note received |
+| Red | no Wi-Fi |
+
+## MIDI implementation
+
+Omni (all channels). The CC number is also shown next to each control in the interface.
+
+**The same for all engines:**
+
+| CC | Parameter | CC | Parameter |
+|---|---|---|---|
+| 1 | Mod wheel (vibrato or mod amount) | 64 | Sustain pedal |
+| 3 | Engine (0–12, same order as Bank Select) | 7 | Volume |
+| 85 | Velocity sensitivity | 86 | Pitch bend range |
+| 89 | Drive | 95 / 93 | Chorus mode / mix |
+| 30 / 31 / 94 | Delay time / feedback / mix | 87 / 88 / 91 | Reverb room size / damping / mix |
+| 120 | All Sound Off | 123 | All Notes Off |
+
+**Same meaning in every engine** (where available): 74 cutoff, 71 resonance/emphasis, 22 envelope → cutoff (env mod), 23 key tracking, 73/75/79/72 amp attack/decay/sustain/release, 24–26 filter attack/decay/sustain, 76 LFO rate, 77 LFO → pitch, 5 glide/slide time, 65 glide switch (Mono 3-OSC).
+
+**Poly VA:** 14/15 waveform osc 1/2, 16/17 osc 2 transpose/detune, 18 mix, 19 pulse width, 20 noise, 21 filter type, 27 filter release, 28 LFO shape, 29 LFO → cutoff.
+**Mono 3-OSC:** 102–109 range/shape/frequency of osc 1–3, 110 drift, 111–114 mixer (osc 1–3, noise), 115 mod mix, 116 mod amount, 117/118 osc/filter modulation.
+**Acid Bass:** 102 waveform, 103 tune, 104 accent.
+**FM 4-OP:** 102 algorithm, 103 feedback, 104 velocity → modulators, 105 LFO → volume, 108–111 level op 1–4, 112–115 ratio op 1–4.
+**Drums:** 102–106 kick (tune, decay, punch, click, level), 107–111 snare, 112–114 clap, 115–117 toms, 118/119 hi-hat tune/tone, 24/25 hi-hat decay closed/open, 26 hi-hat level, 27/28 cymbal, 29 rimshot, 20/21 cowbell.
+**String Machine:** 102–104 registers 16'/8'/4', 105 timbre, 106 ensemble, 107 phaser, 108/109 phaser rate/feedback.
+**Wavetable:** 102 table, 103 position, 104 envelope → position, 105 LFO → position, 106 unison, 107 sub, 24–27 mod envelope.
+**Macro Osc:** 102 model, 103 harmonics, 104 timbre, 105 morph, 106/107 envelope → timbre/morph, 108 LFO → timbre, 109 hold, 110 LPG colour.
+**Strings & Mallets:** 102 model, 103 structure, 104 hardness, 105 position, 106 tremolo, 74 brightness, 75 ring-out, 72 damping.
+**Organ:** 102–110 drawbars 16' to 1', 111 percussion, 112 percussion fast, 113 percussion level, 114 click, 115 rotor, 116 rotor intensity.
+**Chiptune:** 102 waveform, 103 pulse width, 104/105 PWM rate/depth, 106 filter, 107 arpeggio, 108 arp rate, 109 vibrato delay, 110 bits, 111 sample rate divider.
+**Ambient:** 70 timbre, 102 density, 94 detune, 103 stacking, 104 drift, 105 motion tempo, 106 filter motion, 107 texture, 108 comb filter, 117 hold, 109 shimmer, 110 drone level, 111 generative, 112 scale, 113 range, 114 ring-out, 115 brightness, 116 gen level.
+**Poly DCO:** 102 range, 103 sawtooth, 104 pulse, 105 pulse width, 106 PWM source, 107 sub, 108 noise, 109 high-pass, 110 envelope polarity, 111 VCA mode, 112 LFO delay, 29 LFO → cutoff.
+
+**Bank Select (CC 0)** selects the bank = engine (0 Poly VA, 1 Mono 3-OSC, 2 Acid Bass, 3 Poly DCO, 4 FM 4-OP, 5 Drums, 6 String Machine, 7 Wavetable, 8 Macro Osc, 9 Strings & Mallets, 10 Organ, 11 Chiptune, 12 Ambient), then **Program Change 0–127** loads slot 1–128 of that bank. Without Bank Select the bank of the current engine applies. MIDI clock (0xF8), start (0xFA), continue (0xFB) and stop (0xFC) control the sequencer.
+
+## WebSocket protocol
+
+The interface talks to `ws://<device>/ws` with simple text lines. You can use this to write your own control programs (description at the top of `main/web_server.c`). `GET /api/state` returns all parameters, presets and the Wi-Fi status as JSON; `POST /api/ota` takes a firmware update.
+
+## Project structure
+
+```
+main/
+  synth.c/.h            core: parameters, MIDI, engine switching, effects (portable C)
+  synth_dsp.h           shared DSP building blocks (PolyBLEP, envelopes, cascade filter, note stack)
+  eng_va.c              engine Poly VA
+  eng_mono.c            engine Mono 3-OSC
+  eng_acid.c            engine Acid Bass
+  eng_dco.c             engine Poly DCO
+  eng_fm.c              engine FM 4-OP
+  eng_drum.c            engine Drums
+  eng_str.c             engine String Machine
+  eng_wt.c              engine Wavetable
+  eng_macro.c           engine Macro Osc
+  eng_pluck.c           engine Strings & Mallets
+  eng_organ.c           engine Organ
+  eng_chip.c            engine Chiptune
+  eng_amb.c             engine Ambient & Drone (with generative part)
+  usb_audio_midi.c/.h   TinyUSB: audio clock, MIDI input, control requests
+  usb_descriptors.c     USB descriptors (UAC2 + MIDI, composite)
+  tusb_config.h         TinyUSB configuration
+  presets.c/.h          preset banks in NVS (13 × 128 slots), import/export
+  presets_factory.c/.h  factory sounds (128 per engine; 17–128 in presets_factory_more.inc, generated by tools/gen_presets.py)
+  seq.c/.h              step sequencer (portable)
+  seq_factory.c         factory patterns (128 per engine; after the examples in seq_factory_more.inc, generated by tools/gen_patterns.py)
+  patterns.c/.h         pattern banks in NVS (13 × 128 slots)
+  panel_ui.c/.h         on-device user interface (portable)
+  panel_task.c/.h       glue for 8Encoder + display
+  encoder8.c/.h         driver M5Stack 8Encoder (I²C)
+  display.c/.h          driver ST7789 (SPI, esp_lcd)
+  gfx.c/.h, font_data.c graphics and fonts
+  wifi.c/.h             Wi-Fi (home network / access point), mDNS
+  web_server.c/.h       HTTP + WebSocket, firmware update (POST /api/ota)
+  web/index.html        web interface, German/English (embedded into the firmware)
+  main.c                tasks, BOOT button, status LED
+partitions.csv          partition table (1 MB NVS, two app partitions of 3 MB for updates over Wi-Fi)
+test/host_test.c        PC test of the sound generation (renders a WAV file)
+test/panel_render.c     PC test of the display pages (raw images)
+test/seq_demo.c         PC test of the sequencer (all 1664 factory patterns, hanging notes, WAV)
+test/engines_demo.c     PC test of all engines (level, stability, processing time, WAV)
+test/presets_check.c    PC test of all factory sounds (level, clipping, hanging notes, invalid values)
+test/demo_sounds.c      audio demo docs/MES-demo-sounds.mp3 (4 patterns per engine)
+tools/gen_font.py       generates main/font_data.c (DejaVu Sans, Bitstream Vera licence)
+tools/normalize_presets.py  loudness matching of the factory sounds
+tools/gen_presets.py    generates factory sounds 17–128 per engine
+tools/gen_patterns.py   generates the factory patterns per engine
+tools/param_dump.c      parameter list of all engines (for the generators)
+tools/preview/          builds the web preview with the sound generation as WebAssembly
+```
+
+Core assignment: **core 1** handles USB interrupt, TinyUSB, MIDI and audio, **core 0** Wi-Fi, web server and LED.
+
+## Testing the sound generation on the PC
+
+```bash
+E="main/synth.c $(ls main/eng_*.c | tr '\n' ' ')"
+gcc -O2 -DSYNTH_HOST -Imain test/engines_demo.c $E -lm -o engines_demo && ./engines_demo engines.wav
+gcc -O2 -DSYNTH_HOST -Imain test/presets_check.c $E main/presets_factory.c -lm -o presets_check && ./presets_check
+gcc -O2 -DSYNTH_HOST -Imain test/seq_demo.c $E main/seq.c main/seq_factory.c main/presets_factory.c -lm -o seq_demo && ./seq_demo seq.wav
+gcc -O2 -DSYNTH_HOST -Imain test/demo_sounds.c $E main/seq.c main/seq_factory.c main/presets_factory.c -lm -o demo_sounds && ./demo_sounds demo.wav
+```
+
+GitHub Actions does this automatically on every push; the WAV files are then in the artifact `klangdemo`.
+
+## Preview of the web interface without a device
+
+Open `docs/webinterface-vorschau.html` in the browser (Chrome, Edge or Firefox). It runs the synth's real sound generation and sequencer as WebAssembly; all engines, presets and patterns are playable (mouse, computer keyboard A–L). Saving only affects the preview. Rebuild: `python3 tools/preview/build_preview.py` (needs gcc, clang and wasm-ld); GitHub Actions stores it as the artifact `webinterface-vorschau`.
+
+## Other boards
+
+- **N8R8:** in `sdkconfig.defaults` replace the line `CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y` with `..._8MB=y`. The two app partitions of 3 MB each then still fit (8 MB in total), but leave little room.
+- **Boards with quad PSRAM (e.g. N8R2, Super Mini):** remove `CONFIG_SPIRAM_MODE_OCT=y`. Without PSRAM the delay is limited to 0.25 s.
+- **Boards with only one USB port on native USB:** flashing via this port only works in download mode (hold BOOT, plug in). Log output then via a USB-UART adapter on GPIO43/44.
+
+## Troubleshooting
+
+| Problem | Solution |
+|---|---|
+| The computer detects nothing | The cable is charge-only, or it is plugged into the UART port instead of the USB port |
+| Windows shows the device with an error | After changes to the descriptors, increment `USB_PID` in `usb_descriptors.c` or uninstall the device in Device Manager |
+| Clicks | Watch the load display in the header (the reserve should stay above 4 ms). Switch on the performance log under ⚙ Settings, play the affected sounds and analyse or share the CSV file. Increase the DAW buffer, set the delay mix to 0 for a test |
+| Delay only short | PSRAM is not detected: check the PSRAM mode (octal/quad) in `sdkconfig.defaults` |
+| `.local` does not work | Use the IP address from the log or the settings dialog |
+| Update check finds nothing | The computer needs internet access (not in the synth's access point mode) and the repository must be public. Alternatively download the file from branch `firmware` and install it via "Choose file" |
+| Build errors in TinyUSB | Keep version `espressif/tinyusb ~0.21.0`. TinyUSB changes its interfaces between versions. |
+
+## Versions and plans
+
+The version number is in `VERSION` (shown in the header of the web interface, under ⚙ Settings and in the boot log). Changes per version: `CHANGELOG.en.md`, feature overview: `FEATURES.en.md`, planned features: `ROADMAP.en.md`.
+
+## Licence
+
+Own code: MIT licence (see `LICENSE`). TinyUSB, ESP-IDF and components are subject to their own licences. The embedded font DejaVu Sans is under the Bitstream Vera licence.

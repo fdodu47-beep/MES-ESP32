@@ -45,14 +45,14 @@ static int  hk_cur_preset(void) { int c = preset_current(); return (c >= 0 && c 
 static bool hk_preset_name(int s, char *b, int l) { return preset_get_name(PRESET_INDEX(cur_bank(), s), b, l); }
 static bool hk_load_pattern(int s)
 {
-    if (pattern_load(s, true) != ESP_OK) return false;
+    if (pattern_load(PATTERN_INDEX(cur_bank(), s), true) != ESP_OK) return false;
     char m[32];
     snprintf(m, sizeof(m), "seqreload\npreset %d", preset_current());
     web_broadcast(m);
     return true;
 }
-static int  hk_cur_pattern(void) { return pattern_current(); }
-static bool hk_pattern_name(int s, char *b, int l) { return pattern_get_name(s, b, l); }
+static int  hk_cur_pattern(void) { int c = pattern_current(); return (c >= 0 && c / PATTERN_SLOTS == cur_bank()) ? c % PATTERN_SLOTS : -1; }
+static bool hk_pattern_name(int s, char *b, int l) { return pattern_get_name(PATTERN_INDEX(cur_bank(), s), b, l); }
 
 static void panel_task(void *arg)
 {

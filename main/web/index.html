@@ -38,6 +38,7 @@ svg.g{width:100%;height:56px;display:block;margin:2px 0 4px}
 .k.dn{background:var(--acc)!important}
 dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);max-width:420px;width:92%}
 dialog::backdrop{background:#0007}
+.btnlike span{display:inline-block;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
 .fwv{font-size:12px;color:var(--mut,#9aa);margin-left:-4px;align-self:center;font-variant-numeric:tabular-nums}
 dialog h3{margin:0 0 10px;font-size:16px}
 dialog .f{display:flex;flex-direction:column;gap:6px;margin:10px 0}
@@ -239,6 +240,7 @@ svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
 
 <dialog id="dlgSet">
   <h3>Einstellungen</h3>
+  <div class="f"><label>Sprache / Language <select id="langSel"><option value="de">Deutsch</option><option value="en">English</option></select></label></div>
   <p class="hint" id="wifiInfo"></p>
   <div class="f">
     <label>WLAN-Name <input id="ssid" type="text" maxlength="32" autocomplete="off"></label>
@@ -255,6 +257,17 @@ svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
   <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
     <button id="logClear">Leeren</button><button id="logSave" class="on">Herunterladen (CSV)</button>
   </div>
+  <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+  <h3>Firmware-Update</h3>
+  <p class="hint" id="otaInfo">Installiert: –</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+    <button id="otaCheck">Nach Update suchen</button>
+    <button id="otaGet" class="on" hidden>Herunterladen und installieren</button>
+    <label class="btnlike" style="cursor:pointer"><input type="file" id="otaFile" accept=".bin" hidden><span>Datei wählen …</span></label>
+    <button id="otaInstall" class="on" hidden>Installieren</button>
+  </div>
+  <progress id="otaProg" max="1" value="0" style="width:100%;margin-top:8px" hidden></progress>
+  <p class="hint">Die Suche fragt bei GitHub nach (dafür braucht der Rechner Internet, im Access-Point-Modus also nicht möglich). Alternativ eine Firmware-Datei wählen: <code>esp32_usb_synth.bin</code> oder <code>esp32-usb-synth-komplett.bin</code>. Presets, Patterns und WLAN bleiben beim Update über WLAN erhalten. Geht etwas schief, startet einfach die bisherige Firmware.</p>
   <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
   <p class="hint" id="fwInfo"></p>
   <p class="hint">Drehknöpfe: ziehen nach oben/unten oder Mausrad, Umschalt-Taste = fein. Doppelklick setzt einen Regler auf den Standardwert zurück. Die kleinen Zahlen sind die MIDI-CC-Nummern, CC 3 wählt die Engine. MIDI: Bank Select (CC 0 = Engine-Nummer 0–12) und Program Change 0–127 wählen die Presets. Leertaste startet/stoppt den Sequencer.</p>
@@ -276,6 +289,173 @@ svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
 
 <script>
 'use strict';
+/* ---------- Sprache (Deutsch / English) ----------
+ * Die Oberfläche ist auf Deutsch geschrieben. Für Englisch übersetzt ein Beobachter jeden angezeigten
+ * Text (feste Texte, Reglernamen der Firmware, Meldungen) über die Tabelle unten bzw. Muster für
+ * Texte mit Zahlen. Wahl unter ⚙, gespeichert im Browser; voreingestellt ist die Browsersprache. */
+let LANG='de';try{LANG=localStorage.getItem('mesLang')||((navigator.language||'de').toLowerCase().startsWith('de')?'de':'en')}catch(e){}
+const EN={
+/* Kopfzeile, Knöpfe, Dialoge */
+'Multi-Engine Synth':'Multi-Engine Synth','verbunden':'connected','getrennt':'disconnected','USB –':'USB –','CPU –':'CPU –',
+'USB-Audio läuft':'USB audio running','USB verbunden':'USB connected','USB getrennt':'USB disconnected','0 Stimmen':'0 voices',
+'Speichern':'Save','Bänke':'Banks','Panic':'Panic','Alle Noten aus':'All notes off','Einstellungen':'Settings',
+'Bänke exportieren, importieren, sichern':'Export, import and back up banks','Firmware-Version':'Firmware version',
+'Lade Oberfläche …':'Loading interface …','● Protokoll':'● Log',
+'Leistungsprotokoll läuft – Einstellungen (⚙) zum Herunterladen':'Performance log running – open settings (⚙) to download',
+'Rechenlast der Klangerzeugung (Mittel / Spitze) und Aussetzer':'Sound engine load (average / peak) and dropouts',
+'Abbrechen':'Cancel','Schließen':'Close','Name':'Name','Speicherplatz':'Slot','Preset speichern':'Save preset','Pattern speichern':'Save pattern',
+'Bank:':'Bank:','Bank':'Bank','(jede Engine hat ihre eigene Bank mit 128 Plätzen)':'(each engine has its own bank with 128 slots)',
+'Access-Point-Modus':'Access point mode','WLAN speichern':'Save Wi-Fi','WLAN-Name':'Wi-Fi name','Passwort':'Password',
+'Nach dem Speichern startet der Synth neu und verbindet sich mit diesem WLAN. Klappt das nicht, öffnet er wieder seinen eigenen Access Point. Die BOOT-Taste 5 s halten setzt das WLAN ebenfalls zurück.':
+ 'After saving, the synth restarts and connects to this Wi-Fi. If that fails, it opens its own access point again. Holding the BOOT button for 5 s also resets the Wi-Fi.',
+'Leistungsprotokoll':'Performance log','Aufzeichnen (jede Sekunde CPU, Reserve, Stimmen, Engine, Preset)':'Record (CPU, reserve, voices, engine, preset every second)',
+'Aus. Das Protokoll bleibt nur in diesem Browser-Tab und wird erst beim Herunterladen als Datei gespeichert.':'Off. The log stays in this browser tab and is only saved as a file when you download it.',
+'Leeren':'Clear','Herunterladen (CSV)':'Download (CSV)','Das Protokoll ist leer':'The log is empty',
+'Firmware-Update':'Firmware update','Nach Update suchen':'Check for updates','Herunterladen und installieren':'Download and install',
+'Datei wählen …':'Choose file …','Installieren':'Install','Installiert: –':'Installed: –','oder':'or',
+'Die Suche fragt bei GitHub nach (dafür braucht der Rechner Internet, im Access-Point-Modus also nicht möglich). Alternativ eine Firmware-Datei wählen:':
+ 'The check asks GitHub (your computer needs internet access, so not in access point mode). Alternatively choose a firmware file:',
+'Vorschau ohne Gerät: Klangerzeugung und Sequencer sind der Original-Code des Synths und laufen hier im Browser. Der erste Klick oder Tastendruck startet den Ton.':
+ 'Preview without device: sound engine and sequencer are the original synth code running in your browser. The first click or key press starts the sound.',
+'. Presets, Patterns und WLAN bleiben beim Update über WLAN erhalten. Geht etwas schief, startet einfach die bisherige Firmware.':
+ '. Presets, patterns and Wi-Fi settings are kept when updating over Wi-Fi. If something goes wrong, the previous firmware simply keeps running.',
+'Presets, Patterns und WLAN bleiben beim Update über WLAN erhalten. Geht etwas schief, startet einfach die bisherige Firmware.':
+ 'Presets, patterns and Wi-Fi settings are kept when updating over Wi-Fi. If something goes wrong, the previous firmware simply keeps running.',
+'Suche nach Updates …':'Checking for updates …','Das ist keine MES-Firmware-Datei.':'This is not an MES firmware file.',
+'GitHub ist nicht erreichbar (kein Internet, Repo nicht öffentlich oder noch kein Build). Alternativ eine Datei wählen.':
+ 'GitHub cannot be reached (no internet, repository not public or no build yet). Alternatively choose a file.',
+'Übertragung abgebrochen – die bisherige Firmware bleibt aktiv.':'Transfer aborted – the previous firmware stays active.',
+'Sprache':'Language',
+'Drehknöpfe: ziehen nach oben/unten oder Mausrad, Umschalt-Taste = fein. Doppelklick setzt einen Regler auf den Standardwert zurück. Die kleinen Zahlen sind die MIDI-CC-Nummern, CC 3 wählt die Engine. MIDI: Bank Select (CC 0 = Engine-Nummer 0–12) und Program Change 0–127 wählen die Presets. Leertaste startet/stoppt den Sequencer.':
+ 'Knobs: drag up/down or use the mouse wheel, Shift = fine. Double-click resets a control to its default. The small numbers are MIDI CC numbers, CC 3 selects the engine. MIDI: Bank Select (CC 0 = engine number 0–12) and Program Change 0–127 select presets. Space starts/stops the sequencer.',
+'Bänke & Sicherung':'Banks & backup',
+'Jede Engine hat eine Bank mit 128 Plätzen. Eine Bank lässt sich als Datei sichern, tauschen und wieder laden. Die Komplettsicherung enthält alle Bänke und Patterns, z. B. vor einem Firmware-Update.':
+ 'Each engine has a bank with 128 slots. A bank can be saved as a file, shared and loaded again. The full backup contains all banks and patterns, e.g. before a firmware update.',
+'Bank exportieren':'Export bank','Bank importieren …':'Import bank …','Komplettsicherung herunterladen':'Download full backup',
+'Sicherung wiederherstellen …':'Restore backup …','Lade Bank …':'Loading bank …','Lade Patterns …':'Loading patterns …',
+'Sicherung heruntergeladen.':'Backup downloaded.','Keine Verbindung':'Not connected','Keine Antwort vom Gerät':'No response from the device',
+'Status konnte nicht geladen werden':'Status could not be loaded','Sequencer-Status konnte nicht geladen werden':'Sequencer status could not be loaded',
+'Bitte WLAN-Name eingeben':'Please enter the Wi-Fi name','ungültige Datei':'invalid file','leer':'empty','– leer –':'– empty –',
+'Alle Bänke und Patterns aus der Sicherung übernehmen? Plätze mit gleicher Nummer werden überschrieben.':'Restore all banks and patterns from the backup? Slots with the same number will be overwritten.',
+'Alle Töne im Pattern löschen?':'Clear all notes in the pattern?','WLAN-Zugang löschen und im Access-Point-Modus neu starten?':'Delete the Wi-Fi credentials and restart in access point mode?',
+/* Sequencer und Klaviatur */
+'Sequencer':'Sequencer','▶ Start':'▶ Start','■ Stop':'■ Stop','Tempo':'Tempo','BPM':'BPM','Swing':'Swing','Gate':'Gate','Länge':'Length','Grundton':'Root note',
+'Pattern':'Pattern','mit Sound':'with sound','Beim Laden auch den passenden Sound laden':'Also load the matching sound','MIDI-Clock':'MIDI clock',
+'Klicken oder ziehen setzt Töne (auch Akkorde). A = Accent (lauter), T = Tie (Ton hält in den nächsten Schritt; bei einem anderen Ton gleiten Mono-Engines hinüber = Slide). Startet auch über MIDI-Start/Clock aus der DAW.':
+ 'Click or drag to set notes (chords too). A = accent (louder), T = tie (the note holds into the next step; with a different note, mono engines glide = slide). Also starts via MIDI start/clock from the DAW.',
+'Okt −':'Oct −','Okt +':'Oct +','Velocity':'Velocity','Tastatur: A W S E D F T G Z H U J K O L':'Keyboard: A W S E D F T G Z H U J K O L (QWERTZ)',
+'Accent':'Accent','Tie':'Tie','Bassdrum':'Kick','Rimshot':'Rimshot','Snare':'Snare','Clap':'Clap','Tom tief':'Low tom','Tom mitte':'Mid tom','Tom hoch':'High tom',
+'Hi-Hat zu':'Closed hi-hat','Hi-Hat offen':'Open hi-hat','Becken':'Cymbal','Cowbell':'Cowbell',
+/* Engine-Untertitel */
+'8 Stimmen · 2 Oszillatoren · Multimode-Filter · LFO':'8 voices · 2 oscillators · multimode filter · LFO',
+'3 Oszillatoren · 24-dB-Kaskadenfilter · Glide · Modulation':'3 oscillators · 24 dB cascade filter · glide · modulation',
+'Saw/Square · resonantes Filter · Accent · Slide':'Saw/square · resonant filter · accent · slide',
+'6 Stimmen · Saw + Puls + Sub · PWM · Hochpass · Chorus':'6 voices · saw + pulse + sub · PWM · high-pass · chorus',
+'8 Stimmen · 4 Operatoren · 8 Algorithmen · Feedback':'8 voices · 4 operators · 8 algorithms · feedback',
+'synthetisches Drumkit · Noten wie General MIDI (36 Bassdrum, 38 Snare, 42 Hi-Hat …)':'synthetic drum kit · notes as in General MIDI (36 kick, 38 snare, 42 hi-hat …)',
+"16 Stimmen · Register 16' 8' 4' · Ensemble · Phaser":"16 voices · registers 16' 8' 4' · ensemble · phaser",
+'8 Stimmen · 4 Tabellen × 16 Wellen · Filter · Mod-Hüllkurve':'8 voices · 4 tables × 16 waves · filter · mod envelope',
+'6 Stimmen · 8 Klangmodelle · Harmonics/Timbre/Morph · Lowpass-Gate':'6 voices · 8 models · harmonics/timbre/morph · low-pass gate',
+'8 Stimmen · Physical Modeling: Saite, Marimba, Vibraphon, Glocke, Röhre':'8 voices · physical modelling: string, marimba, vibraphone, bell, tube',
+'12 Stimmen · 9 Zugriegel · Percussion · Klick · Rotor':'12 voices · 9 drawbars · percussion · key click · rotor',
+'4 Stimmen · Puls/Dreieck/Säge/Rauschen · Arpeggio · Bitcrusher':'4 voices · pulse/triangle/saw/noise · arpeggio · bitcrusher',
+'4 Drone-Stimmen × 6 Oszillatoren · Zufallsbewegung · Kammfilter · Shimmer · generative Noten':'4 drone voices × 6 oscillators · random motion · comb filter · shimmer · generative notes',
+'Saiten & Mallets':'Strings & Mallets','Orgel':'Organ','SAITEN & MALLETS':'STRINGS & MALLETS','ORGEL':'ORGAN',
+/* Gruppen der Firmware */
+'Algorithmus & LFO':'Algorithm & LFO','Amp-Hüllkurve':'Amp envelope','Anregung':'Excitation','Arpeggio & Vibrato':'Arpeggio & vibrato',
+'Bewegung':'Motion','DCO':'DCO','Delay':'Delay','Drive & Chorus':'Drive & chorus','Drone':'Drone','Ensemble & Phaser':'Ensemble & phaser',
+'Filter':'Filter','Filter & Textur':'Filter & texture','Filter-Hüllkurve':'Filter envelope','Filter-Kontur':'Filter contour','Generativ':'Generative',
+'Hall':'Reverb','Hi-Hats & Becken':'Hi-hats & cymbals','Hüllkurve':'Envelope','Klang & Hüllkurve':'Tone & envelope','Klangerzeugung':'Sound engine',
+'LFO':'LFO','Lautstärke-Kontur':'Loudness contour','Lo-Fi':'Lo-fi','Lowpass-Gate':'Low-pass gate','Master':'Master','Mixer':'Mixer',
+'Mod-Hüllkurve':'Mod envelope','Modell':'Model','Modulation':'Modulation','Operator 1':'Operator 1','Operator 2':'Operator 2','Operator 3':'Operator 3',
+'Operator 4':'Operator 4','Oszillator':'Oscillator','Oszillatoren':'Oscillators','Percussion':'Percussion','Percussion & Klick':'Percussion & click',
+'Raum':'Space','Register':'Registers','Rotor':'Rotor','Snare & Clap':'Snare & clap','Toms':'Toms','Wavetable':'Wavetable','Zugriegel':'Drawbars','Controller':'Controller',
+/* Reglernamen der Firmware */
+'Abklingen':'Decay','Algorithmus':'Algorithm','Anteil':'Mix','Arp-Tempo':'Arp rate','Arpeggio':'Arpeggio','Attack':'Attack','Ausklang':'Ring-out',
+'Becken-Decay':'Cymbal decay','Becken-Pegel':'Cymbal level','Bits':'Bits','Chorus':'Chorus','Chorus-Anteil':'Chorus mix','Clap-Decay':'Clap decay',
+'Clap-Klang':'Clap tone','Clap-Pegel':'Clap level','Cowbell-Tune':'Cowbell tune','Cutoff':'Cutoff','Decay':'Decay','Decay offen':'Decay open',
+'Decay zu':'Decay closed','Decay-Schalter':'Decay switch','Dichte':'Density','Drift':'Drift','Drive':'Drive','Drone-Pegel':'Drone level',
+'Dämpfung':'Damping','Emphasis':'Emphasis','Engine':'Engine','Ensemble':'Ensemble','Env Mod':'Env mod','Farbe (VCA ↔ LPG)':'Colour (VCA ↔ LPG)',
+'Feedback':'Feedback','Feedback Op 4':'Feedback op 4','Fein':'Fine','Filter-Bewegung':'Filter motion','Filter-Modulation':'Filter modulation','Form':'Shape',
+'Gen-Pegel':'Gen level','Glide':'Glide','Glide-Zeit':'Glide time','Halten':'Hold','Harmonics':'Harmonics','Helligkeit':'Brightness','Hi-Hat-Pegel':'Hi-hat level',
+'Hochpass':'High-pass','Hold':'Hold','Härte':'Hardness','Hüllkurve → Cutoff':'Envelope → cutoff','Hüllkurve → Morph':'Envelope → morph',
+'Hüllkurve → Position':'Envelope → position','Hüllkurve → Timbre':'Envelope → timbre','Kammfilter':'Comb filter','Keyboard Control':'Keyboard control',
+'Keytracking':'Key tracking','Klang':'Tone','Klangfarbe':'Timbre','Klick':'Click','Kontur-Anteil':'Contour amount','LFO → Cutoff':'LFO → cutoff',
+'LFO → DCO':'LFO → DCO','LFO → Lautstärke':'LFO → volume','LFO → Position':'LFO → position','LFO → Timbre':'LFO → timbre','LFO → Tonhöhe':'LFO → pitch',
+'LFO-Rate':'LFO rate','Lage':'Footage','Lautstärke':'Volume','Mix Osc 1 / 2':'Mix osc 1 / 2','Mod-Anteil':'Mod amount','Mod-Mix Osc 3 ↔ Rauschen':'Mod mix osc 3 ↔ noise',
+'Morph':'Morph','Osc 1':'Osc 1','Osc 1 Form':'Osc 1 shape','Osc 1 Lage':'Osc 1 range','Osc 2':'Osc 2','Osc 2 Form':'Osc 2 shape','Osc 2 Frequenz':'Osc 2 frequency',
+'Osc 2 Lage':'Osc 2 range','Osc 2 Transponierung':'Osc 2 transpose','Osc 2 Verstimmung':'Osc 2 detune','Osc 3':'Osc 3','Osc 3 Form':'Osc 3 shape',
+'Osc 3 Frequenz':'Osc 3 frequency','Osc 3 Lage':'Osc 3 range','Osc-Modulation':'Osc modulation','PWM-Quelle':'PWM source','PWM-Rate':'PWM rate',
+'PWM-Tiefe':'PWM depth','Pegel':'Level','Percussion-Pegel':'Percussion level','Phaser':'Phaser','Phaser-Feedback':'Phaser feedback','Phaser-Rate':'Phaser rate',
+'Pitchbend-Bereich':'Pitch bend range','Polarität':'Polarity','Position':'Position','Puls':'Pulse','Pulsbreite':'Pulse width','Pulsbreite / PWM':'Pulse width / PWM',
+'Punch':'Punch','Rate':'Rate','Ratio':'Ratio','Raumgröße':'Room size','Rausch-Decay':'Noise decay','Rauschen':'Noise','Release':'Release','Resonanz':'Resonance',
+'Rotor-Intensität':'Rotor intensity','Samplerate-Teiler':'Sample rate divider','Schichtung':'Stacking','Shimmer':'Shimmer','Slide-Zeit':'Slide time',
+'Snappy':'Snappy','Snare-Pegel':'Snare level','Struktur':'Structure','Sub-Oszillator':'Sub oscillator','Sub-Sinus':'Sub sine','Sustain':'Sustain',
+'Sägezahn':'Sawtooth','Tabelle':'Table','Tastenklick':'Key click','Textur':'Texture','Timbre':'Timbre','Ton-Decay':'Tone decay','Tonleiter':'Scale',
+'Tremolo':'Tremolo','Tune':'Tune','Typ':'Type','Umfang':'Range','Unisono':'Unison','VCA':'VCA','Velocity → Modulatoren':'Velocity → modulators',
+'Verstimmung':'Detune','Vibrato':'Vibrato','Vibrato-Verzögerung':'Vibrato delay','Welle':'Wave','Wellenform':'Waveform','Zeit':'Time',
+'Hall-Anteil':'Reverb mix','Hall-Größe':'Reverb size','Hall-Dämpfung':'Reverb damping','Delay-Anteil':'Delay mix','Delay-Zeit':'Delay time','Delay-Feedback':'Delay feedback',
+'Velocity-Empfindlichkeit':'Velocity sensitivity',
+/* Schalterstellungen */
+'Aus':'Off','An':'On','Additiv':'Additive','Akkord':'Chord','Auf':'Up','Auf+Ab':'Up+down','Bandpass':'Band-pass','Dicht':'Dense','Dorisch':'Dorian',
+'Dreieck':'Triangle','Dur':'Major','Ganzton':'Whole tone','Glas':'Glass','Glocke':'Bell','Highpass':'High-pass','Immer':'Always','Invers':'Inverted',
+'Langsam':'Slow','Lowpass':'Low-pass','Lydisch':'Lydian','Manuell':'Manual','Mittel':'Medium','Moll':'Minor','Oktave':'Octave','Penta':'Penta',
+'Puls+Dreieck':'Pulse+triangle','Quinte':'Fifth','Quinten':'Fifths','Röhre':'Tube','Saite':'String','Schnell':'Fast','Schwarm':'Swarm','Selten':'Sparse',
+'Säge':'Saw','Vibraphon':'Vibraphone','Voll':'Full','Wavefolder':'Wavefolder','Normal':'Normal','Formant':'Formant',
+/* Meldungen der Firmware */
+'Pattern-Platz ist leer':'Pattern slot is empty','Pattern konnte nicht gespeichert werden':'Pattern could not be saved',
+'Nur in die Bank der aktuellen Engine speicherbar':'Can only be saved to the bank of the current engine','Speichern fehlgeschlagen':'Saving failed',
+'Preset-Import fehlgeschlagen':'Preset import failed','Pattern-Import fehlgeschlagen':'Pattern import failed','Ungültige WLAN-Daten':'Invalid Wi-Fi data',
+'WLAN gespeichert, Neustart ...':'Wi-Fi saved, restarting ...','WLAN gelöscht, Neustart im Access-Point-Modus ...':'Wi-Fi deleted, restarting in access point mode ...',
+'Firmware-Update erfolgreich – der Synth startet neu …':'Firmware update successful – the synth is restarting …',
+'⚠ Pattern-Platz ist leer':'⚠ Pattern slot is empty','⚠ Speichern fehlgeschlagen':'⚠ Saving failed',
+};
+const EN_RX=[
+ [/^(\d+) Stimmen?$/,'$1 voices'],[/^1 Stimme$/,'1 voice'],[/^CPU (\d+) %(.*)$/,(m,a,b)=>'CPU '+a+' %'+b.replace(' · Reserve ',' · reserve ').replace(/ · (\d+) Aussetzer/,' · $1 dropouts')],
+ [/^Rechenlast der Klangerzeugung im Mittel der letzten Sekunde(.*)$/s,(m,r)=>'Sound engine load, average of the last second'+r.replace(/\(Engine (\d+) %, Effekte und Rest (\d+) %\)/,'(engine $1 %, effects and rest $2 %)').replace('; längster 1-ms-Block:','; longest 1 ms block:').replace('Reserve = Audio-Vorrat im Puffer (wenig Reserve → Gefahr von Knacksern).','Reserve = audio left in the buffer (little reserve → risk of clicks).')],
+ [/^Installiert: (.+)$/,'Installed: $1'],[/^MES Firmware (\S+) · gebaut (.*)$/,'MES firmware $1 · built $2'],[/^Firmware (\S+) · gebaut (.*)$/,'Firmware $1 · built $2'],
+ [/^Multi-Engine Synth · Firmware (.+)$/,'Multi-Engine Synth · firmware $1'],
+ [/^Datei: Version (\S+) – installiert ist (\S+)(.*)$/,(m,a,b,c)=>`File: version ${a} – installed is ${b}`+c.replace('(neuer)','(newer)').replace('(älter!)','(older!)').replace('(gleich)','(same)')],
+ [/^Neue Version (\S+) verfügbar \(installiert: (\S+)\)\.$/,'New version $1 available (installed: $2).'],[/^Aktuell: (\S+) ist die neueste Version\.$/,'Up to date: $1 is the latest version.'],
+ [/^Lade Firmware (\S+) von GitHub …$/,'Downloading firmware $1 from GitHub …'],[/^Übertrage Firmware (\S+) …$/,'Uploading firmware $1 …'],
+ [/^Firmware (\S+) installiert – der Synth startet neu und verbindet sich gleich wieder\.$/,'Firmware $1 installed – the synth restarts and will reconnect shortly.'],
+ [/^Firmware (\S+) installieren\? Der Synth startet danach neu\.$/,'Install firmware $1? The synth will restart afterwards.'],
+ [/^Download fehlgeschlagen: (.*)$/,'Download failed: $1'],[/^Fehler:? (.*)$/,'Error: $1'],[/^Update fehlgeschlagen \((.*)\) – die bisherige Firmware bleibt aktiv$/,'Update failed ($1) – the previous firmware stays active'],
+ [/^(Läuft|Aus) · (\d+) Einträge(.*)$/,(m,a,n,r)=>(a=='Läuft'?'Running':'Off')+` · ${n} entries`+r.replace(' · älteste Einträge werden überschrieben',' · oldest entries are overwritten')],
+ [/^Access-Point-Modus: Netz „(.*)“, Adresse (.*)$/,'Access point mode: network “$1”, address $2'],[/^Verbunden mit „(.*)“ · (.*)$/,'Connected to “$1” · $2'],
+ [/^(\d+) Presets exportiert\.$/,'$1 presets exported.'],[/^(\d+) Presets importiert\.$/,'$1 presets imported.'],[/^(.*): (\d+) Presets übertragen …$/,'$1: $2 presets transferred …'],
+ [/^Lade Bank (\d+) von (\d+) …$/,'Loading bank $1 of $2 …'],[/^Patterns: (\d+) übertragen …$/,'Patterns: $1 transferred …'],
+ [/^Wiederhergestellt: (\d+) Presets, (\d+) Patterns\.$/,'Restored: $1 presets, $2 patterns.'],
+ [/^Bank (\d+) \((.*)\): vorhandene Plätze mit gleicher Nummer werden überschrieben\. Fortfahren\?$/,'Bank $1 ($2): existing slots with the same number will be overwritten. Continue?'],
+ [/^Die Datei ist eine Bank für „(.*)“\. Trotzdem in Bank (\d+) \((.*)\) laden\? Parameter mit anderen Namen werden auf Standard gesetzt\.$/,'The file is a bank for “$1”. Load it into bank $2 ($3) anyway? Parameters with other names are set to default.'],
+ [/^(\d+): leer$/,'$1: empty'],[/^(\d+)  – leer –$/,'$1  – empty –'],[/^Bank (\d+): (.*)$/,'Bank $1: $2'],
+ [/^Pattern auf Platz (\d+) gespeichert(.*)$/,(m,n,r)=>`Pattern saved to slot ${n}`+r.replace('(nur in der Vorschau)','(preview only)')],
+ [/^Preset auf Platz (\d+) gespeichert(.*)$/,(m,n,r)=>`Preset saved to slot ${n}`+r.replace('(nur in der Vorschau)','(preview only)')],
+ [/^Speicherplatz (\d+) ist leer$/,'Slot $1 is empty'],[/^⚠ (.*)$/,(m,r)=>'⚠ '+tr(r)],
+ [/^H(-?\d)$/,'B$1'],[/^(\d+(?:[.,]\d+)?) Okt$/,'$1 oct'],[/^([+-]?\d+(?:[.,]\d+)?) Okt$/,'$1 oct'],
+];
+function tr(s){
+  if(LANG!='en'||!s)return s;
+  const t=s.trim();if(!t)return s;
+  let o=EN[t];
+  if(o===undefined)for(const[rx,rep]of EN_RX){if(rx.test(t)){o=t.replace(rx,rep);break}}
+  if(o===undefined)return s;
+  return s.replace(t,o)}
+function trNode(n){
+  if(n.nodeType==3){const v=tr(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v;return}
+  if(n.nodeType!=1||n.tagName=='SCRIPT'||n.tagName=='STYLE')return;
+  for(const a of ['title','aria-label','placeholder']){const v=n.getAttribute&&n.getAttribute(a);if(v){const w=tr(v);if(w!==v)n.setAttribute(a,w)}}
+  for(const c of n.childNodes)trNode(c)}
+if(LANG=='en'){
+  document.documentElement.lang='en';
+  const oc=window.confirm.bind(window);window.confirm=m=>oc(tr(m));
+  new MutationObserver(ms=>{for(const m of ms){
+    if(m.type=='characterData')trNode(m.target);
+    else if(m.type=='attributes')trNode(m.target);
+    else m.addedNodes.forEach(trNode)}}).observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['title','aria-label','placeholder']});
+  addEventListener('DOMContentLoaded',()=>trNode(document.body));trNode(document.body||document.documentElement);
+}
+
 const $=id=>document.getElementById(id);
 let ws=null,P=[],els={},presets=[],cur=-1,bank=0,BS=128,oct=4,built=false;
 const pending=new Map();
@@ -473,7 +653,7 @@ async function importBank(data,b){
 async function importPatterns(list){
   let n=0;
   for(const p of list||[]){
-    if(!(p.slot>=0&&p.slot<64)||!Array.isArray(p.steps))continue;
+    if(!(p.slot>=0&&p.slot<13*128)||!Array.isArray(p.steps))continue;   /* Sicherungen bis 0.9.0 (64 Plätze) landen in Bank 0 */
     const st=p.steps.map(s=>`${s[0]>>>0} ${s[1]|0}`).join(' ');
     const name=String(p.name||'Import').replace(/[\n\t"\\]/g,'').slice(0,19);
     const w=ack();sendNow(`pput ${p.slot} ${p.bpm} ${p.swing} ${p.gate} ${p.length} ${p.base} ${p.preset} ${st}\t${name}`);await w;n++;
@@ -509,6 +689,7 @@ $('panic').onclick=()=>sendNow('panic');
 let wifi={};
 $('settings').onclick=()=>{$('wifiInfo').textContent=wifi.mode=='ap'?`Access-Point-Modus: Netz „${wifi.ssid}“, Adresse http://${wifi.ip}`:`Verbunden mit „${wifi.ssid}“ · http://${wifi.ip} · http://${wifi.host}`;$('dlgSet').showModal()};
 $('setClose').onclick=()=>$('dlgSet').close();
+$('langSel').value=LANG;$('langSel').onchange=e=>{try{localStorage.setItem('mesLang',e.target.value)}catch(x){}location.reload()};
 $('wifiSave').onclick=()=>{const s=$('ssid').value.trim();if(!s){toast('Bitte WLAN-Name eingeben');return}sendNow(`wifi ${s}\t${$('pass').value}`)};
 $('wifiForget').onclick=()=>{if(confirm('WLAN-Zugang löschen und im Access-Point-Modus neu starten?'))sendNow('wififorget')};
 
@@ -519,10 +700,47 @@ setInterval(()=>{if(!pending.size||!ws||ws.readyState!=1)return;let s='';for(con
 
 async function loadState(){
   const j=await(await fetch('/api/state',{cache:'no-store'})).json();
-  P=j.params;presets=j.presets;cur=j.preset;wifi=j.wifi;if(j.version){FW=j.version;FWB=j.built||'';$('fwv').textContent='v'+FW;$('fwv').title=`Firmware ${FW} · gebaut ${FWB}`;$('fwInfo').textContent=`MES Firmware ${FW} · gebaut ${FWB}`;document.querySelector('header h1').title=`Multi-Engine Synth · Firmware ${FW}`}if(j.ebase)EBASE=j.ebase;bank=j.bank??0;if(j.banksize)BS=j.banksize;
-  if(!built||Math.round(P[0].val)!==engine)build();
+  P=j.params;presets=j.presets;cur=j.preset;wifi=j.wifi;if(j.version){FW=j.version;FWB=j.built||'';$('fwv').textContent='v'+FW;$('fwv').title=`Firmware ${FW} · gebaut ${FWB}`;$('fwInfo').textContent=`MES Firmware ${FW} · gebaut ${FWB}`;$('otaInfo').textContent=`Installiert: ${FW}`;document.querySelector('header h1').title=`Multi-Engine Synth · Firmware ${FW}`}if(j.ebase)EBASE=j.ebase;bank=j.bank??0;if(j.banksize)BS=j.banksize;
+  if(!built||Math.round(P[0].val)!==engine){build();if(SQ&&SQ.pbank!==Math.round(P[0].val))sqLoad()}
   P.forEach(p=>setLocal(p,p.val));fillPresets();
 }
+/* ---------- Firmware-Update (OTA) ---------- */
+const GH_REPOS=['fdodu47-beep/MES-ESP32','fdodu47-beep/esp32-usb-synth'];   /* neuer Name zuerst, alter als Rückfall */
+let otaBlob=null,otaVer='';
+const vcmp=(a,b)=>{const x=String(a).split('.').map(n=>parseInt(n)||0),y=String(b).split('.').map(n=>parseInt(n)||0);for(let i=0;i<3;i++){if((x[i]||0)!=(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
+function otaShow(t){$('otaInfo').textContent=t}
+function appFromBin(buf){ /* App-Teil finden: reine App-Datei oder komplette Datei (App ab 0x110000) */
+  const dv=new DataView(buf),td=new TextDecoder();
+  const desc=o=>{if(buf.byteLength<o+112||dv.getUint8(o)!=0xE9||dv.getUint32(o+32,true)!=0xABCD5432)return null;
+    const str=(a,n)=>td.decode(new Uint8Array(buf,o+a,n)).replace(/\0.*$/s,'');return{ver:str(48,32),proj:str(80,32)}};
+  for(const o of [0,0x110000]){const d=desc(o);if(d)return{blob:new Blob([buf.slice(o)]),ver:d.ver,proj:d.proj}}
+  return null}
+async function otaUpload(blob,ver){
+  if(!confirm(`Firmware ${ver} installieren? Der Synth startet danach neu.`))return;
+  const pr=$('otaProg');pr.hidden=false;pr.value=0;otaShow(`Übertrage Firmware ${ver} …`);logEvent('Firmware-Update auf '+ver);
+  await new Promise(res=>{const x=new XMLHttpRequest();x.open('POST','/api/ota');
+    x.upload.onprogress=e=>{if(e.lengthComputable)pr.value=e.loaded/e.total};
+    x.onload=()=>{if(x.status==200){otaShow(`Firmware ${ver} installiert – der Synth startet neu und verbindet sich gleich wieder.`);pr.value=1}
+      else otaShow(x.responseText||('Fehler '+x.status));res()};
+    x.onerror=()=>{otaShow('Übertragung abgebrochen – die bisherige Firmware bleibt aktiv.');res()};
+    x.send(blob)});
+  setTimeout(()=>{pr.hidden=true},4000)}
+$('otaFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const a=appFromBin(await f.arrayBuffer());e.target.value='';
+  if(!a||a.proj!=='esp32_usb_synth'){otaShow('Das ist keine MES-Firmware-Datei.');$('otaInstall').hidden=true;return}
+  otaBlob=a.blob;otaVer=a.ver;const c=vcmp(a.ver,FW);
+  otaShow(`Datei: Version ${a.ver} – installiert ist ${FW}`+(c>0?' (neuer)':c<0?' (älter!)':' (gleich)'));$('otaInstall').hidden=false};
+$('otaInstall').onclick=()=>otaBlob&&otaUpload(otaBlob,otaVer);
+let otaRepo=null,otaLatest='';
+$('otaCheck').onclick=async()=>{otaShow('Suche nach Updates …');$('otaGet').hidden=true;
+  for(const r of GH_REPOS){try{const t=await(await fetch(`https://raw.githubusercontent.com/${r}/firmware/VERSION.txt?t=${Date.now()}`,{cache:'no-store'})).text();
+    const m=/MES Firmware\s+([\d.]+)/.exec(t);if(!m)continue;otaRepo=r;otaLatest=m[1];
+    const c=vcmp(otaLatest,FW);otaShow(c>0?`Neue Version ${otaLatest} verfügbar (installiert: ${FW}).`:`Aktuell: ${FW} ist die neueste Version.`);$('otaGet').hidden=c<=0;return}catch(e){}}
+  otaShow('GitHub ist nicht erreichbar (kein Internet, Repo nicht öffentlich oder noch kein Build). Alternativ eine Datei wählen.')};
+$('otaGet').onclick=async()=>{if(!otaRepo)return;otaShow(`Lade Firmware ${otaLatest} von GitHub …`);
+  try{const r=await fetch(`https://raw.githubusercontent.com/${otaRepo}/firmware/esp32_usb_synth.bin?t=${Date.now()}`,{cache:'no-store'});
+    if(!r.ok)throw new Error(r.status);const a=appFromBin(await r.arrayBuffer());if(!a)throw new Error('ungültige Datei');
+    await otaUpload(a.blob,a.ver)}catch(e){otaShow('Download fehlgeschlagen: '+e.message)}};
+
 /* ---------- Leistungsprotokoll ---------- */
 let FW='?',FWB='',LOG=[],logT0=0,logOn=false,logLastEng=-1;const LOGMAX=36000;
 function engName(){try{return P[0].opts.split('|')[engine]??engine}catch(e){return engine}}
@@ -637,8 +855,9 @@ function sqRender(){
   $('sqbpm').value=Math.round(SQ.bpm);$('sqswing').value=Math.round(SQ.swing*100);$('sqgate').value=Math.round(SQ.gate*100);
   $('sqlen').value=SQ.length;$('sqbase').value=SQ.base;sqPlayBtn(SQ.playing);$('sqclk').style.display=SQ.ext?'':'none';
   const ps=$('sqpat'),sl=$('patSlot');ps.innerHTML='';sl.innerHTML='';
-  SQ.patterns.forEach((n,i)=>{const o=new Option(`${String(i+1).padStart(2,'0')}  ${n??'– leer –'}`,i);o.disabled=n==null;ps.add(o);sl.add(new Option(`${i+1}: ${n??'leer'}`,i))});
-  ps.value=SQ.slot;
+  const PB=SQ.pbank??0,PS=SQ.pbs??128;   /* Pattern-Bank = aktuelle Engine, Werte global (Bank*128+Platz) */
+  SQ.patterns.forEach((n,i)=>{const g=PB*PS+i,o=new Option(`${String(i+1).padStart(3,'0')}  ${n??'– leer –'}`,g);o.disabled=n==null;ps.add(o);sl.add(new Option(`${i+1}: ${n??'leer'}`,g))});
+  ps.value=Math.floor(SQ.slot/PS)==PB?SQ.slot:'';
 }
 function sqPlayBtn(on){if(SQ&&SQ.playing!==on)logEvent(on?'Sequencer Start':'Sequencer Stop');const b=$('sqplay');b.textContent=on?'■ Stop':'▶ Start';b.classList.toggle('on',on);if(SQ)SQ.playing=on}
 function sqHighlight(s){if(sqStep>=0&&sqCols[sqStep])sqCols[sqStep].forEach(c=>c.classList.remove('cur'));sqStep=s;if(s>=0&&sqCols[s])sqCols[s].forEach(c=>c.classList.add('cur'))}
@@ -671,8 +890,8 @@ $('sqlen').onchange=e=>sendNow(`seq len ${e.target.value}`);
 $('sqbase').onchange=e=>sendNow(`seq base ${e.target.value}`);
 $('sqpat').onchange=e=>sendNow(`seq load ${e.target.value}${$('sqsound').checked?'':' nosound'}`);
 $('sqclear').onclick=()=>{if(confirm('Alle Töne im Pattern löschen?'))sendNow('seq clear')};
-$('sqsave').onclick=()=>{$('patSlot').value=SQ?SQ.slot:0;$('patName').value=SQ?SQ.name:'';$('dlgPat').showModal()};
-$('patSlot').onchange=e=>$('patName').value=SQ&&SQ.patterns[e.target.value]||'';
+$('sqsave').onclick=()=>{const PB=SQ?SQ.pbank??0:0,PS=SQ?SQ.pbs??128:128;$('patSlot').value=SQ&&Math.floor(SQ.slot/PS)==PB?SQ.slot:PB*PS;$('patName').value=SQ?SQ.name:'';$('dlgPat').showModal()};
+$('patSlot').onchange=e=>$('patName').value=SQ&&SQ.patterns[e.target.value%(SQ.pbs??128)]||'';
 $('patCancel').onclick=()=>$('dlgPat').close();
 $('patOk').onclick=()=>{const n=$('patName').value.replace(/[\n\t"\\]/g,'').trim();sendNow(`seq save ${$('patSlot').value} ${n}`);$('dlgPat').close()};
 addEventListener('keydown',e=>{if(e.code=='Space'&&!document.querySelector('dialog[open]')&&!['INPUT','SELECT','BUTTON'].includes(e.target.tagName)){e.preventDefault();$('sqplay').click()}});

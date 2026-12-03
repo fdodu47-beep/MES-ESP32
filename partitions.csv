@@ -1,5 +1,9 @@
 # Name,   Type, SubType, Offset,   Size,     Flags
-# 1 MB NVS für 12 Preset-Bänke à 128 Plätze, 64 Patterns und WLAN-Daten
+# 1 MB NVS für 13 Preset- und 13 Pattern-Bänke à 128 Plätze und WLAN-Daten.
+# Zwei App-Bereiche à 3 MB für Firmware-Updates über WLAN (OTA): das Update
+# landet im jeweils anderen Bereich, otadata merkt sich, welcher startet.
 nvs,      data, nvs,     0x9000,   0x100000,
-phy_init, data, phy,     0x109000, 0x1000,
-factory,  app,  factory, 0x110000, 0x300000,
+otadata,  data, ota,     0x109000, 0x2000,
+phy_init, data, phy,     0x10B000, 0x1000,
+ota_0,    app,  ota_0,   0x110000, 0x300000,
+ota_1,    app,  ota_1,   0x410000, 0x300000,

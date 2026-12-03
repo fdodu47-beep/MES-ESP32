@@ -1,6 +1,8 @@
 # Funktionen – MES Multi-Engine Synth
 
-Stand: 03.12.2026 · Version 0.9.0
+**Deutsch** · [English](FEATURES.en.md)
+
+Stand: 04.12.2026 · Version 0.10.0
 
 Synthesizer auf dem ESP32-S3 mit dreizehn umschaltbaren Klangerzeugungen, USB-Audio, USB-MIDI und Weboberfläche über WLAN.
 Was sich wann geändert hat, steht im `CHANGELOG.md`; was noch geplant ist, in der `ROADMAP.md`. Technische Details
@@ -21,7 +23,8 @@ zu jeder Engine stehen im `README.md`.
 |---|---|
 | **Preset-Bänke** | Je Engine eine Bank mit 128 Plätzen (1664 insgesamt), alle mit Werksklängen belegt, darunter je Engine experimentelle Klänge („Exp …“); lautheitsausgeglichen. |
 | **Bänke-Dialog** | Bank als Datei exportieren und importieren, Komplettsicherung aller Bänke und Patterns, Wiederherstellen. |
-| **Step-Sequencer** | 16 Schritte, Akkorde, Accent, Tie/Slide, Swing, Gate, Länge, 64 Pattern-Plätze mit 17 Beispielen, Drum-Ansicht, folgt der MIDI-Clock der DAW. |
+| **Step-Sequencer** | 16 Schritte, Akkorde, Accent, Tie/Slide, Swing, Gate, Länge, Drum-Ansicht, folgt der MIDI-Clock der DAW. |
+| **Pattern-Bänke** | Je Engine 128 eigene Patterns (1664 insgesamt), alle mit Werks-Patterns belegt, die zur Engine passen, jeweils mit passendem Werksklang; eigene Patterns überschreiben den Platz. |
 
 ## Anschlüsse und Bedienung
 
@@ -29,7 +32,8 @@ zu jeder Engine stehen im `README.md`.
 |---|---|
 | **USB-Audio** | Soundkarte nach UAC2 (48 kHz, 16 Bit, Stereo), erscheint als Aufnahmequelle „MES“; ohne Treiber unter Windows, macOS und Linux. |
 | **USB-MIDI** | Noten, Velocity, Pitchbend, Modwheel, Sustain, CCs für alle Regler, Bank Select (CC 0) + Program Change, MIDI-Clock/Start/Stop. |
-| **Weboberfläche** | Über WLAN (eigener Access Point „MES-Synth“ oder Heimnetz, http://mes.local): eigenes Bedienfeld je Engine, Presets, Sequencer, Klaviatur auch per Computertastatur. |
+| **Weboberfläche** | Über WLAN (eigener Access Point „MES-Synth“ oder Heimnetz, http://mes.local): eigenes Bedienfeld je Engine, Presets, Sequencer, Klaviatur auch per Computertastatur. Deutsch oder Englisch (⚙). |
+| **Firmware-Update über WLAN** | Updateprüfung bei GitHub und Einspielen direkt aus der Weboberfläche oder aus einer Datei; zwei App-Bereiche, bei Fehlern läuft die bisherige Firmware weiter; Presets, Patterns und WLAN bleiben. |
 | **Bedienpanel (optional)** | M5Stack 8Encoder und 1,3"-Display ST7789, werden beim Start automatisch erkannt. |
 | **Vorschau ohne Gerät** | `docs/webinterface-vorschau.html` spielt die echte Klangerzeugung im Browser (WebAssembly). |
 
@@ -47,5 +51,6 @@ zu jeder Engine stehen im `README.md`.
 | Funktion | Kurzbeschreibung |
 |---|---|
 | **Build in der Cloud** | GitHub Actions baut Firmware, PC-Tests und Web-Vorschau; die fertige Firmware liegt im Branch `firmware`. |
-| **Flashen im Browser** | Eine Datei an Adresse 0x0, ohne Installation (Chrome/Edge); Anleitung in `LOSLEGEN.md`. |
+| **Flashen im Browser** | Eine Datei an Adresse 0x0, ohne Installation (Chrome/Edge); Anleitung in `LOSLEGEN.md`. Danach Updates über WLAN. |
+| **Hörprobe** | `docs/MES-demo-sounds.mp3`: je Engine vier Werks-Patterns mit ihrem Sound. |
 | **Gehäuse** | Konzept für Teko 363.8 mit Ausschnitten, Montage und Verkabelung im README und in `docs/gehaeuse-konzept.xlsx`. |

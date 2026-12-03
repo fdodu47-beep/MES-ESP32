@@ -5,11 +5,17 @@
  * durch Komma getrennt, dahinter optional 'a' (Accent) und/oder 't' (Tie).
  * "-" = Pause.  Beispiel: "0,7,12a" = Akkord mit Accent.
  * Tie auf einen anderen Ton = Slide (Mono-Engines gleiten legato hinüber).
+ *
+ * Jede Engine hat eine eigene Bank mit 128 Patterns. Die Bank eines Patterns
+ * ist die Engine seines Sounds (preset / 128). Die handgeschriebenen Patterns
+ * unten belegen die ersten Plätze ihrer Bank, die übrigen erzeugt
+ * tools/gen_patterns.py in seq_factory_more.inc.
  */
 #include <string.h>
 #include <stdlib.h>
 #include "seq.h"
 #include "presets_factory.h"
+#include "synth.h"
 
 typedef struct {
     const char *name;
@@ -76,11 +82,34 @@ static const seq_factory_t s_factory[] = {
     { "String Pad", 84, 0.0f, 1.0f, 41, PRESET_INDEX(ENG_STR, 0),
       { "0,7,12,16t", "0,7,12,16t", "0,7,12,16t", "0,7,12,16", "-", "-", "-", "-",
         "3,7,10,15t", "3,7,10,15t", "3,7,10,15t", "3,7,10,15", "-", "-", "-", "-" } },
+#include "seq_factory_more.inc"
 };
 
 #define FACTORY_COUNT ((int)(sizeof(s_factory) / sizeof(s_factory[0])))
 
 int seq_factory_count(void) { return FACTORY_COUNT; }
+
+/* Zuordnung globaler Index (Bank * 128 + Platz) -> Tabelleneintrag */
+static int16_t s_map[NUM_ENGINES][SEQ_BANK_SIZE];
+static int     s_bank_n[NUM_ENGINES];
+static bool    s_mapped;
+
+static void build_map(void)
+{
+    if (s_mapped) return;
+    for (int b = 0; b < NUM_ENGINES; b++) for (int i = 0; i < SEQ_BANK_SIZE; i++) s_map[b][i] = -1;
+    for (int i = 0; i < FACTORY_COUNT; i++) {
+        int b = s_factory[i].preset / PRESET_BANK_SIZE;
+        if (b >= 0 && b < NUM_ENGINES && s_bank_n[b] < SEQ_BANK_SIZE) s_map[b][s_bank_n[b]++] = (int16_t)i;
+    }
+    s_mapped = true;
+}
+
+int seq_factory_bank_count(int bank)
+{
+    build_map();
+    return (bank >= 0 && bank < NUM_ENGINES) ? s_bank_n[bank] : 0;
+}
 
 static void parse_step(const char *s, seq_step_t *st)
 {
@@ -102,8 +131,11 @@ static void parse_step(const char *s, seq_step_t *st)
 
 bool seq_factory_get(int index, seq_pattern_t *out)
 {
-    if (index < 0 || index >= FACTORY_COUNT) return false;
-    const seq_factory_t *f = &s_factory[index];
+    build_map();
+    if (index < 0 || index >= NUM_ENGINES * SEQ_BANK_SIZE) return false;
+    int e = s_map[index / SEQ_BANK_SIZE][index % SEQ_BANK_SIZE];
+    if (e < 0) return false;
+    const seq_factory_t *f = &s_factory[e];
     memset(out, 0, sizeof(*out));
     out->magic = SEQ_MAGIC;
     strncpy(out->name, f->name, SEQ_NAME_LEN - 1);

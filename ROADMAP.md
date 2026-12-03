@@ -1,10 +1,12 @@
 # Roadmap – MES Multi-Engine Synth
 
-Stand: 03.12.2026 · aktuelle Version: 0.9.0
+**Deutsch** · [English](ROADMAP.en.md)
+
+Stand: 04.12.2026 · aktuelle Version: 0.10.0
 
 Geplante Funktionen, gruppiert nach Nutzen. Die Reihenfolge innerhalb der Prioritäten ist ein Vorschlag.
 Erledigte Punkte werden abgehakt und mit der Version vermerkt, in der sie umgesetzt wurden.
-Punkte in Priorität 2 und 3 sind Vorschläge; was davon umgesetzt wird, entscheidet Frank.
+Punkte in Priorität 2 und 3 sind Vorschläge.
 
 ## Priorität 1 – als Nächstes
 
@@ -21,8 +23,6 @@ Punkte in Priorität 2 und 3 sind Vorschläge; was davon umgesetzt wird, entsche
 
 ## Priorität 2 – Bedienung im Alltag
 
-- [ ] **Firmware-Update über WLAN (OTA)**
-  Neue Firmware direkt in der Weboberfläche hochladen, ohne BOOT/RST und Kabelwechsel.
 - [ ] **MIDI-Learn**
   Regler in der Oberfläche anklicken und einen Hardware-Regler bewegen, um ihn zuzuordnen.
 - [ ] **Layer und Split**
@@ -34,6 +34,8 @@ Punkte in Priorität 2 und 3 sind Vorschläge; was davon umgesetzt wird, entsche
 - [ ] **32 Schritte und Pattern-Ketten**
 
 ## Erledigt
+
+- [x] Firmware-Update über WLAN mit Updateprüfung, Pattern-Bänke je Engine (128 Werks-Patterns), englische Oberfläche und Dokumente (0.10.0)
 
 - [x] Werksklänge auf allen 128 Plätzen je Engine, experimentelle Klänge, Ambient-&-Drone-Engine mit generativem Teil, Versionsanzeige in der Kopfzeile (0.9.0)
 
