@@ -59,7 +59,7 @@ typedef struct {
 } param_def_t;
 
 enum { ENG_VA = 0, ENG_MONO, ENG_ACID, ENG_DCO, ENG_FM, ENG_DRUM, ENG_STR,
-       ENG_WT, ENG_MACRO, ENG_PLUCK, ENG_ORGAN, ENG_CHIP, NUM_ENGINES };
+       ENG_WT, ENG_MACRO, ENG_PLUCK, ENG_ORGAN, ENG_CHIP, ENG_AMB, NUM_ENGINES };
 
 /* ---- gemeinsame Parameter ---- */
 enum {
@@ -174,8 +174,17 @@ enum {
     CHIP_END
 };
 
+/* ---- Ambient & Drone ---- */
+enum {
+    AM_WAVE = P_ENGINE_BASE, AM_DENSITY, AM_DETUNE, AM_STACK, AM_DRIFT, AM_MOTION,
+    AM_CUTOFF, AM_RESO, AM_FLT_MOD, AM_NOISE, AM_COMB,
+    AM_ATTACK, AM_RELEASE, AM_HOLD, AM_SHIMMER, AM_DRONE_LVL,
+    AM_GEN, AM_SCALE, AM_GEN_RANGE, AM_GEN_LEN, AM_GEN_BRIGHT, AM_GEN_LVL,
+    AMB_END
+};
+
 _Static_assert((int)WT_END <= (int)NUM_PARAMS && (int)MACRO_END <= (int)NUM_PARAMS && (int)PLUCK_END <= (int)NUM_PARAMS &&
-               (int)ORGAN_END <= (int)NUM_PARAMS && (int)CHIP_END <= (int)NUM_PARAMS, "zu viele Engine-Parameter");
+               (int)ORGAN_END <= (int)NUM_PARAMS && (int)CHIP_END <= (int)NUM_PARAMS && (int)AMB_END <= (int)NUM_PARAMS, "zu viele Engine-Parameter");
 _Static_assert((int)FM_END <= (int)NUM_PARAMS && (int)DRUM_END <= (int)NUM_PARAMS && (int)STR_END <= (int)NUM_PARAMS,
                "zu viele Engine-Parameter");
 _Static_assert((int)VA_END <= (int)NUM_PARAMS && (int)MONO_END <= (int)NUM_PARAMS &&

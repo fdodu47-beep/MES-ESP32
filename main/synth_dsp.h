@@ -37,7 +37,7 @@ typedef struct {
 } engine_t;
 
 extern const engine_t eng_va, eng_mono, eng_acid, eng_dco, eng_fm, eng_drum, eng_str,
-                      eng_wt, eng_macro, eng_pluck, eng_organ, eng_chip;
+                      eng_wt, eng_macro, eng_pluck, eng_organ, eng_chip, eng_amb;
 
 /* Speicher für große Puffer (PSRAM bevorzugt), nur bei der Initialisierung verwenden */
 #include <stddef.h>

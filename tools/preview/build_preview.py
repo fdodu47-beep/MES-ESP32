@@ -89,7 +89,7 @@ D.presets.forEach(p=>PR[p.index]={name:p.name,vals:p.vals});
 const ST={cur:0,wifi:{mode:'sta',ssid:'Heimnetz',ip:'192.168.178.42',host:'mes.local'}};
 const defs=e=>D.shared.concat(D.engines[e]);
 const bankList=b=>Array.from({length:BS},(_,i)=>PR[b*BS+i]?PR[b*BS+i].name:null);
-const state=()=>{const e=Math.round(V[0]);return{params:defs(e).map((d,i)=>Object.assign({id:i,val:V[i]},d)),ebase:EB,bank:e,banksize:BS,presets:bankList(e),preset:ST.cur,wifi:ST.wifi}};
+const state=()=>{const e=Math.round(V[0]);return{params:defs(e).map((d,i)=>Object.assign({id:i,val:V[i]},d)),ebase:EB,bank:e,banksize:BS,presets:bankList(e),preset:ST.cur,wifi:ST.wifi,version:'__VERSION__ (Vorschau)',built:'Web-Vorschau'}};
 const pat=i=>Object.assign(JSON.parse(JSON.stringify(D.patterns[i])),{slot:i});
 const PAT=D.patterns.map((p,i)=>Object.assign(JSON.parse(JSON.stringify(p)),{slot:i}));
 let SQ=Object.assign(pat(0),{playing:false,ext:false,patterns:D.patterns.map(p=>p.name).concat(Array(64-D.patterns.length).fill(null))});
@@ -187,7 +187,8 @@ def main():
     mock = (MOCK.replace('__DATA__', data.strip())
                 .replace('__WASM__', base64.b64encode(wasm).decode())
                 .replace('__WORKLET__', json.dumps(WORKLET.replace('__HOST__', HOSTCLASS)))
-                .replace('__HOSTJS__', json.dumps(HOSTCLASS)))
+                .replace('__HOSTJS__', json.dumps(HOSTCLASS))
+                .replace('__VERSION__', open(os.path.join(ROOT, 'VERSION')).read().strip()))
     marker = "<script>\n'use strict';"
     assert marker in html, 'Skript-Anfang in index.html nicht gefunden'
     html = html.replace(marker, mock + marker, 1)

@@ -1,6 +1,6 @@
 # Roadmap – MES Multi-Engine Synth
 
-Stand: 03.12.2026 · aktuelle Version: 0.8.1
+Stand: 03.12.2026 · aktuelle Version: 0.9.0
 
 Geplante Funktionen, gruppiert nach Nutzen. Die Reihenfolge innerhalb der Prioritäten ist ein Vorschlag.
 Erledigte Punkte werden abgehakt und mit der Version vermerkt, in der sie umgesetzt wurden.
@@ -34,6 +34,8 @@ Punkte in Priorität 2 und 3 sind Vorschläge; was davon umgesetzt wird, entsche
 - [ ] **32 Schritte und Pattern-Ketten**
 
 ## Erledigt
+
+- [x] Werksklänge auf allen 128 Plätzen je Engine, experimentelle Klänge, Ambient-&-Drone-Engine mit generativem Teil, Versionsanzeige in der Kopfzeile (0.9.0)
 
 - [x] FM-Engine (0.6.0), Glide/Slide für Acid-Lines (0.5.0), Arpeggio (Chiptune, 0.7.0)
 - [x] 12 Engines, Preset-Bänke, Bank-Export/-Import, Komplettsicherung, Bank Select (0.7.0)

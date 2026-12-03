@@ -117,8 +117,8 @@ static inline float ens_read(float d)
 {
     float rp = (float)s_ens_w - d;
     if (rp < 0.f) rp += (float)ENS_LEN;
-    int i0 = (int)rp, i1 = (i0 + 1) & (ENS_LEN - 1);
-    float f = rp - (float)i0;
+    int ii = (int)rp, i0 = ii & (ENS_LEN - 1), i1 = (i0 + 1) & (ENS_LEN - 1);   /* & fängt die Rundung rp == ENS_LEN ab */
+    float f = rp - (float)ii;
     return s_ens[i0] + (s_ens[i1] - s_ens[i0]) * f;
 }
 

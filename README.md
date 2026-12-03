@@ -1,11 +1,11 @@
 # MES – Multi-Engine Synth (ESP32-S3)
 
-Version **0.8.1** (siehe `VERSION`) · Funktionen: `FEATURES.md` · Änderungen: `CHANGELOG.md` · Pläne: `ROADMAP.md` · Schnellstart: `LOSLEGEN.md`
+Version **0.9.0** (siehe `VERSION`) · Funktionen: `FEATURES.md` · Änderungen: `CHANGELOG.md` · Pläne: `ROADMAP.md` · Schnellstart: `LOSLEGEN.md`
 
-**MES** ist ein Synthesizer mit **zwölf umschaltbaren Klangerzeugungen** für den **ESP32-S3**:
+**MES** ist ein Synthesizer mit **dreizehn umschaltbaren Klangerzeugungen** für den **ESP32-S3**:
 
-- **Engines:** Poly VA, Mono 3-OSC (im Stil der klassischen Mono-Synths der 70er), Acid Bass (im Stil der Bass-Maschinen der 80er, mit Accent und Slide), Poly DCO (im Stil der Poly-Synths der frühen 80er), FM 4-OP, Drums (synthetisches Drumkit), String Machine, Wavetable, Macro Osc (8 Klangmodelle), Saiten & Mallets (Physical Modeling), Orgel (Zugriegel + Rotor), Chiptune.
-- **Presets:** je Engine eine Bank mit **128 Plätzen**, davon 16 Werksklänge (insgesamt 192), lautheitsausgeglichen. Bänke als Datei exportieren/importieren, Komplettsicherung aller Bänke und Patterns, MIDI Bank Select. Die Engine gehört zum Preset und wechselt beim Laden mit.
+- **Engines:** Poly VA, Mono 3-OSC (im Stil der klassischen Mono-Synths der 70er), Acid Bass (im Stil der Bass-Maschinen der 80er, mit Accent und Slide), Poly DCO (im Stil der Poly-Synths der frühen 80er), FM 4-OP, Drums (synthetisches Drumkit), String Machine, Wavetable, Macro Osc (8 Klangmodelle), Saiten & Mallets (Physical Modeling), Orgel (Zugriegel + Rotor), Chiptune, Ambient (Drone-Flächen mit generativen Noten).
+- **Presets:** je Engine eine Bank mit **128 Plätzen**, alle 128 mit Werksklängen belegt (insgesamt 1664, je Engine auch experimentelle Klänge „Exp …“), lautheitsausgeglichen. Bänke als Datei exportieren/importieren, Komplettsicherung aller Bänke und Patterns, MIDI Bank Select. Die Engine gehört zum Preset und wechselt beim Laden mit.
 
 - **Audio über USB:** Der Synth meldet sich als USB-Soundkarte (UAC2, 48 kHz, 16 Bit, Stereo) an und erscheint in der DAW als Aufnahmequelle „MES“.
 - **MIDI über USB:** treiberloses USB-MIDI-Gerät (Noten, Velocity, Pitchbend, Modwheel, Sustain, CCs, Bank Select, Program Change).
@@ -36,12 +36,13 @@ Die Engine wählst du in der Weboberfläche, am Panel (Seite 5, Regler 7), per M
 | **Saiten & Mallets** | 8 Stimmen, Physical Modeling: Saite (Karplus-Strong mit Anzupfpunkt und Steifigkeit), Marimba, Vibraphon, Glocke, Röhre (Modal-Synthese mit 6 Resonatoren), Härte, Position, Dämpfung, Tremolo |
 | **Orgel** | 12 Stimmen, 9 Zugriegel (16' bis 1', je 0–8), Percussion 2nd/3rd (Single Trigger), Tastenklick, Drive als Übersteuerung, Rotor-Effekt mit Horn und Bass-Rotor (langsam/schnell mit Hochlaufzeit, Modwheel schaltet um) |
 | **Chiptune** | 4 Stimmen, Puls (PWM), 4-Bit-Dreieck, Säge, Rauschen (LFSR), Puls+Dreieck, ADSR, Multimode-Filter, Arpeggio (auf, auf+ab), verzögertes Vibrato, Bitcrusher, Samplerate-Teiler |
+| **Ambient** | 4 Drone-Stimmen mit je bis zu 6 verstimmten Oszillatoren (Sinus → Dreieck → Säge → Rauschband stufenlos), Schichtung (Oktave, Quinte, Dur, Moll, Sus), langsame Zufallsbewegung von Tonhöhe, Teiltönen und Filter, Rauschtextur mit Knistern, Kammfilter auf den tiefsten Ton, Shimmer (Oktave höher rückgekoppelt), Attack/Release bis 30 s, Hold. **Generativ:** solange eine Taste gehalten wird (oder Hold an ist), spielt die Engine selbst Noten einer Tonleiter (Dur, Moll, Pentatonik, Dorisch, Lydisch, Ganzton, Quinten) rund um den gehaltenen Ton |
 | **Poly DCO** | 6 Stimmen, Sägezahn + Puls + Sub-Oszillator gleichzeitig, PWM aus LFO/Hüllkurve/manuell, Rauschen, Hochpass in 4 Stufen, 24-dB-Filter mit Hüllkurve (normal/invers), LFO und Keytracking, eine ADSR für Filter und VCA (VCA wahlweise Gate), Dreieck-LFO mit Einschwing-Verzögerung |
 
 | Baustein | Details |
 |---|---|
 | Effekte | Kette: Chorus → Delay → Hall. Chorus im Juno-Stil (Modi I, II, I+II, mono → stereo), Stereo-Ping-Pong-Delay (bis 0,75 s), Hall nach Freeverb-Prinzip (Raumgröße, Dämpfung, Anteil; braucht PSRAM) |
-| Presets | **Je Engine eine Bank mit 128 Plätzen** (12 × 128 = 1536) im Flash, jeweils Platz 1–16 mit Werksklängen. Gespeichert wird immer in die Bank der aktuellen Engine. Die Werksklänge sind lautheitsausgeglichen (`tools/normalize_presets.py`). |
+| Presets | **Je Engine eine Bank mit 128 Plätzen** (13 × 128 = 1664) im Flash, alle Plätze mit Werksklängen: 1–16 von Hand abgestimmt, 17–128 erzeugt `tools/gen_presets.py` aus Klangkategorien je Engine (dazu jeweils ein Block experimenteller Klänge „Exp …“). Gespeichert wird immer in die Bank der aktuellen Engine. Die Werksklänge sind lautheitsausgeglichen (`tools/normalize_presets.py`). |
 
 Die Engine-Namen sind bewusst neutral gehalten; die Vorbilder sind eingetragene Marken ihrer Hersteller.
 
@@ -250,7 +251,7 @@ Omni (alle Kanäle). Die CC-Nummer steht in der Oberfläche auch neben jedem Reg
 | CC | Parameter | CC | Parameter |
 |---|---|---|---|
 | 1 | Modwheel (Vibrato bzw. Mod-Anteil) | 64 | Sustain-Pedal |
-| 3 | Engine (0–11, Reihenfolge wie bei Bank Select) | 7 | Lautstärke |
+| 3 | Engine (0–12, Reihenfolge wie bei Bank Select) | 7 | Lautstärke |
 | 85 | Velocity-Empfindlichkeit | 86 | Pitchbend-Bereich |
 | 89 | Drive | 95 / 93 | Chorus-Modus / -Anteil |
 | 30 / 31 / 94 | Delay Zeit / Feedback / Anteil | 87 / 88 / 91 | Hall Raumgröße / Dämpfung / Anteil |
@@ -298,8 +299,8 @@ main/
   usb_audio_midi.c/.h   TinyUSB: Audio-Takt, MIDI-Empfang, Steuerrequests
   usb_descriptors.c     USB-Deskriptoren (UAC2 + MIDI, Composite)
   tusb_config.h         TinyUSB-Konfiguration
-  presets.c/.h          Preset-Bänke im NVS (12 × 128 Plätze), Import/Export
-  presets_factory.c/.h  192 Werksklänge, 16 je Engine (plattformunabhängig)
+  presets.c/.h          Preset-Bänke im NVS (13 × 128 Plätze), Import/Export
+  presets_factory.c/.h  Werksklänge (128 je Engine; 17–128 in presets_factory_more.inc, erzeugt von tools/gen_presets.py)
   seq.c/.h              Step-Sequencer (plattformunabhängig)
   seq_factory.c         Beispiel-Patterns
   patterns.c/.h         Pattern-Speicher im NVS

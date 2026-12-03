@@ -1,8 +1,8 @@
 # Funktionen – MES Multi-Engine Synth
 
-Stand: 03.12.2026 · Version 0.8.1
+Stand: 03.12.2026 · Version 0.9.0
 
-Synthesizer auf dem ESP32-S3 mit zwölf umschaltbaren Klangerzeugungen, USB-Audio, USB-MIDI und Weboberfläche über WLAN.
+Synthesizer auf dem ESP32-S3 mit dreizehn umschaltbaren Klangerzeugungen, USB-Audio, USB-MIDI und Weboberfläche über WLAN.
 Was sich wann geändert hat, steht im `CHANGELOG.md`; was noch geplant ist, in der `ROADMAP.md`. Technische Details
 zu jeder Engine stehen im `README.md`.
 
@@ -10,15 +10,16 @@ zu jeder Engine stehen im `README.md`.
 
 | Funktion | Kurzbeschreibung |
 |---|---|
-| **12 Engines** | Poly VA, Mono 3-OSC, Acid Bass, Poly DCO, FM 4-OP, Drums, String Machine, Wavetable, Macro Osc, Saiten & Mallets, Orgel, Chiptune. Umschalten in der Weboberfläche, am Panel, per MIDI-CC 3 oder über ein Preset. |
+| **13 Engines** | Poly VA, Mono 3-OSC, Acid Bass, Poly DCO, FM 4-OP, Drums, String Machine, Wavetable, Macro Osc, Saiten & Mallets, Orgel, Chiptune, Ambient. Umschalten in der Weboberfläche, am Panel, per MIDI-CC 3 oder über ein Preset. |
 | **Effekte** | Drive, Chorus (I / II / I+II), Stereo-Ping-Pong-Delay bis 0,75 s, Hall (Freeverb-Prinzip); gelten für alle Engines. |
+| **Ambient & Drone** | Sich selbst bewegende Klangflächen (Drift, Filterbewegung, Textur, Kammfilter, Shimmer, Hold) und ein generativer Teil, der rund um den gehaltenen Ton eigene Noten einer Tonleiter spielt. |
 | **Spielhilfen** | Velocity-Empfindlichkeit, Pitchbend-Bereich, Modwheel, Sustain-Pedal, Glide/Slide in den Mono-Engines, Arpeggio in Chiptune. |
 
 ## Presets und Patterns
 
 | Funktion | Kurzbeschreibung |
 |---|---|
-| **Preset-Bänke** | Je Engine eine Bank mit 128 Plätzen (1536 insgesamt), davon 16 Werksklänge je Engine (192), lautheitsausgeglichen. |
+| **Preset-Bänke** | Je Engine eine Bank mit 128 Plätzen (1664 insgesamt), alle mit Werksklängen belegt, darunter je Engine experimentelle Klänge („Exp …“); lautheitsausgeglichen. |
 | **Bänke-Dialog** | Bank als Datei exportieren und importieren, Komplettsicherung aller Bänke und Patterns, Wiederherstellen. |
 | **Step-Sequencer** | 16 Schritte, Akkorde, Accent, Tie/Slide, Swing, Gate, Länge, 64 Pattern-Plätze mit 17 Beispielen, Drum-Ansicht, folgt der MIDI-Clock der DAW. |
 
@@ -39,7 +40,7 @@ zu jeder Engine stehen im `README.md`.
 | **Lastanzeige** | Kopfzeile: CPU-Last, Puffer-Reserve, Aussetzer; Tooltip mit Anteil Engine/Effekte und längstem Block. |
 | **Leistungsprotokoll** | Optional unter ⚙ Einstellungen: jede Sekunde ein Eintrag mit Last (aufgeteilt in Engine und Effekte), Reserve, Stimmen, Speicher, Engine, Preset und Sequencer, plus Ereignisse wie Preset-Wechsel und Reglerbewegungen; Download als CSV. |
 | **Startprotokoll** | Über die COM-Buchse (115200 Baud): Version, Status, Last und Aussetzer alle 2 s. |
-| **Versionsanzeige** | Firmware-Version und Build-Zeit unter ⚙ Einstellungen und als Tooltip auf „MES“. |
+| **Versionsanzeige** | Firmware-Version direkt in der Kopfzeile neben „MES“, Build-Zeit im Tooltip und unter ⚙ Einstellungen. |
 
 ## Bau und Installation
 

@@ -10,15 +10,13 @@ import math, re, sys
 
 ENG = {'Poly VA': 'ENG_VA', 'Mono 3-OSC': 'ENG_MONO', 'Acid Bass': 'ENG_ACID', 'Poly DCO': 'ENG_DCO', 'FM 4-OP': 'ENG_FM',
        'Drums': 'ENG_DRUM', 'String Machine': 'ENG_STR', 'Wavetable': 'ENG_WT', 'Macro Osc': 'ENG_MACRO',
-       'Saiten & Mallets': 'ENG_PLUCK', 'Orgel': 'ENG_ORGAN', 'Chiptune': 'ENG_CHIP'}
+       'Saiten & Mallets': 'ENG_PLUCK', 'Orgel': 'ENG_ORGAN', 'Chiptune': 'ENG_CHIP', 'Ambient': 'ENG_AMB'}
 meas = {}
 for l in open(sys.argv[1], encoding='utf-8'):
     m = re.match(r'(.{16}) +(\d+) (.{18}) Spitze ([\d.]+)  RMS +([-\d.]+)', l)
     if m:
         meas[(ENG[m.group(1).strip()], m.group(3).strip())] = (float(m.group(4)), float(m.group(5)))
 
-path = 'main/presets_factory.c'
-src = open(path, encoding='utf-8').read()
 
 def fix(mo):
     name, eng, body = mo.group(1), mo.group(2), mo.group(3)
@@ -36,6 +34,8 @@ def fix(mo):
         body = body[:-3] + '{P_VOLUME, ' + nvs + '}, END'
     return f'{{"{name}", {eng}, {{{body}}}'
 
-out = re.sub(r'\{"([^"]+)", (ENG_\w+), \{(.*?END)\}', fix, src, flags=re.S)
-open(path, 'w', encoding='utf-8').write(out)
+for path in ('main/presets_factory.c', 'main/presets_factory_more.inc'):
+    src = open(path, encoding='utf-8').read()
+    out = re.sub(r'\{"([^"]+)", (ENG_\w+), \{(.*?END)\}', fix, src, flags=re.S)
+    open(path, 'w', encoding='utf-8').write(out)
 print('Lautstärken angepasst:', len(meas))

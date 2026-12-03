@@ -39,7 +39,7 @@ Hat das Board vorher eine andere Firmware, vorher einmal **Erase Flash** klicken
 ## 4. MIDI
 
 - **Program Change** 0–127 wählt den Klang in der aktuellen Bank.
-- **CC0 (Bank Select)** 0–11 wählt die Engine/Bank, **CC3** schaltet die Engine direkt um.
+- **CC0 (Bank Select)** 0–12 wählt die Engine/Bank, **CC3** schaltet die Engine direkt um.
 - Ohne Rechner: der **BOOT**-Taster springt zum nächsten Klang.
 
 ## Leistung prüfen

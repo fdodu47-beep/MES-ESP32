@@ -51,7 +51,7 @@ uint32_t g_noise = 0x12345678u;
 /* ------------------------------------------------------------------------ */
 static const param_def_t s_shared[P_ENGINE_BASE] = {
     [P_ENGINE]      = {"engine", "Engine", "Klangerzeugung", "", 0, NUM_ENGINES - 1, 0, 1, CURVE_ENUM,
-                       "Poly VA|Mono 3-OSC|Acid Bass|Poly DCO|FM 4-OP|Drums|String Machine|Wavetable|Macro Osc|Saiten & Mallets|Orgel|Chiptune", 3},
+                       "Poly VA|Mono 3-OSC|Acid Bass|Poly DCO|FM 4-OP|Drums|String Machine|Wavetable|Macro Osc|Saiten & Mallets|Orgel|Chiptune|Ambient", 3},
     [P_DRIVE]       = {"drive", "Drive", "Drive & Chorus", "%", 0, 1, 0, 0, CURVE_LIN, "", 89},
     [P_CHORUS_MODE] = {"chorus_mode", "Chorus", "Drive & Chorus", "", 0, 3, 0, 1, CURVE_ENUM, "Aus|I|II|I+II", 95},
     [P_CHORUS_MIX]  = {"chorus_mix", "Chorus-Anteil", "Drive & Chorus", "%", 0, 1, 0.5f, 0, CURVE_LIN, "", 93},
@@ -69,7 +69,7 @@ static const param_def_t s_shared[P_ENGINE_BASE] = {
 static const param_def_t s_unused = {"", "", "", "", 0, 1, 0, 0, CURVE_LIN, "", -1};
 
 static const engine_t *const s_engines[NUM_ENGINES] = { &eng_va, &eng_mono, &eng_acid, &eng_dco, &eng_fm, &eng_drum, &eng_str,
-                                                        &eng_wt, &eng_macro, &eng_pluck, &eng_organ, &eng_chip };
+                                                        &eng_wt, &eng_macro, &eng_pluck, &eng_organ, &eng_chip, &eng_amb };
 
 void *synth_alloc(size_t n)
 {
@@ -292,7 +292,11 @@ static inline float delay_read(const float *buf, int len, int w, float d)
 {
     float rp = (float)w - d;
     if (rp < 0.f) rp += (float)len;
-    int i0 = (int)rp, i1 = i0 + 1;
+    int i0 = (int)rp;
+    /* Rundung: w - d knapp unter 0 ergibt nach +len genau len -> zurück in den Puffer */
+    if (i0 >= len) { i0 -= len; rp -= (float)len; }
+    if (i0 < 0) { i0 = 0; rp = 0.f; }
+    int i1 = i0 + 1;
     if (i1 >= len) i1 = 0;
     float f = rp - (float)i0;
     return buf[i0] + (buf[i1] - buf[i0]) * f;
@@ -358,6 +362,12 @@ int synth_active_voices(void)
 /* ------------------------------------------------------------------------ */
 /* Render                                                                    */
 /* ------------------------------------------------------------------------ */
+#ifdef SYNTH_HOST
+/* PC-Test: zählt ungültige Werte (NaN/unendlich) im Ausgang */
+static unsigned s_host_bad;
+unsigned synth_host_bad(void) { unsigned n = s_host_bad; s_host_bad = 0; return n; }
+#endif
+
 /* Rechenzeit der Engine (ohne Effekte), für die Lastanzeige */
 static uint32_t s_eng_us;
 uint32_t synth_take_engine_us(void) { uint32_t t = s_eng_us; s_eng_us = 0; return t; }
@@ -452,6 +462,9 @@ void synth_render(int16_t *out, int frames)
                 R += rr * rev_mix * 3.f;
             }
 
+#ifdef SYNTH_HOST
+            if (!(L == L) || !(R == R) || fabsf(L) > 1e6f) s_host_bad++;
+#endif
             L = softclip(L * vol);
             R = softclip(R * vol);
             out[(base + i) * 2]     = (int16_t)(L * 32767.f);

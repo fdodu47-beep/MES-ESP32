@@ -9,6 +9,7 @@
 #include <math.h>
 #include "synth.h"
 #include "presets_factory.h"
+unsigned synth_host_bad(void);
 
 #define SR SYNTH_SAMPLE_RATE
 #define BLOCK 48
@@ -34,7 +35,9 @@ int main(int argc, char **argv)
 {
     synth_init();
     int bad = 0;
+    const char *only = getenv("MES_BANK");      /* optional: nur eine Bank prüfen (Engine-Nummer) */
     for (int b = 0; b < NUM_ENGINES; b++)
+        if (!only || atoi(only) == b)
         for (int s = 0; s < preset_factory_bank_count(b); s++) {
             int idx = PRESET_INDEX(b, s);
             preset_factory_apply(idx);
@@ -44,6 +47,12 @@ int main(int argc, char **argv)
                 pk = 0; rms = 0;
                 for (int i = 0; i < 8; i++) { double r; synth_midi(0x90, dn[i], 110); double q = run(0.15, &r); if (q > pk) pk = q; rms += r * r / 8; }
                 rms = sqrt(rms);
+            } else if (b == ENG_AMB) {
+                /* Ambient: lange Einschwingzeiten - erst nach dem Attack messen */
+                synth_midi(0x90, 45, 100); synth_midi(0x90, 52, 90);
+                g_store = 0; run(10.0, NULL); g_store = 1;
+                pk = run(4.0, &rms);
+                synth_midi(0x80, 45, 0); synth_midi(0x80, 52, 0);
             } else {
                 int mono = (b == ENG_MONO || b == ENG_ACID);
                 int ch[] = {48, 55, 60, 64};
@@ -55,10 +64,10 @@ int main(int argc, char **argv)
             if (tail > pk) pk = tail;
             synth_midi(0xB0, 123, 0);
             g_store = 0;
-            run(20.0, NULL);           /* längste Ausklänge: Kirchenglocke 12 s */
+            run(b == ENG_AMB ? 45.0 : 20.0, NULL);   /* längste Ausklänge: Kirchenglocke 12 s, Ambient-Release bis 30 s */
             g_store = 1;
             int hang = synth_active_voices();
-            const char *flag = pk > 0.97 ? "ZU LAUT" : pk < 0.04 ? "ZU LEISE" : hang ? "HÄNGT" : "";
+            const char *flag = synth_host_bad() ? "UNGÜLTIG" : pk > 0.97 ? "ZU LAUT" : pk < 0.04 ? "ZU LEISE" : hang ? "HÄNGT" : "";
             if (flag[0]) bad++;
             printf("%-16s %2d %-18s Spitze %4.2f  RMS %5.1f dB %s\n", synth_engine_name(b), s + 1, preset_factory_name(idx),
                    pk, 20 * log10(rms + 1e-9), flag);

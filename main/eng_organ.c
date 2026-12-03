@@ -156,8 +156,8 @@ static void or_block(float *mono)
             s_rt[s_rtw] = high;
             float hs = sine_lu(s_horn_ph), d = 24.f + 20.f * K.mix * hs;   /* Doppler ±0,4 ms */
             float rp = (float)s_rtw - d; if (rp < 0.f) rp += RT_LEN;
-            int i0 = (int)rp, i1 = (i0 + 1) & (RT_LEN - 1);
-            float hd = s_rt[i0] + (s_rt[i1] - s_rt[i0]) * (rp - (float)i0);
+            int ii = (int)rp, i0 = ii & (RT_LEN - 1), i1 = (i0 + 1) & (RT_LEN - 1);
+            float hd = s_rt[i0] + (s_rt[i1] - s_rt[i0]) * (rp - (float)ii);
             s_rtw = (s_rtw + 1) & (RT_LEN - 1);
             float horn = hd * (1.f + 0.35f * K.mix * sine_lu(s_horn_ph + 0.25f));
             float drum = low * (1.f + 0.25f * K.mix * sine_lu(s_drum_ph));

@@ -38,6 +38,7 @@ svg.g{width:100%;height:56px;display:block;margin:2px 0 4px}
 .k.dn{background:var(--acc)!important}
 dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);max-width:420px;width:92%}
 dialog::backdrop{background:#0007}
+.fwv{font-size:12px;color:var(--mut,#9aa);margin-left:-4px;align-self:center;font-variant-numeric:tabular-nums}
 dialog h3{margin:0 0 10px;font-size:16px}
 dialog .f{display:flex;flex-direction:column;gap:6px;margin:10px 0}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:20}
@@ -155,6 +156,10 @@ svg.g2 line{stroke:var(--pline)}
   --pacc:#f2d08a;--paccfg:#3d1410;--kskirt:#f7ecd9;--krim:#b9a58a;--kbody:#2b0e0b;--kind:#f7ecd9;--karc:#f2d08a;--btn:#4c1b16;--rkoff:#7a3a30;--rkon:#f2d08a;--rkcap:#f7ecd9}
 .e10 .brand b{font-family:Georgia,serif;font-style:italic;letter-spacing:.05em;font-size:22px}
 .fd.db input{height:130px}
+/* Ambient: Nachthimmel, weiche Verläufe */
+.e12{--pbg:linear-gradient(160deg,#141b33 0%,#23284a 55%,#3a2d55 100%);--pfg:#e9ecff;--pmut:#aab0d6;--pline:#3a4170;--psec:#9fd8ff;--pbrand:#c7b8ff;
+  --pacc:#9fd8ff;--paccfg:#141b33;--kskirt:#2d3561;--krim:#5a63a0;--kbody:#1b2142;--kind:#e9ecff;--karc:#9fd8ff;--btn:#2d3561;--rkoff:#3a4170;--rkon:#c7b8ff;--rkcap:#e9ecff}
+.e12 .brand b{font-weight:300;letter-spacing:.35em}
 /* Chiptune: Pixel-Optik */
 .e11{--pbg:#1a1c2c;--pfg:#f4f4f4;--pmut:#94b0c2;--pline:#333c57;--psec:#38b764;--pbrand:#ef7d57;
   --pacc:#38b764;--paccfg:#1a1c2c;--kskirt:#333c57;--krim:#566c86;--kbody:#29366f;--kind:#ffcd75;--karc:#a7f070;--btn:#29366f;--rkoff:#333c57;--rkon:#ef7d57;--rkcap:#f4f4f4}
@@ -169,6 +174,7 @@ svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
 <body>
 <header>
   <h1 title="Multi-Engine Synth">MES</h1>
+  <span id="fwv" class="fwv" title="Firmware-Version">v–</span>
   <span id="conn" class="pill bad">getrennt</span>
   <span id="usb" class="pill">USB –</span>
   <span id="cpu" class="pill" title="Rechenlast der Klangerzeugung (Mittel / Spitze) und Aussetzer">CPU –</span>
@@ -251,7 +257,7 @@ svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
   </div>
   <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
   <p class="hint" id="fwInfo"></p>
-  <p class="hint">Drehknöpfe: ziehen nach oben/unten oder Mausrad, Umschalt-Taste = fein. Doppelklick setzt einen Regler auf den Standardwert zurück. Die kleinen Zahlen sind die MIDI-CC-Nummern, CC 3 wählt die Engine. MIDI: Bank Select (CC 0 = Engine-Nummer 0–11) und Program Change 0–127 wählen die Presets. Leertaste startet/stoppt den Sequencer.</p>
+  <p class="hint">Drehknöpfe: ziehen nach oben/unten oder Mausrad, Umschalt-Taste = fein. Doppelklick setzt einen Regler auf den Standardwert zurück. Die kleinen Zahlen sind die MIDI-CC-Nummern, CC 3 wählt die Engine. MIDI: Bank Select (CC 0 = Engine-Nummer 0–12) und Program Change 0–127 wählen die Presets. Leertaste startet/stoppt den Sequencer.</p>
 </dialog>
 
 <dialog id="dlgBank">
@@ -296,7 +302,8 @@ const ENG_SUB=['8 Stimmen · 2 Oszillatoren · Multimode-Filter · LFO','3 Oszil
   '16 Stimmen · Register 16\' 8\' 4\' · Ensemble · Phaser',
   '8 Stimmen · 4 Tabellen × 16 Wellen · Filter · Mod-Hüllkurve','6 Stimmen · 8 Klangmodelle · Harmonics/Timbre/Morph · Lowpass-Gate',
   '8 Stimmen · Physical Modeling: Saite, Marimba, Vibraphon, Glocke, Röhre','12 Stimmen · 9 Zugriegel · Percussion · Klick · Rotor',
-  '4 Stimmen · Puls/Dreieck/Säge/Rauschen · Arpeggio · Bitcrusher'];
+  '4 Stimmen · Puls/Dreieck/Säge/Rauschen · Arpeggio · Bitcrusher',
+  '4 Drone-Stimmen × 6 Oszillatoren · Zufallsbewegung · Kammfilter · Shimmer · generative Noten'];
 /* FM-Algorithmen: Position [Spalte, Zeile] je Operator und Modulationswege */
 const ALG=[{p:{4:[0,0],3:[0,1],2:[0,2],1:[0,3]},e:[[4,3],[3,2],[2,1]]},{p:{3:[0,0],4:[1,0],2:[.5,1],1:[.5,2]},e:[[3,2],[4,2],[2,1]]},
   {p:{3:[0,0],2:[0,1],4:[1,1],1:[.5,2]},e:[[3,2],[2,1],[4,1]]},{p:{4:[1,0],3:[1,1],2:[0,1],1:[.5,2]},e:[[4,3],[3,1],[2,1]]},
@@ -512,7 +519,7 @@ setInterval(()=>{if(!pending.size||!ws||ws.readyState!=1)return;let s='';for(con
 
 async function loadState(){
   const j=await(await fetch('/api/state',{cache:'no-store'})).json();
-  P=j.params;presets=j.presets;cur=j.preset;wifi=j.wifi;if(j.version){FW=j.version;FWB=j.built||'';$('fwInfo').textContent=`MES Firmware ${FW} · gebaut ${FWB}`;document.querySelector('header h1').title=`Multi-Engine Synth · Firmware ${FW}`}if(j.ebase)EBASE=j.ebase;bank=j.bank??0;if(j.banksize)BS=j.banksize;
+  P=j.params;presets=j.presets;cur=j.preset;wifi=j.wifi;if(j.version){FW=j.version;FWB=j.built||'';$('fwv').textContent='v'+FW;$('fwv').title=`Firmware ${FW} · gebaut ${FWB}`;$('fwInfo').textContent=`MES Firmware ${FW} · gebaut ${FWB}`;document.querySelector('header h1').title=`Multi-Engine Synth · Firmware ${FW}`}if(j.ebase)EBASE=j.ebase;bank=j.bank??0;if(j.banksize)BS=j.banksize;
   if(!built||Math.round(P[0].val)!==engine)build();
   P.forEach(p=>setLocal(p,p.val));fillPresets();
 }

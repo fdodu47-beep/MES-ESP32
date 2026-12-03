@@ -1,6 +1,6 @@
 idf_component_register(
     SRCS "main.c" "synth.c" "eng_va.c" "eng_mono.c" "eng_acid.c" "eng_dco.c" "eng_fm.c" "eng_drum.c" "eng_str.c"
-         "eng_wt.c" "eng_macro.c" "eng_pluck.c" "eng_organ.c" "eng_chip.c" "usb_audio_midi.c" "usb_descriptors.c"
+         "eng_wt.c" "eng_macro.c" "eng_pluck.c" "eng_organ.c" "eng_chip.c" "eng_amb.c" "usb_audio_midi.c" "usb_descriptors.c"
          "presets.c" "presets_factory.c" "seq.c" "seq_factory.c" "patterns.c"
          "wifi.c" "web_server.c"
          "gfx.c" "font_data.c" "panel_ui.c" "panel_task.c" "encoder8.c" "display.c"
@@ -16,4 +16,4 @@ target_include_directories(${tusb_lib} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 
 # Geschwindigkeit vor Größe für die DSP-Schleife
 set_source_files_properties(synth.c eng_va.c eng_mono.c eng_acid.c eng_dco.c eng_fm.c eng_drum.c eng_str.c
-                            eng_wt.c eng_macro.c eng_pluck.c eng_organ.c eng_chip.c PROPERTIES COMPILE_OPTIONS "-O2")
+                            eng_wt.c eng_macro.c eng_pluck.c eng_organ.c eng_chip.c eng_amb.c PROPERTIES COMPILE_OPTIONS "-O2")

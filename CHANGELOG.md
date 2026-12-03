@@ -6,6 +6,23 @@ Weboberfläche (⚙ Einstellungen), im Startprotokoll über die COM-Buchse und i
 Schema: **Haupt.Neben.Korrektur**. Neue Funktionen erhöhen die mittlere Zahl, reine Fehlerbehebungen die letzte.
 Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die Hauptnummer 0.
 
+## 0.9.0 – 03.12.2026
+- **Neue Engine „Ambient“ (Nr. 13):** Drone-Flächen aus bis zu 6 verstimmten Oszillatoren je Ton (Klangfarbe stufenlos von
+  Sinus bis Rauschband, Schichtung in Oktaven, Quinten oder Akkorden), langsame Zufallsbewegung von Tonhöhe, Teiltönen und
+  Filter, Rauschtextur mit Knistern, Kammfilter, Shimmer, Attack/Release bis 30 s und Hold. **Generativ:** Solange eine
+  Taste gehalten wird (oder Hold an ist), spielt die Engine selbst glockenartige Noten einer wählbaren Tonleiter rund um den
+  gehaltenen Ton (Selten/Mittel/Dicht, Umfang, Ausklang, Helligkeit). Eigenes Bedienfeld, Panel-Seiten, MIDI-CCs.
+- **Alle 128 Plätze je Engine mit Werksklängen belegt** (1664 insgesamt): Plätze 17–128 erzeugt `tools/gen_presets.py`
+  aus Klangkategorien je Engine (Bass, Lead, Pad, Keys, Pluck, Brass, Effekte …), dazu je Engine ein Block
+  **experimenteller Klänge** („Exp …“). Alle Klänge sind am PC geprüft (keine Übersteuerung, keine hängenden Töne) und in
+  der Lautheit angeglichen.
+- **Fehler behoben – Geräusche/Knackser:** Delay (alle Engines), Ensemble der String Machine, Rotor der Orgel und
+  Saiten-Engine konnten durch einen Rundungsfehler einen Wert außerhalb ihres Puffers lesen. Das konnte zu Knacksen,
+  Rauschen oder sich aufschaukelnden Tönen führen. Gefunden mit einer Speicherprüfung (AddressSanitizer), die jetzt über
+  alle Klänge läuft; der PC-Test erkennt zusätzlich ungültige Werte im Ausgang.
+- **Firmware-Version direkt in der Kopfzeile** der Weboberfläche (neben „MES“).
+- MIDI Bank Select (CC 0) und Engine-Wahl (CC 3) jetzt 0–12.
+
 ## 0.8.1 – 03.12.2026
 - **Auswertung des ersten Leistungsprotokolls:** Alle Engines laufen ohne Aussetzer; typische Last 30–55 %,
   Spitzen bis etwa 80 % bei den Poly-DCO-Flächen. Einzig Macro Osc kam kurz auf 96 % Last mit nur 0,2 ms Reserve.

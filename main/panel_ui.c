@@ -113,6 +113,12 @@ static const page_t s_eng_pages[NUM_ENGINES][3] = {
         {"LO-FI", C3, {CH_BITS, CH_DOWNSAMPLE, P_VOLUME, P_DRIVE, P_DLY_TIME, P_DLY_FB, P_REV_MIX, P_VEL_SENS},
          {0, 0, 0, 0, "Delay-Zeit", "Delay-Feedback", "Hall-Anteil", 0}},
     },
+    [ENG_AMB] = {
+        {"DRONE", C1, {AM_WAVE, AM_DENSITY, AM_DETUNE, AM_STACK, AM_DRIFT, AM_MOTION, AM_FLT_MOD, AM_DRONE_LVL}, {0}},
+        {"FILTER & RAUM", C2, {AM_CUTOFF, AM_RESO, AM_NOISE, AM_COMB, AM_ATTACK, AM_RELEASE, AM_HOLD, AM_SHIMMER}, {0}},
+        {"GENERATIV", C3, {AM_GEN, AM_SCALE, AM_GEN_RANGE, AM_GEN_LEN, AM_GEN_BRIGHT, AM_GEN_LVL, P_REV_MIX, P_VOLUME},
+         {0, 0, 0, 0, 0, 0, "Hall-Anteil", 0}},
+    },
 };
 static const page_t s_fx_page =
     {"EFFEKTE", 0xA078F0, {P_CHORUS_MODE, P_CHORUS_MIX, P_DLY_TIME, P_DLY_FB, P_DLY_MIX, P_REV_SIZE, P_REV_DAMP, P_REV_MIX},
@@ -345,7 +351,7 @@ uint32_t panel_render(gfx_t *g)
     gfx_rect(g, 4, 4, 20, 20, bg);
     gfx_text(g, &font_bold, 14, 4, buf, accent, ALIGN_CENTER);
     gfx_text(g, &font_bold, 30, 4, pg->title, bg, ALIGN_LEFT);
-    static const char *const eng_tag[NUM_ENGINES] = {"VA", "MONO", "ACID", "DCO", "FM", "DRUM", "STR", "WT", "MACRO", "PHYS", "ORGEL", "CHIP"};
+    static const char *const eng_tag[NUM_ENGINES] = {"VA", "MONO", "ACID", "DCO", "FM", "DRUM", "STR", "WT", "MACRO", "PHYS", "ORGEL", "CHIP", "AMB"};
     int et = (int)synth_get_param(P_ENGINE);
     const char *tag = s_fine ? "FEIN" : eng_tag[(et >= 0 && et < NUM_ENGINES) ? et : 0];
     if (30 + gfx_text_width(&font_bold, pg->title) + 10 + gfx_text_width(&font_small, tag) <= g->w - 6)

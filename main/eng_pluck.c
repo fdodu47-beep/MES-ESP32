@@ -195,8 +195,8 @@ static void pl_block(float *mono)
             for (int i = 0; i < CTRL_DIV; i++) {
                 float rp = (float)v->w - d;
                 if (rp < 0.f) rp += KS_LEN;
-                int i0 = (int)rp, i1 = (i0 + 1) & (KS_LEN - 1);
-                float fr = rp - (float)i0, x = v->buf[i0] + (v->buf[i1] - v->buf[i0]) * fr;
+                int ii = (int)rp, i0 = ii & (KS_LEN - 1), i1 = (i0 + 1) & (KS_LEN - 1);
+                float fr = rp - (float)ii, x = v->buf[i0] + (v->buf[i1] - v->buf[i0]) * fr;
                 v->lp += lpk * (x - v->lp);
                 float y = apc * v->lp + v->ap_z;          /* Allpass für Steifigkeit */
                 v->ap_z = v->lp - apc * y;
