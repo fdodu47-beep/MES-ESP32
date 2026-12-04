@@ -25,6 +25,12 @@ The major number stays 0 until the hardware (panel, enclosure) is fully built an
 - Random sound (🎲) on the Modular engine keeps the patching and only changes the controls.
 - Control panel: three pages for the modular controls.
 - PC test `test/mod_test.c` checks every module type with every kind of input.
+- **Web interface layout:** the engine is chosen from a list in the header (no longer on each engine page). Synth,
+  arpeggiator & play aids and sequencer are separate views with tabs; ↗ opens the current view in its own window
+  (e.g. the sequencer on a second screen); all windows stay in sync. The keyboard stays visible in every view.
+- **Web interface layout:** the engine is chosen from a list in the header (no longer on each engine page). Synth,
+  arpeggiator & play aids and sequencer are separate views with tabs; ↗ opens the current view in its own window
+  (e.g. the sequencer on a second screen); all windows stay in sync. The keyboard stays visible in every view.
 
 ## 0.11.0 – 2026-12-04
 **Musical**

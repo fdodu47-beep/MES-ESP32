@@ -36,7 +36,7 @@ in `README.md`.
 |---|---|
 | **USB audio** | UAC2 sound card (48 kHz, 16 bit, stereo), appears as recording source "MES"; driverless on Windows, macOS and Linux. |
 | **USB MIDI** | Notes, velocity, pitch bend, mod wheel, sustain, CCs for all controls, MIDI learn, Bank Select (CC 0) + Program Change, MIDI clock/start/stop; sequencer and arpeggiator notes can be sent to the computer. |
-| **Web interface** | Over Wi-Fi (own access point "MES-Synth" or home network, http://mes.local): a panel per engine, presets, sequencer, keyboard (also via computer keyboard). English (default) or German (⚙). |
+| **Web interface** | Over Wi-Fi (own access point "MES-Synth" or home network, http://mes.local): a panel per engine, engine and preset choice in the header, separate views for synth, arpeggiator & play aids and sequencer (each can be opened in its own window), presets, sequencer, keyboard (also via computer keyboard). English (default) or German (⚙). |
 | **Firmware update over Wi-Fi** | Update check on GitHub and installation directly from the web interface or from a file; two app partitions, if anything fails the previous firmware keeps running; SHA-256 check, only MES firmware for the ESP32-S3, automatic backup beforehand, trial run with automatic rollback; presets, patterns and Wi-Fi are kept. |
 | **Control panel (optional)** | M5Stack 8Encoder and 1.3" ST7789 display, detected automatically at start-up. |
 | **Preview without device** | `docs/webinterface-vorschau.html` plays the real sound engine in the browser (WebAssembly). |

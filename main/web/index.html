@@ -179,6 +179,20 @@ svg.g2 line{stroke:var(--pline)}
   --pacc:#38b764;--paccfg:#1a1c2c;--kskirt:#333c57;--krim:#566c86;--kbody:#29366f;--kind:#ffcd75;--karc:#a7f070;--btn:#29366f;--rkoff:#333c57;--rkon:#ef7d57;--rkcap:#f4f4f4}
 .e11 .brand b,.e11 .sec h3{font-family:'Courier New',monospace;letter-spacing:.15em}
 
+
+/* Kopfzeile Zeile 2: Ansichten und Klangwahl */
+.bar2{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:2px}
+.tabs{display:flex;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:2px}
+.tabs button{border:0;background:transparent;border-radius:7px;padding:5px 12px;color:var(--mut)}
+.tabs button.on{background:var(--card);color:var(--fg);box-shadow:0 1px 3px #0002;font-weight:600}
+.tabs .pop{padding:5px 8px}
+.engl{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:13px}
+#engH{font-weight:600}
+body[data-view=perf] #synth,body[data-view=perf] #main,body[data-view=perf] #seqcard,
+body[data-view=seq] #synth,body[data-view=seq] #main,body[data-view=seq] #perfcard,
+body[data-view=synth] #perfcard,body[data-view=synth] #seqcard{display:none}
+body[data-view=perf] #perfcard,body[data-view=seq] #seqcard{margin-top:14px}
+body.solo .tabs button:not(.on),body.solo .tabs .pop{display:none}
 /* Modular: Rack mit Modulen und Kabeln */
 .e13{--pbg:linear-gradient(180deg,#22252b,#1a1c21);--pfg:#e8e6e1;--pmut:#9ea3ad;--pline:#3a3f48;--psec:#f0b429;--pbrand:#f0b429;
   --pacc:#f0b429;--paccfg:#1a1c21;--kskirt:#2c3038;--krim:#4a505c;--kbody:#14161a;--kind:#f0b429;--karc:#f0b429;--btn:#2c3038;--rkoff:#3a3f48;--rkon:#f0b429;--rkcap:#e8e6e1}
@@ -220,19 +234,27 @@ svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
   <span id="voices" class="pill">0 Stimmen</span>
   <span id="logpill" class="pill bad" hidden title="Leistungsprotokoll läuft – Einstellungen (⚙) zum Herunterladen">● Protokoll</span>
   <span class="sp"></span>
-  <button id="browse" title="Alle Presets durchsuchen: Kategorien, Suche, Favoriten">☰ Browser</button>
-  <select id="preset" aria-label="Preset"></select>
-  <button id="fav" title="Favorit">☆</button>
-  <button id="rnd" title="Zufälliger Klang für diese Engine (Effekte und Master bleiben)">🎲</button>
-  <button id="mut" title="Variation: alle Klangregler etwas verändern">≈</button>
-  <button id="save">Speichern</button>
   <button id="banks" title="Bänke exportieren, importieren, sichern">Bänke</button>
   <button id="panic" title="Alle Noten aus">Panic</button>
   <button id="settings" aria-label="Einstellungen">⚙</button>
+  <div class="bar2">
+    <nav id="tabs" class="tabs">
+      <button data-v="synth" class="on">Synth</button><button data-v="perf">Arpeggiator & Spielhilfen</button><button data-v="seq">Sequencer</button>
+      <button id="popout" class="pop" title="Diese Ansicht in einem eigenen Fenster öffnen (z. B. auf einem zweiten Bildschirm)">↗</button>
+    </nav>
+    <span class="sp"></span>
+    <label class="engl">Engine <select id="engH" aria-label="Engine"></select></label>
+    <button id="browse" title="Alle Presets durchsuchen: Kategorien, Suche, Favoriten">☰ Browser</button>
+    <select id="preset" aria-label="Preset"></select>
+    <button id="fav" title="Favorit">☆</button>
+    <button id="rnd" title="Zufälliger Klang für diese Engine (Effekte und Master bleiben)">🎲</button>
+    <button id="mut" title="Variation: alle Klangregler etwas verändern">≈</button>
+    <button id="save">Speichern</button>
+  </div>
 </header>
 
 <section id="synth" class="synth e0"><div class="pn">
-  <div class="phd"><div class="brand"><b id="engName">MES</b><small id="engSub">Lade Oberfläche …</small></div><div id="engSel" class="engsel"></div></div>
+  <div class="phd"><div class="brand"><b id="engName">MES</b><small id="engSub">Lade Oberfläche …</small></div></div>
   <div id="secs" class="secs"></div>
 </div></section>
 
@@ -383,6 +405,9 @@ svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
  * Texte mit Zahlen. Wahl unter ⚙, gespeichert im Browser; voreingestellt ist Englisch. */
 let LANG='en';try{LANG=localStorage.getItem('mesLang')||'en'}catch(e){}
 const EN={
+'Arpeggiator & Spielhilfen':'Arpeggiator & play aids',
+'Diese Ansicht in einem eigenen Fenster öffnen (z. B. auf einem zweiten Bildschirm)':'Open this view in its own window (e.g. on a second screen)',
+'Engine':'Engine',
 'Rauschen':'Noise',
 'Tiefpass':'Low-pass',
 'Hochpass':'High-pass',
@@ -629,6 +654,7 @@ const EN={
 '⚠ Pattern-Platz ist leer':'⚠ Pattern slot is empty','⚠ Speichern fehlgeschlagen':'⚠ Saving failed',
 };
 const EN_RX=[
+ [/^(\d+) (Saiten & Mallets|Orgel)$/,(m,a,b)=>a+' '+tr(b)],
 [/^(Sinus|Dreieck|Säge|Rechteck)→(Sinus|Dreieck|Säge|Rechteck)$/,(m,a,b)=>tr(a)+'→'+tr(b)],[/^([-+]?[\d.]+) Okt$/,'$1 oct'],[/^Last (.*)$/,'Load $1'],[/^Ausgang M(\d)$/,'Output M$1'],
  [/^(\d+) Presets( \(die ersten 400 – Suche eingrenzen\))?$/,(m,a,b)=>`${a} presets`+(b?' (first 400 – narrow the search)':'')],
 [/^Als Nächstes: (.*)$/,'Next: $1'],[/^CC (\d+) → (.*)$/,(m,a,b)=>`CC ${a} → ${tr(b)}`],
@@ -799,9 +825,8 @@ function build(){
   const ep=P[0];engine=Math.round(ep.val);
   $('synth').className='synth e'+engine;
   $('engName').textContent=ep.opts.split('|')[engine].toUpperCase();$('engSub').textContent=ENG_SUB[engine]||'';
-  const es=$('engSel');es.innerHTML='';
-  ep.opts.split('|').forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.classList.toggle('on',i==engine);
-    b.onclick=()=>{if(i!=engine)sendNow(`p 0 ${i}`)};es.appendChild(b)});
+  const es=$('engH');es.innerHTML='';
+  ep.opts.split('|').forEach((n,i)=>es.add(new Option(`${i+1} ${n}`,i)));es.value=engine;
   const secs=$('secs');secs.innerHTML='';const S={};
   if(engine==MOD_ENG)buildModular(secs);
   for(const p of P){
@@ -1341,6 +1366,20 @@ $('rnd').onclick=()=>{for(const p of soundParams()){let v;if(engine==MOD_ENG&&p.
 $('mut').onclick=()=>{for(const p of soundParams()){if(p.curve==2)continue;
     const n=clamp01(v2n(p,p.val)+(Math.random()*2-1)*0.12);setFromUser(p,n2v(p,n))}
   logEvent('Variation');toast('Variation erzeugt')};
+
+/* ---------- Ansichten: Klang, Arpeggiator & Spielhilfen, Sequencer ---------- */
+$('engH').onchange=e=>{const i=+e.target.value;if(i!=engine)sendNow(`p 0 ${i}`)};
+const VIEWS=['synth','perf','seq'];
+function setView(v,push){if(!VIEWS.includes(v))v='synth';document.body.dataset.view=v;
+  [...$('tabs').querySelectorAll('button[data-v]')].forEach(b=>b.classList.toggle('on',b.dataset.v==v));
+  if(push)history.replaceState(null,'',location.pathname+location.search+'#'+v);
+  if(v=='synth'&&MODREDRAW&&engine==MOD_ENG)requestAnimationFrame(()=>MODREDRAW())}
+[...$('tabs').querySelectorAll('button[data-v]')].forEach(b=>b.onclick=()=>setView(b.dataset.v,true));
+$('popout').onclick=()=>{const v=document.body.dataset.view||'synth';
+  window.open(location.pathname+'?solo#'+v,'mes_'+v,'width=1200,height='+(v=='synth'?900:700))};
+if(/[?&]solo\b/.test(location.search))document.body.classList.add('solo');
+setView(location.hash.slice(1),false);
+addEventListener('hashchange',()=>setView(location.hash.slice(1),false));
 
 /* ---------- Spielhilfen: Arpeggiator, Layer/Split, MIDI-Learn ---------- */
 let PF=null,NAMES=null,LEARN=false;

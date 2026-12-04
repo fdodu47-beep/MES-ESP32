@@ -8,6 +8,72 @@ Weboberfläche (Kopfzeile und ⚙ Einstellungen), im Startprotokoll über die CO
 Schema: **Haupt.Neben.Korrektur**. Neue Funktionen erhöhen die mittlere Zahl, reine Fehlerbehebungen die letzte.
 Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die Hauptnummer 0.
 
+## 0.12.0 – 04.12.2026
+- **Neue Engine 14: Modular.** Ein kleines Modularsystem mit 8 Modulplätzen. Jeder Platz hat einen Modultyp, zwei
+  Eingänge und drei Regler.
+  - Modultypen: VCO (Sinus/Dreieck/Säge/Rechteck, überblendbar, FM), Rauschen, Tief-, Hoch- und Bandpass, VCA, ADSR,
+    LFO (6 Formen), Mixer, Sample & Hold, Slew, Quantizer (8 Tonleitern), Wavefolder, Comb/Karplus-Strong, Ringmod,
+    Clock-Teiler, Abschwächer.
+  - Eingänge kommen von jedem Modul (auch von späteren, Rückkopplung ist möglich) oder von Note, Gate, Velocity,
+    Modwheel, einem Zufallswert je Anschlag und einem Sechzehntel-Takt im Tempo von Sequencer bzw. MIDI-Clock.
+  - Patches sind normale Presets: Speichern, Exportieren, Teilen, MIDI-Learn, Arpeggiator und Layer/Split
+    funktionieren.
+  - Die Stimmenzahl passt sich der Patch-Größe an (bis 6 Stimmen), damit große Patches das Gerät nicht überlasten.
+- **Rack-Ansicht in der Weboberfläche:**
+  - Modulkarten mit Typ- und Eingangswahl, Kabel zwischen den Buchsen.
+  - Regler mit passenden Namen und Einheiten je Modultyp.
+  - Anzeige der Last je Modul und der Stimmen für den Patch.
+- **128 Werks-Patches** (16 von Hand, z. B. West Coast Fold, Karplus Pluck, Random Melody, Clock Arp, Ring Bell,
+  dazu 112 erzeugte) und **128 passende Patterns**.
+- Der Zufallsklang (🎲) behält bei der Modular-Engine die Verkabelung und ändert nur die Regler.
+- **Aufbau der Weboberfläche:**
+  - Die Engine wird in der Kopfzeile aus einer Liste gewählt (nicht mehr auf jeder Engine-Seite).
+  - Synth, Arpeggiator & Spielhilfen und Sequencer sind eigene Ansichten mit Reitern.
+  - ↗ öffnet die aktuelle Ansicht in einem eigenen Fenster (z. B. den Sequencer auf einem zweiten Bildschirm); alle
+    Fenster bleiben synchron.
+  - Die Tastatur bleibt in jeder Ansicht sichtbar.
+- Bedienpanel: drei Seiten für die Modular-Regler.
+- PC-Test `test/mod_test.c` prüft jeden Modultyp mit jeder Art von Eingang.
+
+## 0.11.0 – 04.12.2026
+**Musikalisch**
+- **Sequencer mit 32 Schritten:** Länge 1–32. Das Raster zeigt Schritt 1–16 oder 17–32 und folgt dem Lauf.
+- **Velocity, Wahrscheinlichkeit und Ratchets je Schritt:** drei neue Zeilen unter Accent/Tie.
+  - Klicken schaltet weiter, das Mausrad stellt fein ein, ein Doppelklick setzt zurück.
+  - Ratchets wiederholen den Schritt 2–4-mal.
+  - Mit der Wahrscheinlichkeit spielt ein Schritt nur manchmal.
+- **Pattern-Ketten:** „Danach“ wählt das nächste Pattern, „ד die Zahl der Durchläufe. Der Wechsel kommt genau am
+  Ende des Durchlaufs. Mit „am Ende wechseln“ wird auch ein von Hand gewähltes Pattern vorgemerkt, während der
+  Sequencer läuft.
+- **Arpeggiator für alle Engines:**
+  - Modi: Auf, Ab, Auf/Ab, Zufall, gespielte Reihenfolge, Akkord.
+  - Raten 1/4 bis 1/32 mit Triolen, 1–4 Oktaven, Gate und Latch.
+  - Folgt dem Sequencer-Tempo bzw. der MIDI-Clock und arpeggiert auch Akkorde aus dem Sequencer.
+- **Layer und Split:** Ein zweiter Klang (beliebiges Preset einer anderen Engine) liegt darüber oder links vom
+  Splitpunkt. Er hat eigene Oktave und eigenen Pegel und braucht etwa doppelt so viel Rechenzeit.
+- **MIDI-Learn:** einschalten, Regler anklicken, am Controller einen Regler bewegen. Die Zuordnungen werden
+  gespeichert und in der Karte „Spielhilfen“ aufgelistet; dort lassen sie sich löschen.
+- **Noten als MIDI an den Rechner:** Noten von Sequencer und Arpeggiator gehen auf Wunsch per USB-MIDI an die DAW.
+- Werks-Drum-Patterns: Hi-Hat-Dynamik, Ghost-Notes und Ratchets (Trap-Hats, Fills); einige Patterns sind
+  32 Schritte lang und variieren im zweiten Takt.
+
+**Bedienkomfort**
+- **Preset-Browser** (☰): alle Presets mit Suche, Kategorien und Favoriten (★, im Browser gespeichert).
+- **Zufallsklang (🎲) und Variation (≈)** für die aktive Engine; Effekte und Master bleiben.
+- Die deutschen Werksklang-Namen sind jetzt englisch (z. B. „Kirchenglocke“ → „Church Bell“, „Orgel“ → „Organ“).
+
+**Absicherung beim Update über WLAN**
+- **SHA-256-Prüfsumme:** GitHub veröffentlicht `SHA256SUMS.txt` (auch in `VERSION.txt`). Die Weboberfläche prüft
+  Downloads damit, zeigt die Prüfsumme einer gewählten Datei an und vergleicht sie auf Wunsch mit einer eingefügten.
+  Der Synth rechnet beim Empfang selbst SHA-256 und aktiviert die Firmware nur, wenn sie stimmt.
+- Angenommen wird nur MES-Firmware für den ESP32-S3 mit eingebauter Prüfsumme; bei älteren Versionen kommt eine
+  Warnung.
+- Vor dem Update wird automatisch eine Komplettsicherung heruntergeladen (abschaltbar).
+- **Probelauf mit automatischer Rückkehr:** Neue Firmware läuft zuerst auf Probe und wird nach 20 s stabilem Betrieb
+  bestätigt; stürzt sie ab oder hängt, kehrt der Synth von selbst zur vorherigen zurück. Aktiv, nachdem 0.11 einmal
+  per Kabel geflasht wurde (der Bootloader wird per WLAN nicht ersetzt).
+- Das Update über WLAN ist auf der Hardware bestätigt.
+
 ## 0.10.2 – 04.12.2026
 - Die Kurzanleitungen heißen jetzt `INSTALL.de.md` (Deutsch) und `INSTALL.md` (Englisch).
 - **Firmware-Download auf GitHub unter Releases:** jeder Build legt ein Release `vX.Y.Z` mit
