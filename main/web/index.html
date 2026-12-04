@@ -178,6 +178,31 @@ svg.g2 line{stroke:var(--pline)}
 .e11{--pbg:#1a1c2c;--pfg:#f4f4f4;--pmut:#94b0c2;--pline:#333c57;--psec:#38b764;--pbrand:#ef7d57;
   --pacc:#38b764;--paccfg:#1a1c2c;--kskirt:#333c57;--krim:#566c86;--kbody:#29366f;--kind:#ffcd75;--karc:#a7f070;--btn:#29366f;--rkoff:#333c57;--rkon:#ef7d57;--rkcap:#f4f4f4}
 .e11 .brand b,.e11 .sec h3{font-family:'Courier New',monospace;letter-spacing:.15em}
+
+/* Modular: Rack mit Modulen und Kabeln */
+.e13{--pbg:linear-gradient(180deg,#22252b,#1a1c21);--pfg:#e8e6e1;--pmut:#9ea3ad;--pline:#3a3f48;--psec:#f0b429;--pbrand:#f0b429;
+  --pacc:#f0b429;--paccfg:#1a1c21;--kskirt:#2c3038;--krim:#4a505c;--kbody:#14161a;--kind:#f0b429;--karc:#f0b429;--btn:#2c3038;--rkoff:#3a3f48;--rkon:#f0b429;--rkcap:#e8e6e1}
+.e13 .brand b{font-family:'Courier New',monospace;letter-spacing:.2em}
+.rack{position:relative;display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:12px;width:100%}
+.mcard{position:relative;background:#14161a;border:1px solid #3a3f48;border-radius:8px;padding:8px 8px 6px;z-index:1}
+.mcard.off{opacity:.55}
+.mcard .mh{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.mcard .mh b{font:700 12px 'Courier New',monospace;color:var(--psec);min-width:24px}
+.mcard select{font-size:12px;padding:3px 5px;background:#22252b;color:var(--pfg);border:1px solid #3a3f48;border-radius:5px;max-width:100%}
+.mcard .mh select{flex:1}
+.jack{width:12px;height:12px;border-radius:50%;border:2px solid #9ea3ad;background:#000;flex:0 0 auto;box-sizing:border-box}
+.jack.out{border-color:var(--psec)}
+.mcard .ins{display:flex;flex-direction:column;gap:4px;margin-bottom:4px;font-size:11px;color:var(--pmut)}
+.mcard .ins label{display:flex;gap:5px;align-items:center}.mcard .ins label span{min-width:60px}
+.mcard .ins select{flex:1;min-width:0}
+.mcard .ctl{justify-content:space-around}
+.mcard .kn{min-width:56px}
+.mcard .cost{font-size:9px;color:var(--pmut);letter-spacing:-1px;white-space:nowrap}
+svg.cables{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible}
+svg.cables path{fill:none;stroke-width:2.5;stroke-linecap:round;opacity:.6}
+.rackinfo{display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--pmut);margin:2px 0 6px}
+.rackinfo .bar{display:inline-block;width:90px;height:7px;border-radius:4px;background:#3a3f48;vertical-align:middle;overflow:hidden}
+.rackinfo .bar i{display:block;height:100%;background:var(--psec)}
 svg.alg{width:190px;height:127px;display:block;align-self:center}
 svg.alg rect{fill:var(--btn);stroke:var(--karc);stroke-width:1.5}svg.alg rect.car{fill:var(--karc)}
 svg.alg text{fill:var(--pfg);font:bold 11px system-ui;text-anchor:middle}svg.alg rect.car+text{fill:var(--kbody)}
@@ -358,6 +383,81 @@ svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
  * Texte mit Zahlen. Wahl unter ⚙, gespeichert im Browser; voreingestellt ist Englisch. */
 let LANG='en';try{LANG=localStorage.getItem('mesLang')||'en'}catch(e){}
 const EN={
+'Rauschen':'Noise',
+'Tiefpass':'Low-pass',
+'Hochpass':'High-pass',
+'Bandpass':'Band-pass',
+'Sample & Hold':'Sample & hold',
+'Wavefolder':'Wavefolder',
+'Comb':'Comb',
+'Ringmod':'Ring mod',
+'Clock-Teiler':'Clock divider',
+'Abschwächer':'Attenuverter',
+'Zufall':'Random',
+'Takt':'Clock',
+'— (nicht verbunden)':'— (not connected)',
+'Welle':'Wave',
+'Stimmung':'Tuning',
+'FM-Tiefe':'FM depth',
+'Farbe':'Colour',
+'Pegel':'Level',
+'Resonanz':'Resonance',
+'Mod-Tiefe':'Mod depth',
+'CV-Tiefe':'CV depth',
+'Decay/Release':'Decay/release',
+'Form':'Shape',
+'Tiefe':'Depth',
+'Pegel A':'Level A',
+'Pegel B':'Level B',
+'Glätten':'Smooth',
+'Anstieg':'Rise',
+'Abfall':'Fall',
+'Skala':'Scale',
+'Transponieren':'Transpose',
+'Symmetrie':'Symmetry',
+'Rückkopplung':'Feedback',
+'Helligkeit':'Brightness',
+'Verhältnis':'Ratio',
+'Teiler':'Divide',
+'Gate-Länge':'Gate length',
+'Faktor':'Factor',
+'Bereich':'Range',
+'Wellen-Mod':'Wave mod',
+'Eingang':'Input',
+'Gate (extern)':'Gate (external)',
+'Skalierung':'Scaling',
+'Eingang A':'Input A',
+'Eingang B':'Input B',
+'Tonhöhe':'Pitch',
+'Anregung':'Excitation',
+'Träger':'Carrier',
+'Addieren':'Add',
+'Sinus':'Sine',
+'Dreieck':'Triangle',
+'Säge':'Saw',
+'Rechteck':'Square',
+'Zufall weich':'Smooth random',
+'chromatisch':'chromatic',
+'Dur':'Major',
+'Moll':'Minor',
+'Dur-Penta':'Major penta',
+'Moll-Penta':'Minor penta',
+'Dorisch':'Dorian',
+'Ganzton':'Whole tone',
+'Oktaven':'Octaves',
+'Ausgang':'Output',
+'Release':'Release',
+'Stimmen für diesen Patch:':'Voices for this patch:','Rechenlast je Stimme:':'Load per voice:','Rechenlast je Stimme':'Load per voice',
+'Große Patches spielen mit weniger Stimmen, damit nichts aussetzt.':'Large patches play with fewer voices so that nothing drops out.',
+'8 Modulplätze · 17 Modultypen · Kabel zwischen den Modulen · Patches sind Presets':'8 module slots · 17 module types · cables between the modules · patches are presets',
+'Folgt immer der gespielten Note; A = Tonhöhen-Modulation (×1 = 1 Oktave je Einheit), B = Wellenform-Modulation':'Always follows the played note; A = pitch modulation (×1 = 1 octave per unit), B = waveform modulation',
+'Ohne Gate-Eingang startet die Hüllkurve mit der Taste':'Without a gate input the envelope starts with the key',
+'Ohne Signal: Rauschen; ohne Takt: interne Rate':'Without a signal: noise; without a clock: internal rate',
+'Rastet die Tonhöhe (1 = 1 Oktave) auf eine Tonleiter ein; Ausgang an den FM-Eingang eines VCO (FM-Tiefe ×1)':'Snaps the pitch (1 = 1 octave) to a scale; patch the output into the FM input of a VCO (FM depth ×1)',
+'Ohne Anregung wird die Saite beim Anschlag angezupft (Karplus-Strong)':'Without excitation the string is plucked when a key is pressed (Karplus-Strong)',
+'Ohne Träger: Sinus im eingestellten Verhältnis zur Note':'Without a carrier: sine at the set ratio to the note',
+'Ohne Takt: Sechzehntel im Tempo von Sequencer bzw. MIDI-Clock':'Without a clock: sixteenth notes at the tempo of the sequencer or MIDI clock',
+'Modular':'Modular',
 '☰ Browser':'☰ Browser',
 'Alle Presets durchsuchen: Kategorien, Suche, Favoriten':'Browse all presets: categories, search, favourites',
 'Favorit':'Favourite',
@@ -529,6 +629,7 @@ const EN={
 '⚠ Pattern-Platz ist leer':'⚠ Pattern slot is empty','⚠ Speichern fehlgeschlagen':'⚠ Saving failed',
 };
 const EN_RX=[
+[/^(Sinus|Dreieck|Säge|Rechteck)→(Sinus|Dreieck|Säge|Rechteck)$/,(m,a,b)=>tr(a)+'→'+tr(b)],[/^([-+]?[\d.]+) Okt$/,'$1 oct'],[/^Last (.*)$/,'Load $1'],[/^Ausgang M(\d)$/,'Output M$1'],
  [/^(\d+) Presets( \(die ersten 400 – Suche eingrenzen\))?$/,(m,a,b)=>`${a} presets`+(b?' (first 400 – narrow the search)':'')],
 [/^Als Nächstes: (.*)$/,'Next: $1'],[/^CC (\d+) → (.*)$/,(m,a,b)=>`CC ${a} → ${tr(b)}`],
  [/^SHA-256-Prüfsumme stimmt nicht – Datei beschädigt oder verändert\. Nicht installiert\.$/,'SHA-256 checksum does not match – file damaged or modified. Not installed.'],
@@ -595,6 +696,7 @@ const pending=new Map();
 const n2v=(p,n)=>{let v=p.curve==1?p.min*Math.pow(p.max/p.min,n):p.min+n*(p.max-p.min);if(p.step>0)v=Math.round(v/p.step)*p.step;return v};
 const v2n=(p,v)=>p.curve==1?Math.log(v/p.min)/Math.log(p.max/p.min):(v-p.min)/(p.max-p.min);
 function fmt(p,v){
+  if(p.mfmt)return p.mfmt(v);
   const de=x=>x.toString().replace('.',',');
   switch(p.unit){
     case'Hz':return v>=1000?de((v/1000).toFixed(2))+' kHz':(v<10?de(v.toFixed(2)):Math.round(v))+' Hz';
@@ -614,7 +716,8 @@ const ENG_SUB=['8 Stimmen · 2 Oszillatoren · Multimode-Filter · LFO','3 Oszil
   '8 Stimmen · 4 Tabellen × 16 Wellen · Filter · Mod-Hüllkurve','6 Stimmen · 8 Klangmodelle · Harmonics/Timbre/Morph · Lowpass-Gate',
   '8 Stimmen · Physical Modeling: Saite, Marimba, Vibraphon, Glocke, Röhre','12 Stimmen · 9 Zugriegel · Percussion · Klick · Rotor',
   '4 Stimmen · Puls/Dreieck/Säge/Rauschen · Arpeggio · Bitcrusher',
-  '4 Drone-Stimmen × 6 Oszillatoren · Zufallsbewegung · Kammfilter · Shimmer · generative Noten'];
+  '4 Drone-Stimmen × 6 Oszillatoren · Zufallsbewegung · Kammfilter · Shimmer · generative Noten',
+  '8 Modulplätze · 17 Modultypen · Kabel zwischen den Modulen · Patches sind Presets'];
 /* FM-Algorithmen: Position [Spalte, Zeile] je Operator und Modulationswege */
 const ALG=[{p:{4:[0,0],3:[0,1],2:[0,2],1:[0,3]},e:[[4,3],[3,2],[2,1]]},{p:{3:[0,0],4:[1,0],2:[.5,1],1:[.5,2]},e:[[3,2],[4,2],[2,1]]},
   {p:{3:[0,0],2:[0,1],4:[1,1],1:[.5,2]},e:[[3,2],[2,1],[4,1]]},{p:{4:[1,0],3:[1,1],2:[0,1],1:[.5,2]},e:[[4,3],[3,1],[2,1]]},
@@ -700,8 +803,9 @@ function build(){
   ep.opts.split('|').forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.classList.toggle('on',i==engine);
     b.onclick=()=>{if(i!=engine)sendNow(`p 0 ${i}`)};es.appendChild(b)});
   const secs=$('secs');secs.innerHTML='';const S={};
+  if(engine==MOD_ENG)buildModular(secs);
   for(const p of P){
-    if(p.id<EBASE||!p.name)continue;
+    if(p.id<EBASE||!p.name||engine==MOD_ENG)continue;
     if(!S[p.group]){const d=document.createElement('div');d.className='sec';d.innerHTML=`<h3>${p.group}</h3><div class="ctl"></div>`;secs.appendChild(d);S[p.group]={el:d.querySelector('.ctl'),ps:[]}}
     S[p.group].ps.push(p);
     S[p.group].el.appendChild(p.curve==2?mkSwitch(p):((engine==3||/^or_d\d$/.test(p.name))?mkFader(p):mkKnob(p)));
@@ -784,7 +888,7 @@ async function importBank(data,b){
 async function importPatterns(list){
   let n=0;
   for(const p of list||[]){
-    if(!(p.slot>=0&&p.slot<13*128)||!Array.isArray(p.steps))continue;   /* Sicherungen bis 0.9.0 (64 Plätze) landen in Bank 0 */
+    if(!(p.slot>=0&&p.slot<engNames().length*128)||!Array.isArray(p.steps))continue;   /* Sicherungen bis 0.9.0 (64 Plätze) landen in Bank 0 */
     const name=String(p.name||'Import').replace(/[\n\t"\\]/g,'').slice(0,19);
     const steps=p.steps.slice(0,32);   /* ab 0.11: bis 32 Schritte mit Velocity, Wahrscheinlichkeit, Ratchet; Kette */
     const st=steps.map(s=>`${s[0]>>>0} ${s[1]|0} ${s[2]|0} ${s[3]|0} ${s[4]|0}`).join(' ');
@@ -1089,6 +1193,112 @@ $('patCancel').onclick=()=>$('dlgPat').close();
 $('patOk').onclick=()=>{const n=$('patName').value.replace(/[\n\t"\\]/g,'').trim();sendNow(`seq save ${$('patSlot').value} ${n}`);$('dlgPat').close()};
 addEventListener('keydown',e=>{if(e.code=='Space'&&!document.querySelector('dialog[open]')&&!['INPUT','SELECT','BUTTON'].includes(e.target.tagName)){e.preventDefault();$('sqplay').click()}});
 
+/* ---------- Modular-Engine: Rack mit Kabeln ---------- */
+const MOD_ENG=13,MSLOTS=8,MPER=6;
+const MCOST=[0,3,1,3,3,3,1,0,0,1,0,0,0,2,3,2,0,0];          /* wie s_cost in eng_mod.c */
+const CABLE_COL=['#f0b429','#e8553e','#3cc08e','#5aa2f0','#c77dff','#ff8fa3','#7fd1b9','#ffd166'];
+const mid=(s,k)=>EBASE+s*MPER+k;
+const lg2=(a,k,b)=>a*Math.pow(2,k*b);
+const hz=v=>v>=1000?(v/1000).toFixed(2)+' kHz':(v<10?v.toFixed(2):Math.round(v))+' Hz';
+const sec=v=>v<1?Math.round(v*1000)+' ms':v.toFixed(2)+' s';
+const pct=v=>Math.round(v*100)+' %';
+const bipct=v=>{const x=Math.round((v*2-1)*100);return(x>0?'+':'')+x+' %'};
+const WAVES=['Sinus','Dreieck','Säge','Rechteck'];
+const waveName=v=>{const x=v*3,r=Math.round(x);return Math.abs(x-r)<0.09?WAVES[r]:WAVES[Math.floor(x)]+'→'+WAVES[Math.min(3,Math.floor(x)+1)]};
+const LFOS=['Sinus','Dreieck','Säge','Rechteck','S&H','Zufall weich'];
+const SCALES=['chromatisch','Dur','Moll','Dur-Penta','Moll-Penta','Dorisch','Ganzton','Oktaven'];
+const st=n=>(n>0?'+':'')+n+' st';
+/* je Typ: Eingänge [A, B] (null = unbenutzt) und Regler [Name, Anzeige] (null = unbenutzt) */
+const MDEF=[
+  {i:[null,null],k:[null,null,null]},
+  {i:['FM','Wellen-Mod'],k:[['Welle',waveName],['Stimmung',v=>st(Math.round((v*48-24)*4)/4)],['FM-Tiefe',v=>'×'+(v*2).toFixed(2)]]},
+  {i:[null,null],k:[['Farbe',pct],['Pegel',v=>pct(v*1.5)],null]},
+  {i:['Eingang','Cutoff-Mod'],k:[['Cutoff',v=>hz(lg2(20,v,9.8))],['Resonanz',pct],['Mod-Tiefe',v=>{const o=(v*2-1)*5;return(o>0?'+':'')+o.toFixed(1)+' Okt'}]]},
+  {i:['Eingang','Cutoff-Mod'],k:[['Cutoff',v=>hz(lg2(20,v,9.8))],['Resonanz',pct],['Mod-Tiefe',v=>{const o=(v*2-1)*5;return(o>0?'+':'')+o.toFixed(1)+' Okt'}]]},
+  {i:['Eingang','Cutoff-Mod'],k:[['Cutoff',v=>hz(lg2(20,v,9.8))],['Resonanz',pct],['Mod-Tiefe',v=>{const o=(v*2-1)*5;return(o>0?'+':'')+o.toFixed(1)+' Okt'}]]},
+  {i:['Eingang','CV'],k:[['Pegel',v=>pct(v*1.5)],['CV-Tiefe',pct],null]},
+  {i:['Gate (extern)','Skalierung'],k:[['Attack',v=>sec(lg2(0.001,v,12.3))],['Decay/Release',v=>sec(lg2(0.005,v,10))],['Sustain',pct]]},
+  {i:['Rate-Mod','Reset'],k:[['Rate',v=>hz(lg2(0.02,v,11))],['Form',v=>LFOS[Math.min(5,Math.floor(v*5.99))]],['Tiefe',pct]]},
+  {i:['Eingang A','Eingang B'],k:[['Pegel A',v=>pct(v*2)],['Pegel B',v=>pct(v*2)],['Offset',bipct]]},
+  {i:['Signal','Takt'],k:[['Rate',v=>hz(lg2(0.1,v,9))],['Glätten',pct],null]},
+  {i:['Eingang',null],k:[['Anstieg',v=>sec(lg2(0.001,v,11))],['Abfall',v=>sec(lg2(0.001,v,11))],null]},
+  {i:['Tonhöhe',null],k:[['Skala',v=>SCALES[Math.min(7,Math.floor(v*7.99))]],['Transponieren',v=>st(Math.round(v*24-12))],null]},
+  {i:['Eingang','Drive-Mod'],k:[['Drive',v=>'×'+(1+9*v).toFixed(1)],['Symmetrie',bipct],['Mix',pct]]},
+  {i:['Anregung',null],k:[['Stimmung',v=>st(Math.round(v*48-24))],['Rückkopplung',v=>pct(v*0.995)],['Helligkeit',pct]]},
+  {i:['Eingang','Träger'],k:[['Verhältnis',v=>'×'+(0.25*Math.pow(2,v*5)).toFixed(2)],['Mix',pct],null]},
+  {i:['Takt',null],k:[['Teiler',v=>'÷'+(1+Math.floor(v*15.99))],['Gate-Länge',pct],null]},
+  {i:['Eingang','Addieren'],k:[['Faktor',v=>((v*2-1)*(1)).toFixed(2)],['Offset',bipct],['Bereich',v=>'×'+(1+3*v).toFixed(1)]]},
+];
+const MHINT={1:'Folgt immer der gespielten Note; A = Tonhöhen-Modulation (×1 = 1 Oktave je Einheit), B = Wellenform-Modulation',
+  7:'Ohne Gate-Eingang startet die Hüllkurve mit der Taste',10:'Ohne Signal: Rauschen; ohne Takt: interne Rate',
+  12:'Rastet die Tonhöhe (1 = 1 Oktave) auf eine Tonleiter ein; Ausgang an den FM-Eingang eines VCO (FM-Tiefe ×1)',
+  14:'Ohne Anregung wird die Saite beim Anschlag angezupft (Karplus-Strong)',15:'Ohne Träger: Sinus im eingestellten Verhältnis zur Note',
+  16:'Ohne Takt: Sechzehntel im Tempo von Sequencer bzw. MIDI-Clock'};
+function modVoices(){let c=1;for(let s=0;s<MSLOTS;s++)c+=MCOST[Math.round(P[mid(s,0)].val)]||0;return{cost:c,v:Math.max(1,Math.min(6,Math.floor(48/c)))}}
+function buildModular(secs){
+  const wrap=document.createElement('div');wrap.style.width='100%';
+  const info=document.createElement('div');info.className='rackinfo';wrap.appendChild(info);
+  const rack=document.createElement('div');rack.className='rack';wrap.appendChild(rack);
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','cables');rack.appendChild(svg);
+  secs.appendChild(wrap);
+  const srcOpts=P[mid(0,1)].opts.split('|'),typeOpts=P[mid(0,0)].opts.split('|');
+  const cards=[];
+  for(let s=0;s<MSLOTS;s++){
+    const c=document.createElement('div');c.className='mcard';rack.appendChild(c);cards.push(c);
+    const draw=()=>{
+      const t=Math.round(P[mid(s,0)].val),D=MDEF[t]||MDEF[0];c.classList.toggle('off',!t);c.innerHTML='';
+      const h=document.createElement('div');h.className='mh';h.innerHTML=`<b>M${s+1}</b>`;
+      const ts=document.createElement('select');typeOpts.forEach((n,i)=>ts.add(new Option(n,i)));ts.value=t;
+      ts.onchange=()=>{const v=+ts.value;setLocal(P[mid(s,0)],v);sendNow(`p ${mid(s,0)} ${v}`);draw();redraw()};
+      ts.dataset.pid=mid(s,0);h.appendChild(ts);
+      els[mid(s,0)]={set:v=>{if(Math.round(v)!=+ts.value){draw();redraw()}}};
+      const co=document.createElement('span');co.className='cost';co.title='Rechenlast je Stimme';co.textContent=t&&MCOST[t]?'▮'.repeat(MCOST[t]):'';h.appendChild(co);
+      const oj=document.createElement('span');oj.className='jack out';oj.title='Ausgang M'+(s+1);oj.style.borderColor=CABLE_COL[s];h.appendChild(oj);c.appendChild(h);
+      if(MHINT[t])c.title=MHINT[t];else c.removeAttribute('title');
+      const ins=document.createElement('div');ins.className='ins';
+      [1,2].forEach((k,j)=>{if(!D.i[j])return;const pid=mid(s,k),l=document.createElement('label');
+        l.innerHTML=`<i class="jack in" data-j="${j}"></i><span>${D.i[j]}</span>`;const se=document.createElement('select');se.dataset.pid=pid;
+        srcOpts.forEach((n,i)=>se.add(new Option(i==0?'— (nicht verbunden)':n,i)));se.value=Math.round(P[pid].val);
+        se.onchange=()=>{const v=+se.value;setLocal(P[pid],v);sendNow(`p ${pid} ${v}`);redraw()};l.appendChild(se);ins.appendChild(l);
+        els[pid]={set:v=>{se.value=Math.round(v);redraw()}}});
+      if(ins.children.length)c.appendChild(ins);
+      const ctl=document.createElement('div');ctl.className='ctl';
+      for(let k=0;k<3;k++){const p=P[mid(s,3+k)];delete p.mfmt;if(!D.k[k]){delete els[p.id];continue}
+        p.mfmt=D.k[k][1];const kn=mkKnob(p);kn.querySelector('.kl').textContent=D.k[k][0];ctl.appendChild(kn);els[p.id].set(p.val)}
+      if(t)c.appendChild(ctl);
+      cards[s]._draw=draw;
+    };
+    draw();
+  }
+  /* Ausgang */
+  const oc=document.createElement('div');oc.className='mcard';rack.appendChild(oc);
+  oc.innerHTML='<div class="mh"><b>OUT</b><span class="jack in" id="outJack"></span></div>';
+  const op=P[MOD_OUT_ID()],os=document.createElement('select');os.dataset.pid=op.id;
+  op.opts.split('|').forEach((n,i)=>os.add(new Option(n,i+op.min)));os.value=Math.round(op.val);
+  os.onchange=()=>{setLocal(op,+os.value);sendNow(`p ${op.id} ${os.value}`);redraw()};oc.querySelector('.mh').appendChild(os);
+  els[op.id]={set:v=>{os.value=Math.round(v);redraw()}};
+  const oct=document.createElement('div');oct.className='ctl';oct.appendChild(mkKnob(P[op.id+1]));oct.appendChild(mkKnob(P[op.id+2]));oc.appendChild(oct);
+  /* Kabel zeichnen */
+  function redraw(){
+    const r=rack.getBoundingClientRect(),pos=e=>{const b=e.getBoundingClientRect();return[b.left-r.left+b.width/2,b.top-r.top+b.height/2]};
+    let h='';
+    const cable=(src,dstEl)=>{if(src<1||src>8||!dstEl)return;const oj=cards[src-1].querySelector('.jack.out');if(!oj)return;
+      const [x1,y1]=pos(oj),[x2,y2]=pos(dstEl),sag=Math.min(120,Math.abs(x2-x1)*0.25+Math.abs(y2-y1)*0.15+30);
+      h+=`<path d="M${x1} ${y1} C${x1} ${y1+sag} ${x2} ${y2+sag} ${x2} ${y2}" stroke="${CABLE_COL[src-1]}"/>`};
+    for(let s=0;s<MSLOTS;s++){const t=Math.round(P[mid(s,0)].val);if(!t)continue;
+      cards[s].querySelectorAll('.jack.in').forEach(j=>{const k=1+(+j.dataset.j),src=Math.round(P[mid(s,k)].val);j.style.borderColor=src>=1&&src<=8?CABLE_COL[src-1]:(src?'#fff':'');cable(src,j)})}
+    cable(Math.round(op.val),$('outJack'));
+    svg.innerHTML=h;
+    const mv=modVoices();
+    info.innerHTML=`<span>Stimmen für diesen Patch: <b>${mv.v}</b></span><span>Rechenlast je Stimme: <span class="bar"><i style="width:${Math.min(100,mv.cost/48*100*2.2)}%"></i></span></span><span class="hint">Große Patches spielen mit weniger Stimmen, damit nichts aussetzt.</span>`;
+  }
+  MODREDRAW=redraw;
+  requestAnimationFrame(redraw);
+}
+let MODREDRAW=null;
+const MOD_OUT_ID=()=>EBASE+MSLOTS*MPER;
+addEventListener('resize',()=>{if(MODREDRAW&&engine==MOD_ENG)MODREDRAW()});
+
 /* ---------- Preset-Browser, Favoriten, Zufall und Variation ---------- */
 const CATS=[['Bass',/bass|sub\b|reese|808|wub|bottom|low\b/i],['Lead',/lead|solo|sync|scream|whistle|hero/i],['Pad',/pad|field|cloud|haze|aurora|drift|ether|swell|warm field/i],
   ['Keys',/keys|piano|\bep\b|e-piano|clav|harpsi|celesta|suitcase|tine|rhodes|wurl/i],['Pluck',/pluck|pizz|harp|guitar|koto|banjo|mandolin|sitar|lute|oud|ukulele|zither|shamisen|bouzouki|guzheng|dulcimer|string\b|steel/i],
@@ -1123,7 +1333,7 @@ $('brQ').oninput=brRender;$('brScope').onchange=brRender;
 /* Zufall/Variation: nur die Klangregler der Engine; Pegel bleiben in einem hörbaren Bereich */
 function soundParams(){return P.filter(p=>p.id>=EBASE&&p.name&&els[p.id])}
 const LEVELISH=/lvl|level|vol|gain|mix|amp|sustain|_s$|drone|out/i;
-$('rnd').onclick=()=>{for(const p of soundParams()){let v;
+$('rnd').onclick=()=>{for(const p of soundParams()){let v;if(engine==MOD_ENG&&p.curve==2)continue;   /* Modular: Verkabelung bleibt, nur die Regler */
     if(p.curve==2){v=p.min+Math.floor(Math.random()*(p.max-p.min+1))}
     else{let n=Math.random();if(LEVELISH.test(p.name))n=0.35+0.6*n;v=n2v(p,n)}
     setFromUser(p,v)}

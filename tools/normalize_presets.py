@@ -10,7 +10,7 @@ import math, re, sys
 
 ENG = {'Poly VA': 'ENG_VA', 'Mono 3-OSC': 'ENG_MONO', 'Acid Bass': 'ENG_ACID', 'Poly DCO': 'ENG_DCO', 'FM 4-OP': 'ENG_FM',
        'Drums': 'ENG_DRUM', 'String Machine': 'ENG_STR', 'Wavetable': 'ENG_WT', 'Macro Osc': 'ENG_MACRO',
-       'Saiten & Mallets': 'ENG_PLUCK', 'Orgel': 'ENG_ORGAN', 'Chiptune': 'ENG_CHIP', 'Ambient': 'ENG_AMB'}
+       'Saiten & Mallets': 'ENG_PLUCK', 'Orgel': 'ENG_ORGAN', 'Chiptune': 'ENG_CHIP', 'Ambient': 'ENG_AMB', 'Modular': 'ENG_MOD'}
 meas = {}
 for l in open(sys.argv[1], encoding='utf-8'):
     m = re.match(r'(.{16}) +(\d+) (.{18}) Spitze ([\d.]+)  RMS +([-\d.]+)', l)

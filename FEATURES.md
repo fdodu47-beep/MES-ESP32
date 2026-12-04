@@ -2,9 +2,9 @@
 
 [Deutsch](FEATURES.de.md) · **English**
 
-As of: 2026-12-04 · Version 0.11.0
+As of: 2026-12-04 · Version 0.12.0
 
-Synthesizer on the ESP32-S3 with thirteen switchable sound engines, USB audio, USB MIDI and a web interface over Wi-Fi.
+Synthesizer on the ESP32-S3 with fourteen switchable sound engines, USB audio, USB MIDI and a web interface over Wi-Fi.
 What changed when is in `CHANGELOG.md`; what is planned is in `ROADMAP.md`. Technical details of each engine are
 in `README.md`.
 
@@ -12,10 +12,11 @@ in `README.md`.
 
 | Feature | Description |
 |---|---|
-| **13 engines** | Poly VA, Mono 3-OSC, Acid Bass, Poly DCO, FM 4-OP, Drums, String Machine, Wavetable, Macro Osc, Strings & Mallets, Organ, Chiptune, Ambient. Switch in the web interface, on the panel, via MIDI CC 3 or by loading a preset. |
+| **14 engines** | Poly VA, Mono 3-OSC, Acid Bass, Poly DCO, FM 4-OP, Drums, String Machine, Wavetable, Macro Osc, Strings & Mallets, Organ, Chiptune, Ambient, Modular. Switch in the web interface, on the panel, via MIDI CC 3 or by loading a preset. |
 | **Effects** | Drive, chorus (I / II / I+II), stereo ping-pong delay up to 0.75 s, reverb (Freeverb principle); shared by all engines. |
 | **Ambient & drone** | Self-moving soundscapes (drift, filter motion, texture, comb filter, shimmer, hold) and a generative part that plays its own notes of a scale around the held note. |
 | **Playing aids** | Velocity sensitivity, pitch bend range, mod wheel, sustain pedal, glide/slide in the mono engines, arpeggio in Chiptune. |
+| **Modular engine** | 8 module slots with 17 module types (VCO, noise, filters, VCA, ADSR, LFO, mixer, S&H, slew, quantizer, wavefolder, comb/Karplus, ring mod, clock divider, attenuverter), patched with cables in a rack view; the voice count adapts to the patch size; patches are presets. |
 | **Arpeggiator** | For all engines: up, down, up/down, random, as played, chord; 1/4–1/32 with triplets, 1–4 octaves, gate, latch; follows the sequencer tempo or MIDI clock. |
 | **Layer & split** | Second sound from any preset of another engine, stacked or below a split point, with its own octave and level. |
 
@@ -23,11 +24,11 @@ in `README.md`.
 
 | Feature | Description |
 |---|---|
-| **Preset banks** | One bank with 128 slots per engine (1664 in total), all filled with factory sounds, including experimental sounds per engine ("Exp …"); loudness-matched; English names. |
+| **Preset banks** | One bank with 128 slots per engine (1792 in total), all filled with factory sounds, including experimental sounds per engine ("Exp …"); loudness-matched; English names. |
 | **Preset browser** | All presets with search, categories and favourites; random sound and variation for the active engine. |
 | **Banks dialog** | Export and import a bank as a file, full backup of all banks and patterns, restore. |
 | **Step sequencer** | Up to 32 steps, chords, accent, tie/slide, velocity, probability and ratchets per step, swing, gate, length, drum view, pattern chains with repeats, pattern change at the end of the cycle, follows the DAW's MIDI clock. |
-| **Pattern banks** | 128 patterns per engine (1664 in total), all filled with factory patterns that suit the engine, each with a matching factory sound; your own patterns overwrite the slot. |
+| **Pattern banks** | 128 patterns per engine (1792 in total), all filled with factory patterns that suit the engine, each with a matching factory sound; your own patterns overwrite the slot. |
 
 ## Connections and operation
 

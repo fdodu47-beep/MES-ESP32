@@ -8,6 +8,24 @@ The current version number is in the file `VERSION`. It is built into the firmwa
 Scheme: **major.minor.patch**. New features increase the middle number, pure bug fixes the last one.
 The major number stays 0 until the hardware (panel, enclosure) is fully built and tested.
 
+## 0.12.0 – 2026-12-04
+- **New engine 14: Modular.** A small modular system with 8 module slots. Each slot has a module type, two inputs
+  and three controls.
+  - Module types: VCO (sine/triangle/saw/square with morphing and FM), noise, low-, high- and band-pass filter, VCA,
+    ADSR, LFO (6 shapes), mixer, sample & hold, slew, quantizer (8 scales), wavefolder, comb/Karplus-Strong, ring mod,
+    clock divider, attenuverter.
+  - Inputs come from any module (also later ones, so feedback is possible) or from note, gate, velocity, mod wheel,
+    a random value per note and a sixteenth-note clock that follows the sequencer tempo or MIDI clock.
+  - Patches are ordinary presets: save, export, share, MIDI learn, arpeggiator and layer/split all work.
+  - The voice count adapts to the patch size (up to 6 voices) so that large patches do not overload the device.
+- **Rack view in the web interface:** module cards with type and input selection, cables drawn between the jacks,
+  controls with the right names and units for each module type, load per module and voices for the patch.
+- **128 factory patches** (16 hand-made, e.g. West Coast Fold, Karplus Pluck, Random Melody, Clock Arp, Ring Bell,
+  plus 112 generated) and **128 matching patterns**.
+- Random sound (🎲) on the Modular engine keeps the patching and only changes the controls.
+- Control panel: three pages for the modular controls.
+- PC test `test/mod_test.c` checks every module type with every kind of input.
+
 ## 0.11.0 – 2026-12-04
 **Musical**
 - **Sequencer with 32 steps:** length 1–32, the grid shows steps 1–16 or 17–32 and follows the playhead.

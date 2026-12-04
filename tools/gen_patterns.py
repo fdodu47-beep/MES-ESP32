@@ -20,7 +20,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'main', 'seq_factory_more.inc')
 PER_BANK = 128
 ENG = ['ENG_VA', 'ENG_MONO', 'ENG_ACID', 'ENG_DCO', 'ENG_FM', 'ENG_DRUM', 'ENG_STR', 'ENG_WT', 'ENG_MACRO',
-       'ENG_PLUCK', 'ENG_ORGAN', 'ENG_CHIP', 'ENG_AMB']
+       'ENG_PLUCK', 'ENG_ORGAN', 'ENG_CHIP', 'ENG_AMB', 'ENG_MOD']
 R = random.Random(20261204)
 R2 = random.Random(20261205)   # nur für Velocity/Wahrscheinlichkeit/Ratchet und 32-Schritt-Varianten (ändert R nicht)
 
@@ -355,6 +355,16 @@ def bank_plan(e):
                 (6, 'Bells', lambda: p_bells(e), ('Bell', 'Rain', 'Drops', 'Chime', 'Music Box', 'Sparkle'), (60, 90), 0.0),
                 (4, 'Texture', lambda: p_drone(e), ('Tape', 'Vinyl', 'Static', 'Storm', 'Resonator', 'Comb', 'Dust'), (50, 70), 0.0),
                 (4, 'Exp Ambient', lambda: p_sparse(e), ('Exp ',), (50, 90), 0.0)]
+    if e == 13:
+        return [(18, 'Bass', lambda: p_bass(e), ('Bass', 'Low', 'Sub'), (100, 128), None),
+                (16, 'Melody', lambda: p_lead(e), ('Lead', 'Fold', 'West', 'Tone'), (96, 126), None),
+                (16, 'Arp', lambda: p_arp(e), ('Pluck', 'Karplus', 'Harp', 'String', 'Comb'), (100, 130), None),
+                (14, 'Pad', lambda: p_pad(e), ('Pad', 'Strings', 'Drift', 'Wide', 'Slow'), (70, 100), None),
+                (10, 'Bells', lambda: p_bells(e), ('Bell', 'Chime', 'Ring'), (80, 110), None),
+                (12, 'Generative', lambda: p_drone(e), ('Random', 'Clock', 'Quantized', 'S&H', 'Generative', 'Arp'), (96, 128), 0.0),
+                (8, 'Drone', lambda: p_drone(e), ('Drone',), (60, 80), 0.0),
+                (8, 'Perc', lambda: p_ostinato(e), ('Hit', 'Perc'), (100, 128), None),
+                (8, 'Exp', lambda: p_lead(e) if R.random() < 0.5 else p_arp(e), ('Exp ',), (90, 130), None)]
     plan_common = {
         'bass':  (lambda: p_bass(e), ('Bass', 'Low', 'Sub', 'Thump', 'Bounce')),
         'arp':   (lambda: p_arp(e), ('Pluck', 'Arp', 'Seq', 'Pizz', 'Ping', 'Harp', 'Mallet', 'Keys')),

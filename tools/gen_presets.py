@@ -17,7 +17,7 @@ OUT = os.path.join(ROOT, 'main', 'presets_factory_more.inc')
 PER_BANK = 128
 
 ENG = ['ENG_VA', 'ENG_MONO', 'ENG_ACID', 'ENG_DCO', 'ENG_FM', 'ENG_DRUM', 'ENG_STR', 'ENG_WT', 'ENG_MACRO',
-       'ENG_PLUCK', 'ENG_ORGAN', 'ENG_CHIP', 'ENG_AMB']
+       'ENG_PLUCK', 'ENG_ORGAN', 'ENG_CHIP', 'ENG_AMB', 'ENG_MOD']
 SHARED = {'drive': 'P_DRIVE', 'chorus_mode': 'P_CHORUS_MODE', 'chorus_mix': 'P_CHORUS_MIX', 'dly_time': 'P_DLY_TIME',
           'dly_fb': 'P_DLY_FB', 'dly_mix': 'P_DLY_MIX', 'rev_size': 'P_REV_SIZE', 'rev_damp': 'P_REV_DAMP',
           'rev_mix': 'P_REV_MIX', 'vel_sens': 'P_VEL_SENS', 'bend_range': 'P_BEND_RANGE', 'volume': 'P_VOLUME'}
@@ -135,8 +135,8 @@ class Bank:
                 parts.append(f'{{{sym}, {vs}{"f" if ("." in vs or "e" in vs) else ""}}}')
             if not any(p.startswith('{P_VOLUME') for p in parts):
                 parts.append('{P_VOLUME, 0.7f}')
-            if len(parts) > 55:
-                raise SystemExit(f'{name}: zu viele Parameter ({len(parts)}), max. 55')
+            if len(parts) > 63:
+                raise SystemExit(f'{name}: zu viele Parameter ({len(parts)}), max. 63')
             body = ', '.join(parts + ['END'])
             out.append(f'    {{"{name}", {ENG[self.e]}, {{{body}}}}},')
         return out
@@ -915,12 +915,68 @@ def bank_amb(b):
     ], PER_BANK - 16)
 
 
+# ---------------------------------------------------------------- Modular
+def bank_mod(b):
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import mod_patches
+    RM = random.Random(20261206)      # eigener Zufall: die übrigen Bänke bleiben unverändert
+    import math
+    um = lambda a, c: RM.uniform(a, c)
+    lgm = lambda a, c: math.exp(RM.uniform(math.log(a), math.log(c)))
+    chm = lambda *xs: RM.choice(xs)
+    cats = mod_patches.make_bank(um, lgm, chm, RM)
+    weights = [c[0] for c in cats]
+    total = PER_BANK - 16
+    counts = [int(total * w / sum(weights)) for w in weights]
+    i = 0
+    while sum(counts) < total:
+        counts[i % len(counts)] += 1
+        i += 1
+    for (w, names, gen), n in zip(cats, counts):
+        pool = list(names)
+        RM.shuffle(pool)
+        for j in range(n):
+            b.add(pool[j % len(pool)], gen())
+
+
+def curated_mod_code(defs):
+    """C-Code der 16 handgemachten Modular-Patches (für presets_factory.c)."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import mod_patches
+    b = Bank(ENG.index('ENG_MOD'), defs, [])
+    for name, p in mod_patches.curated():
+        b.add(name, p)
+    return b.code()
+
+
 # ---------------------------------------------------------------- Ausgabe
 def main():
     defs = load_defs()
+    if '--curated-mod' in sys.argv:
+        print('\n'.join(curated_mod_code(defs)))
+        return
+    only = None
+    if '--engine' in sys.argv:
+        only = int(sys.argv[sys.argv.index('--engine') + 1])
     taken = existing_names()
     gens = [bank_va, bank_mono, bank_acid, bank_dco, bank_fm, bank_drum, bank_str, bank_wt, bank_macro, bank_pluck,
-            bank_organ, bank_chip, bank_amb]
+            bank_organ, bank_chip, bank_amb, bank_mod]
+    if only is not None:
+        # nur eine Bank neu erzeugen, die übrigen (bereits lautheitsangepassten) Abschnitte bleiben
+        b = Bank(only, defs, taken.get(only, []))
+        gens[only](b)
+        b.items = b.items[:PER_BANK - len(taken.get(only, []))]
+        sec = [f'    /* ---- {ENG[only]}: {len(b.items)} weitere ---- */'] + b.code()
+        src = open(OUT, encoding='utf-8').read().rstrip('\n').split('\n')
+        start = next((i for i, l in enumerate(src) if l.startswith(f'    /* ---- {ENG[only]}:')), None)
+        if start is None:
+            src += sec
+        else:
+            end = next((i for i in range(start + 1, len(src)) if src[i].startswith('    /* ---- ENG_')), len(src))
+            src = src[:start] + sec + src[end:]
+        open(OUT, 'w', encoding='utf-8').write('\n'.join(src) + '\n')
+        print(f'{OUT}: {ENG[only]} mit {len(b.items)} Klängen ersetzt')
+        return
     lines = ['/* Automatisch erzeugt von tools/gen_presets.py – Werksklänge 17-128 je Engine.',
              ' * Nicht von Hand ändern: Generator anpassen und neu erzeugen, danach',
              ' * test/presets_check + tools/normalize_presets.py für die Lautstärken. */']

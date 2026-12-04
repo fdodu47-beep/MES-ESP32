@@ -119,6 +119,14 @@ static const page_t s_eng_pages[NUM_ENGINES][3] = {
         {"GENERATIV", C3, {AM_GEN, AM_SCALE, AM_GEN_RANGE, AM_GEN_LEN, AM_GEN_BRIGHT, AM_GEN_LVL, P_REV_MIX, P_VOLUME},
          {0, 0, 0, 0, 0, 0, "Hall-Anteil", 0}},
     },
+    [ENG_MOD] = {
+        {"MODUL 1-4", C1, {MOD_P(0, MOD_K1), MOD_P(0, MOD_K2), MOD_P(1, MOD_K1), MOD_P(1, MOD_K2), MOD_P(2, MOD_K1), MOD_P(2, MOD_K2), MOD_P(3, MOD_K1), MOD_P(3, MOD_K2)},
+         {"M1 Regler 1", "M1 Regler 2", "M2 Regler 1", "M2 Regler 2", "M3 Regler 1", "M3 Regler 2", "M4 Regler 1", "M4 Regler 2"}},
+        {"MODUL 5-8", C2, {MOD_P(4, MOD_K1), MOD_P(4, MOD_K2), MOD_P(5, MOD_K1), MOD_P(5, MOD_K2), MOD_P(6, MOD_K1), MOD_P(6, MOD_K2), MOD_P(7, MOD_K1), MOD_P(7, MOD_K2)},
+         {"M5 Regler 1", "M5 Regler 2", "M6 Regler 1", "M6 Regler 2", "M7 Regler 1", "M7 Regler 2", "M8 Regler 1", "M8 Regler 2"}},
+        {"REGLER 3 & AUSGANG", C3, {MOD_P(0, MOD_K3), MOD_P(1, MOD_K3), MOD_P(2, MOD_K3), MOD_P(3, MOD_K3), MOD_P(4, MOD_K3), MOD_REL, MOD_LEVEL, P_REV_MIX},
+         {"M1 Regler 3", "M2 Regler 3", "M3 Regler 3", "M4 Regler 3", "M5 Regler 3", "Release", "Pegel", "Hall-Anteil"}},
+    },
 };
 static const page_t s_fx_page =
     {"EFFEKTE", 0xA078F0, {P_CHORUS_MODE, P_CHORUS_MIX, P_DLY_TIME, P_DLY_FB, P_DLY_MIX, P_REV_SIZE, P_REV_DAMP, P_REV_MIX},
@@ -351,7 +359,7 @@ uint32_t panel_render(gfx_t *g)
     gfx_rect(g, 4, 4, 20, 20, bg);
     gfx_text(g, &font_bold, 14, 4, buf, accent, ALIGN_CENTER);
     gfx_text(g, &font_bold, 30, 4, pg->title, bg, ALIGN_LEFT);
-    static const char *const eng_tag[NUM_ENGINES] = {"VA", "MONO", "ACID", "DCO", "FM", "DRUM", "STR", "WT", "MACRO", "PHYS", "ORGEL", "CHIP", "AMB"};
+    static const char *const eng_tag[NUM_ENGINES] = {"VA", "MONO", "ACID", "DCO", "FM", "DRUM", "STR", "WT", "MACRO", "PHYS", "ORGEL", "CHIP", "AMB", "MOD"};
     int et = (int)synth_get_param(P_ENGINE);
     const char *tag = s_fine ? "FEIN" : eng_tag[(et >= 0 && et < NUM_ENGINES) ? et : 0];
     if (30 + gfx_text_width(&font_bold, pg->title) + 10 + gfx_text_width(&font_small, tag) <= g->w - 6)

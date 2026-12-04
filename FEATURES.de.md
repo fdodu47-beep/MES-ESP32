@@ -2,9 +2,9 @@
 
 **Deutsch** · [English](FEATURES.md)
 
-Stand: 04.12.2026 · Version 0.11.0
+Stand: 04.12.2026 · Version 0.12.0
 
-Synthesizer auf dem ESP32-S3 mit dreizehn umschaltbaren Klangerzeugungen, USB-Audio, USB-MIDI und Weboberfläche über WLAN.
+Synthesizer auf dem ESP32-S3 mit vierzehn umschaltbaren Klangerzeugungen, USB-Audio, USB-MIDI und Weboberfläche über WLAN.
 Was sich wann geändert hat, steht im `CHANGELOG.de.md`; was noch geplant ist, in der `ROADMAP.de.md`. Technische Details
 zu jeder Engine stehen im `README.de.md`.
 
@@ -12,10 +12,11 @@ zu jeder Engine stehen im `README.de.md`.
 
 | Funktion | Kurzbeschreibung |
 |---|---|
-| **13 Engines** | Poly VA, Mono 3-OSC, Acid Bass, Poly DCO, FM 4-OP, Drums, String Machine, Wavetable, Macro Osc, Saiten & Mallets, Orgel, Chiptune, Ambient. Umschalten in der Weboberfläche, am Panel, per MIDI-CC 3 oder über ein Preset. |
+| **14 Engines** | Poly VA, Mono 3-OSC, Acid Bass, Poly DCO, FM 4-OP, Drums, String Machine, Wavetable, Macro Osc, Saiten & Mallets, Orgel, Chiptune, Ambient, Modular. Umschalten in der Weboberfläche, am Panel, per MIDI-CC 3 oder über ein Preset. |
 | **Effekte** | Drive, Chorus (I / II / I+II), Stereo-Ping-Pong-Delay bis 0,75 s, Hall (Freeverb-Prinzip); gelten für alle Engines. |
 | **Ambient & Drone** | Sich selbst bewegende Klangflächen (Drift, Filterbewegung, Textur, Kammfilter, Shimmer, Hold) und ein generativer Teil, der rund um den gehaltenen Ton eigene Noten einer Tonleiter spielt. |
 | **Spielhilfen** | Velocity-Empfindlichkeit, Pitchbend-Bereich, Modwheel, Sustain-Pedal, Glide/Slide in den Mono-Engines, Arpeggio in Chiptune. |
+| **Modular-Engine** | 8 Modulplätze mit 17 Modultypen (VCO, Rauschen, Filter, VCA, ADSR, LFO, Mixer, S&H, Slew, Quantizer, Wavefolder, Comb/Karplus, Ringmod, Clock-Teiler, Abschwächer), in einer Rack-Ansicht mit Kabeln verbunden; die Stimmenzahl passt sich der Patch-Größe an; Patches sind Presets. |
 | **Arpeggiator** | Für alle Engines: Auf, Ab, Auf/Ab, Zufall, gespielte Reihenfolge, Akkord; 1/4–1/32 mit Triolen, 1–4 Oktaven, Gate, Latch; folgt Sequencer-Tempo bzw. MIDI-Clock. |
 | **Layer & Split** | Zweiter Klang aus einem beliebigen Preset einer anderen Engine, übereinander oder unterhalb eines Splitpunkts, mit eigener Oktave und eigenem Pegel. |
 
@@ -23,11 +24,11 @@ zu jeder Engine stehen im `README.de.md`.
 
 | Funktion | Kurzbeschreibung |
 |---|---|
-| **Preset-Bänke** | Je Engine eine Bank mit 128 Plätzen (1664 insgesamt), alle mit Werksklängen belegt, darunter je Engine experimentelle Klänge („Exp …“); lautheitsausgeglichen; englische Namen. |
+| **Preset-Bänke** | Je Engine eine Bank mit 128 Plätzen (1792 insgesamt), alle mit Werksklängen belegt, darunter je Engine experimentelle Klänge („Exp …“); lautheitsausgeglichen; englische Namen. |
 | **Preset-Browser** | Alle Presets mit Suche, Kategorien und Favoriten; Zufallsklang und Variation für die aktive Engine. |
 | **Bänke-Dialog** | Bank als Datei exportieren und importieren, Komplettsicherung aller Bänke und Patterns, Wiederherstellen. |
 | **Step-Sequencer** | Bis 32 Schritte, Akkorde, Accent, Tie/Slide, Velocity, Wahrscheinlichkeit und Ratchets je Schritt, Swing, Gate, Länge, Drum-Ansicht, Pattern-Ketten mit Wiederholungen, Patternwechsel am Ende des Durchlaufs, folgt der MIDI-Clock der DAW. |
-| **Pattern-Bänke** | Je Engine 128 eigene Patterns (1664 insgesamt), alle mit Werks-Patterns belegt, die zur Engine passen, jeweils mit passendem Werksklang; eigene Patterns überschreiben den Platz. |
+| **Pattern-Bänke** | Je Engine 128 eigene Patterns (1792 insgesamt), alle mit Werks-Patterns belegt, die zur Engine passen, jeweils mit passendem Werksklang; eigene Patterns überschreiben den Platz. |
 
 ## Anschlüsse und Bedienung
 

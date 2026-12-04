@@ -2,7 +2,7 @@
 
 **Deutsch** · [English](ROADMAP.md)
 
-Stand: 04.12.2026 · aktuelle Version: 0.11.0
+Stand: 04.12.2026 · aktuelle Version: 0.12.0
 
 Geplante Funktionen, gruppiert nach Nutzen. Die Reihenfolge innerhalb der Prioritäten ist ein Vorschlag.
 Erledigte Punkte werden abgehakt und mit der Version vermerkt, in der sie umgesetzt wurden.
@@ -23,19 +23,15 @@ Punkte in Priorität 2 und 3 sind Vorschläge.
 
 ## Priorität 2 – nächstes großes Vorhaben
 
-- [ ] **Modular-Engine**
-  Neue Engine aus Modulen, die in der Weboberfläche mit Kabeln verbunden werden:
-  - Module: Oszillatoren, Filter, Hüllkurven, LFOs, VCA, Mixer, Sample & Hold, Quantizer, Clock-Teiler, Slew,
-    Delay, Wavefolder.
-  - Ein Patch ist reine Daten: als Preset speichern, exportieren und teilen, ohne Neustart.
-  - Neue Modultypen kommen per Firmware-Update; später eventuell ein abgeschottetes „Formel“-Modul für eigene
-    DSP-Ausdrücke.
-  - Die Oberfläche zeigt die geschätzte Last je Modul.
+- [ ] **Modular-Engine – nächste Schritte**
+  Abgeschottetes „Formel“-Modul für eigene DSP-Ausdrücke, weitere Modultypen (Delay, Hüllkurvenfolger, Sequencer-Modul), Kabel direkt im Rack ziehen.
 - [ ] **Hardware-Ausgänge (optional)**
   I2S-DAC (z. B. PCM5102A) für Line-/Kopfhörer-Ausgang zusätzlich zu USB, MIDI-DIN In/Out über UART,
   Bluetooth-LE-MIDI.
 
 ## Erledigt
+
+- [x] Modular-Engine: 8 Modulplätze, 17 Modultypen, Rack-Ansicht mit Kabeln, mitwachsende Stimmenzahl, 128 Werks-Patches und Patterns (0.12.0)
 
 - [x] Sequencer mit 32 Schritten, Velocity/Wahrscheinlichkeit/Ratchets je Schritt und Pattern-Ketten; Arpeggiator für alle Engines; Layer/Split; MIDI-Learn; Noten als MIDI an die DAW; Preset-Browser, Zufall/Variation; englische Werksklang-Namen; SHA-256-Prüfung, Probelauf und Rückkehr beim Update über WLAN (0.11.0)
 

@@ -2,16 +2,17 @@
 
 [Deutsch](README.de.md) · **English**
 
-Version **0.11.0** (see `VERSION`) · Features: `FEATURES.md` · Changes: `CHANGELOG.md` · Plans: `ROADMAP.md` · Installation: `INSTALL.md` · Firmware download: [Releases](https://github.com/fdodu47-beep/MES-ESP32/releases/latest) · Audio demo: `docs/MES-demo-sounds.mp3` (four factory patterns with their sound per engine, rendered with `test/demo_sounds.c`)
+Version **0.12.0** (see `VERSION`) · Features: `FEATURES.md` · Changes: `CHANGELOG.md` · Plans: `ROADMAP.md` · Installation: `INSTALL.md` · Firmware download: [Releases](https://github.com/fdodu47-beep/MES-ESP32/releases/latest) · Audio demo: `docs/MES-demo-sounds.mp3` (four factory patterns with their sound per engine, rendered with `test/demo_sounds.c`)
 
-**MES** is a synthesizer with **thirteen switchable sound engines** for the **ESP32-S3**:
+**MES** is a synthesizer with **fourteen switchable sound engines** for the **ESP32-S3**:
 
 - **Engines:** Poly VA, Mono 3-OSC (in the style of the classic mono synths of the 70s), Acid Bass (in the style of the bass machines of the 80s, with accent and slide), Poly DCO (in the style of the poly synths of the early 80s), FM 4-OP, Drums (synthetic drum kit), String Machine, Wavetable, Macro Osc (8 models), Strings & Mallets (physical modelling), Organ (drawbars + rotor), Chiptune, Ambient (drone textures with generative notes).
-- **Presets:** one bank with **128 slots** per engine, all 128 filled with factory sounds (1664 in total, including experimental sounds "Exp …" per engine), loudness-matched. Export/import banks as files, full backup of all banks and patterns, MIDI Bank Select. The engine belongs to the preset and changes when it is loaded.
+- **Presets:** one bank with **128 slots** per engine, all 128 filled with factory sounds (1792 in total, including experimental sounds "Exp …" per engine), loudness-matched. Export/import banks as files, full backup of all banks and patterns, MIDI Bank Select. The engine belongs to the preset and changes when it is loaded.
 
 - **Audio over USB:** the synth appears as a USB sound card (UAC2, 48 kHz, 16 bit, stereo) and shows up in the DAW as recording source "MES".
 - **MIDI over USB:** class-compliant USB MIDI device (notes, velocity, pitch bend, mod wheel, sustain, CCs, Bank Select, Program Change).
 - **Step sequencer in the device:** up to 32 steps, chords, accent and tie (= slide for mono engines), velocity, probability and ratchets per step, pattern chains, swing, synchronised to the DAW via MIDI clock. **128 patterns per engine**, all filled with factory patterns that suit the engine's sound (bass lines, arpeggios, chords, pads, melodies, drum grooves, drones …). Drum view with instrument names.
+- **Modular engine:** patch up to 8 modules with cables in the web interface; patches are ordinary presets (save, export, share), 128 factory patches.
 - **Play aids:** arpeggiator for all engines, layer/split with a second engine, MIDI learn, sequencer/arpeggiator notes as MIDI to the DAW, preset browser with categories and favourites, random sound and variation.
 - **Web interface over Wi-Fi:** a panel per engine, preset and pattern banks, sequencer grid, keyboard, Wi-Fi settings, load display and performance log, **English (default) or German**. A **preview without device** with the real sound is available as an HTML file (see below).
 - **Firmware update over Wi-Fi:** install new firmware right from the web interface, with update check on GitHub. Presets, patterns and Wi-Fi are kept.
@@ -41,12 +42,13 @@ Choose the engine in the web interface, on the panel (page 5, encoder 7), via MI
 | **Organ** | 12 voices, 9 drawbars (16' to 1', 0–8 each), percussion 2nd/3rd (single trigger), key click, drive as overdrive, rotor effect with horn and bass rotor (slow/fast with ramp time, mod wheel switches) |
 | **Chiptune** | 4 voices, pulse (PWM), 4-bit triangle, saw, noise (LFSR), pulse+triangle, ADSR, multimode filter, arpeggio (up, up+down), delayed vibrato, bitcrusher, sample rate divider |
 | **Ambient** | 4 drone voices with up to 6 detuned oscillators each (sine → triangle → saw → noise band, continuous), stacking (octave, fifth, major, minor, sus), slow random motion of pitch, partials and filter, noise texture with crackle, comb filter on the lowest note, shimmer (fed back one octave up), attack/release up to 30 s, hold. **Generative:** while a key is held (or hold is on), the engine plays its own notes of a scale (major, minor, pentatonic, Dorian, Lydian, whole tone, fifths) around the held note |
+| **Modular** | Up to 6 voices (fewer for large patches). 8 module slots, each with a module type, two inputs and three controls. Types: VCO (sine/triangle/saw/square, morphing, FM), noise, low-/high-/band-pass, VCA, ADSR, LFO (6 shapes), mixer, sample & hold, slew, quantizer (8 scales), wavefolder, comb/Karplus-Strong, ring mod, clock divider, attenuverter. Inputs: any module, note, gate, velocity, mod wheel, random per note, sixteenth clock. Patches are presets. |
 | **Poly DCO** | 6 voices, sawtooth + pulse + sub oscillator at the same time, PWM from LFO/envelope/manual, noise, 4-step high-pass, 24 dB filter with envelope (normal/inverted), LFO and key tracking, one ADSR for filter and VCA (VCA optionally gate), triangle LFO with fade-in delay |
 
 | Block | Details |
 |---|---|
 | Effects | Chain: chorus → delay → reverb. Chorus in the style of the poly synths of the early 80s (modes I, II, I+II, mono → stereo), stereo ping-pong delay (up to 0.75 s), reverb based on the Freeverb principle (room size, damping, mix; needs PSRAM) |
-| Presets | **One bank with 128 slots per engine** (13 × 128 = 1664) in flash, all slots with factory sounds: 1–16 hand-tuned, 17–128 generated by `tools/gen_presets.py` from sound categories per engine (plus a block of experimental sounds "Exp …" each). Saving always goes to the bank of the current engine. The factory sounds are loudness-matched (`tools/normalize_presets.py`). |
+| Presets | **One bank with 128 slots per engine** (14 × 128 = 1792) in flash, all slots with factory sounds: 1–16 hand-tuned, 17–128 generated by `tools/gen_presets.py` from sound categories per engine (plus a block of experimental sounds "Exp …" each). Saving always goes to the bank of the current engine. The factory sounds are loudness-matched (`tools/normalize_presets.py`). |
 
 The engine names are deliberately neutral; the originals are registered trademarks of their manufacturers.
 
@@ -57,7 +59,7 @@ The engine names are deliberately neutral; the originals are registered trademar
 | Grid | up to 32 steps (shown as two pages of 16) × 25 notes (2 octaves from a freely selectable root note), several notes per step = chords |
 | Per step | Accent (velocity 127 instead of 92), tie (the same note holds into the next step; a different note is triggered before the old one ends, mono engines then glide = slide), velocity (1–127), probability (%), ratchet (2–4 repeats within the step) |
 | Pattern | Tempo 40–240 BPM, swing 0–50 %, gate (note length), length 1–32 steps; chain: next pattern and number of repeats; pattern change at the end of the cycle |
-| Storage | **One bank with 128 patterns per engine** (13 × 128 = 1664). The pattern selection always shows the bank of the active engine. All slots have factory patterns: first the hand-written examples below, then patterns generated by `tools/gen_patterns.py` to suit the engine (e.g. Acid: acid lines; Drums: grooves from techno to Latin; Organ: comping; Ambient: drones and generative textures; plus a few experimental "Exp …" per engine). Each pattern brings a matching factory sound of the same engine, which is loaded with it if "with sound" is ticked. Your own patterns overwrite the factory slot. |
+| Storage | **One bank with 128 patterns per engine** (14 × 128 = 1792). The pattern selection always shows the bank of the active engine. All slots have factory patterns: first the hand-written examples below, then patterns generated by `tools/gen_patterns.py` to suit the engine (e.g. Acid: acid lines; Drums: grooves from techno to Latin; Organ: comping; Ambient: drones and generative textures; plus a few experimental "Exp …" per engine). Each pattern brings a matching factory sound of the same engine, which is loaded with it if "with sound" is ticked. Your own patterns overwrite the factory slot. |
 | Sync | Follows the DAW's MIDI clock automatically (24 ppqn); MIDI start/stop/continue control the sequencer. Without clock it runs at its own tempo. |
 
 Hand-written example patterns (the first slots of their engine bank):
@@ -317,14 +319,16 @@ main/
   eng_organ.c           engine Organ
   eng_chip.c            engine Chiptune
   eng_amb.c             engine Ambient & Drone (with generative part)
+  eng_mod.c             engine Modular (8 module slots, 17 module types)
+  perf.c/.h             play aids settings: arpeggiator, layer/split, MIDI learn, MIDI out (NVS)
   usb_audio_midi.c/.h   TinyUSB: audio clock, MIDI input, control requests
   usb_descriptors.c     USB descriptors (UAC2 + MIDI, composite)
   tusb_config.h         TinyUSB configuration
-  presets.c/.h          preset banks in NVS (13 × 128 slots), import/export
+  presets.c/.h          preset banks in NVS (14 × 128 slots), import/export
   presets_factory.c/.h  factory sounds (128 per engine; 17–128 in presets_factory_more.inc, generated by tools/gen_presets.py)
   seq.c/.h              step sequencer (portable)
   seq_factory.c         factory patterns (128 per engine; after the examples in seq_factory_more.inc, generated by tools/gen_patterns.py)
-  patterns.c/.h         pattern banks in NVS (13 × 128 slots)
+  patterns.c/.h         pattern banks in NVS (14 × 128 slots)
   panel_ui.c/.h         on-device user interface (portable)
   panel_task.c/.h       glue for 8Encoder + display
   encoder8.c/.h         driver M5Stack 8Encoder (I²C)
@@ -337,7 +341,9 @@ main/
 partitions.csv          partition table (1 MB NVS, two app partitions of 3 MB for updates over Wi-Fi)
 test/host_test.c        PC test of the sound generation (renders a WAV file)
 test/panel_render.c     PC test of the display pages (raw images)
-test/seq_demo.c         PC test of the sequencer (all 1664 factory patterns, hanging notes, WAV)
+test/seq_demo.c         PC test of the sequencer (all 1792 factory patterns, hanging notes, WAV)
+test/perf_test.c        PC test of the play aids (arpeggiator modes, latch, layer/split, MIDI learn)
+test/mod_test.c         PC test of the modular engine (every module type with every input, voices, load)
 test/engines_demo.c     PC test of all engines (level, stability, processing time, WAV)
 test/presets_check.c    PC test of all factory sounds (level, clipping, hanging notes, invalid values)
 test/demo_sounds.c      audio demo docs/MES-demo-sounds.mp3 (4 patterns per engine)

@@ -168,10 +168,10 @@ class FakeWS{
     else if(a[0]=='bput'){const [head,name]=line.split('\t'),f=head.split(' ').slice(1).map(Number),n=f[0],vals=f.slice(1);
       if(vals.length==64&&n>=0&&n<NE*BS){vals[0]=Math.floor(n/BS);PR[n]={name:name||'Import',vals};emit('bok')}else emit('err Preset-Import fehlgeschlagen')}
     else if(a[0]=='pput'){const [head,name]=line.split('\t'),f=head.split(' ').slice(1).map(Number),sl=f[0];
-      if(sl>=0&&sl<13*128&&f.length>=7+32){PAT[sl]={slot:sl,user:1,name:name||'Import',bpm:f[1],swing:f[2],gate:f[3],length:f[4],base:f[5],preset:f[6],
+      if(sl>=0&&sl<NE*128&&f.length>=7+32){PAT[sl]={slot:sl,user:1,name:name||'Import',bpm:f[1],swing:f[2],gate:f[3],length:f[4],base:f[5],preset:f[6],
         steps:Array.from({length:16},(_,i)=>[f[7+2*i],f[8+2*i]])};emit('pok')}else emit('err Pattern-Import fehlgeschlagen')}
     else if(a[0]=='pput2'){const [head,name]=line.split('\t'),f=head.split(' ').slice(1).map(Number),sl=f[0],N=f[9];
-      if(sl>=0&&sl<13*128&&N>0&&N<=32&&f.length>=10+5*N){const st=Array.from({length:32},(_,i)=>i<N?f.slice(10+5*i,15+5*i):[0,0,0,0,0]);
+      if(sl>=0&&sl<NE*128&&N>0&&N<=32&&f.length>=10+5*N){const st=Array.from({length:32},(_,i)=>i<N?f.slice(10+5*i,15+5*i):[0,0,0,0,0]);
         PAT[sl]={slot:sl,user:1,name:name||'Import',bpm:f[1],swing:f[2],gate:f[3],length:f[4],base:f[5],preset:f[6],chain:f[7],repeats:f[8],steps:st};emit('pok')}else emit('err Pattern-Import fehlgeschlagen')}
     else if(a[0]=='perf'){const k=a[1],v=+a[2];if(k in PF){PF[k]=v;const i=PFK.indexOf(k);if(i>=0)post({t:'call',f:'perf_set',a:[i,v]});
         if(k=='layerb'){const pr=PR[v];PF.layerbname=pr?pr.name:'';post({t:'layer',v:pr?Object.assign(pr.vals.slice(),{0:Math.floor(v/BS)}):null})}emit('perf')}}

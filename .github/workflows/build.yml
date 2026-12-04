@@ -28,6 +28,8 @@ jobs:
           ./panel_render 240
           gcc $F test/perf_test.c $E -lm -o perf_test
           ./perf_test
+          gcc $F test/mod_test.c $E -lm -o mod_test
+          ./mod_test
           gcc $F test/presets_check.c $E main/presets_factory.c -lm -o presets_check
           ./presets_check
       - uses: actions/upload-artifact@v5

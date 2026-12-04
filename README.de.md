@@ -2,16 +2,17 @@
 
 **Deutsch** · [English](README.md)
 
-Version **0.11.0** (siehe `VERSION`) · Funktionen: `FEATURES.de.md` · Änderungen: `CHANGELOG.de.md` · Pläne: `ROADMAP.de.md` · Installation: `INSTALL.de.md` · Firmware-Download: [Releases](https://github.com/fdodu47-beep/MES-ESP32/releases/latest) · Hörprobe: `docs/MES-demo-sounds.mp3` (je Engine 4 Werks-Patterns mit ihrem Sound, erzeugt mit `test/demo_sounds.c`)
+Version **0.12.0** (siehe `VERSION`) · Funktionen: `FEATURES.de.md` · Änderungen: `CHANGELOG.de.md` · Pläne: `ROADMAP.de.md` · Installation: `INSTALL.de.md` · Firmware-Download: [Releases](https://github.com/fdodu47-beep/MES-ESP32/releases/latest) · Hörprobe: `docs/MES-demo-sounds.mp3` (je Engine 4 Werks-Patterns mit ihrem Sound, erzeugt mit `test/demo_sounds.c`)
 
-**MES** ist ein Synthesizer mit **dreizehn umschaltbaren Klangerzeugungen** für den **ESP32-S3**:
+**MES** ist ein Synthesizer mit **vierzehn umschaltbaren Klangerzeugungen** für den **ESP32-S3**:
 
 - **Engines:** Poly VA, Mono 3-OSC (im Stil der klassischen Mono-Synths der 70er), Acid Bass (im Stil der Bass-Maschinen der 80er, mit Accent und Slide), Poly DCO (im Stil der Poly-Synths der frühen 80er), FM 4-OP, Drums (synthetisches Drumkit), String Machine, Wavetable, Macro Osc (8 Klangmodelle), Saiten & Mallets (Physical Modeling), Orgel (Zugriegel + Rotor), Chiptune, Ambient (Drone-Flächen mit generativen Noten).
-- **Presets:** je Engine eine Bank mit **128 Plätzen**, alle 128 mit Werksklängen belegt (insgesamt 1664, je Engine auch experimentelle Klänge „Exp …“), lautheitsausgeglichen. Bänke als Datei exportieren/importieren, Komplettsicherung aller Bänke und Patterns, MIDI Bank Select. Die Engine gehört zum Preset und wechselt beim Laden mit.
+- **Presets:** je Engine eine Bank mit **128 Plätzen**, alle 128 mit Werksklängen belegt (insgesamt 1792, je Engine auch experimentelle Klänge „Exp …“), lautheitsausgeglichen. Bänke als Datei exportieren/importieren, Komplettsicherung aller Bänke und Patterns, MIDI Bank Select. Die Engine gehört zum Preset und wechselt beim Laden mit.
 
 - **Audio über USB:** Der Synth meldet sich als USB-Soundkarte (UAC2, 48 kHz, 16 Bit, Stereo) an und erscheint in der DAW als Aufnahmequelle „MES“.
 - **MIDI über USB:** treiberloses USB-MIDI-Gerät (Noten, Velocity, Pitchbend, Modwheel, Sustain, CCs, Bank Select, Program Change).
 - **Step-Sequencer im Gerät:** bis 32 Schritte, Akkorde, Accent und Tie (bei Mono-Engines = Slide), Velocity, Wahrscheinlichkeit und Ratchets je Schritt, Pattern-Ketten, Swing, synchron zur DAW per MIDI-Clock. **Je Engine 128 eigene Patterns**, alle mit Werks-Patterns belegt, die zum Klang der Engine passen (Basslinien, Arpeggios, Akkorde, Flächen, Melodien, Drum-Grooves, Drones …). Drum-Ansicht mit Instrumentnamen.
+- **Modular-Engine:** bis zu 8 Module in der Weboberfläche mit Kabeln verbinden; Patches sind normale Presets (speichern, exportieren, teilen), 128 Werks-Patches.
 - **Spielhilfen:** Arpeggiator für alle Engines, Layer/Split mit zweiter Engine, MIDI-Learn, Noten von Sequencer/Arpeggiator als MIDI an die DAW, Preset-Browser mit Kategorien und Favoriten, Zufallsklang und Variation.
 - **Weboberfläche über WLAN:** pro Engine ein eigenes Bedienfeld, Preset- und Pattern-Bänke, Sequencer-Raster, Klaviatur, WLAN-Einstellungen, Lastanzeige und Leistungsprotokoll, **Englisch (Standard) oder Deutsch** (⚙ → Language / Sprache). Eine **Vorschau ohne Gerät** mit dem echten Klang gibt es als HTML-Datei (siehe unten).
 - **Firmware-Update über WLAN:** neue Firmware direkt in der Weboberfläche einspielen, mit Updateprüfung bei GitHub. Presets, Patterns und WLAN bleiben erhalten.
@@ -41,12 +42,13 @@ Die Engine wählst du in der Weboberfläche, am Panel (Seite 5, Regler 7), per M
 | **Orgel** | 12 Stimmen, 9 Zugriegel (16' bis 1', je 0–8), Percussion 2nd/3rd (Single Trigger), Tastenklick, Drive als Übersteuerung, Rotor-Effekt mit Horn und Bass-Rotor (langsam/schnell mit Hochlaufzeit, Modwheel schaltet um) |
 | **Chiptune** | 4 Stimmen, Puls (PWM), 4-Bit-Dreieck, Säge, Rauschen (LFSR), Puls+Dreieck, ADSR, Multimode-Filter, Arpeggio (auf, auf+ab), verzögertes Vibrato, Bitcrusher, Samplerate-Teiler |
 | **Ambient** | 4 Drone-Stimmen mit je bis zu 6 verstimmten Oszillatoren (Sinus → Dreieck → Säge → Rauschband stufenlos), Schichtung (Oktave, Quinte, Dur, Moll, Sus), langsame Zufallsbewegung von Tonhöhe, Teiltönen und Filter, Rauschtextur mit Knistern, Kammfilter auf den tiefsten Ton, Shimmer (Oktave höher rückgekoppelt), Attack/Release bis 30 s, Hold. **Generativ:** solange eine Taste gehalten wird (oder Hold an ist), spielt die Engine selbst Noten einer Tonleiter (Dur, Moll, Pentatonik, Dorisch, Lydisch, Ganzton, Quinten) rund um den gehaltenen Ton |
+| **Modular** | Bis 6 Stimmen (weniger bei großen Patches). 8 Modulplätze mit je Modultyp, zwei Eingängen und drei Reglern. Typen: VCO (Sinus/Dreieck/Säge/Rechteck, überblendbar, FM), Rauschen, Tief-/Hoch-/Bandpass, VCA, ADSR, LFO (6 Formen), Mixer, Sample & Hold, Slew, Quantizer (8 Tonleitern), Wavefolder, Comb/Karplus-Strong, Ringmod, Clock-Teiler, Abschwächer. Eingänge: jedes Modul, Note, Gate, Velocity, Modwheel, Zufall je Anschlag, Sechzehntel-Takt. Patches sind Presets. |
 | **Poly DCO** | 6 Stimmen, Sägezahn + Puls + Sub-Oszillator gleichzeitig, PWM aus LFO/Hüllkurve/manuell, Rauschen, Hochpass in 4 Stufen, 24-dB-Filter mit Hüllkurve (normal/invers), LFO und Keytracking, eine ADSR für Filter und VCA (VCA wahlweise Gate), Dreieck-LFO mit Einschwing-Verzögerung |
 
 | Baustein | Details |
 |---|---|
 | Effekte | Kette: Chorus → Delay → Hall. Chorus im Stil der Poly-Synths der frühen 80er (Modi I, II, I+II, mono → stereo), Stereo-Ping-Pong-Delay (bis 0,75 s), Hall nach Freeverb-Prinzip (Raumgröße, Dämpfung, Anteil; braucht PSRAM) |
-| Presets | **Je Engine eine Bank mit 128 Plätzen** (13 × 128 = 1664) im Flash, alle Plätze mit Werksklängen: 1–16 von Hand abgestimmt, 17–128 erzeugt `tools/gen_presets.py` aus Klangkategorien je Engine (dazu jeweils ein Block experimenteller Klänge „Exp …“). Gespeichert wird immer in die Bank der aktuellen Engine. Die Werksklänge sind lautheitsausgeglichen (`tools/normalize_presets.py`). |
+| Presets | **Je Engine eine Bank mit 128 Plätzen** (14 × 128 = 1792) im Flash, alle Plätze mit Werksklängen: 1–16 von Hand abgestimmt, 17–128 erzeugt `tools/gen_presets.py` aus Klangkategorien je Engine (dazu jeweils ein Block experimenteller Klänge „Exp …“). Gespeichert wird immer in die Bank der aktuellen Engine. Die Werksklänge sind lautheitsausgeglichen (`tools/normalize_presets.py`). |
 
 Die Engine-Namen sind bewusst neutral gehalten; die Vorbilder sind eingetragene Marken ihrer Hersteller.
 
@@ -57,7 +59,7 @@ Die Engine-Namen sind bewusst neutral gehalten; die Vorbilder sind eingetragene 
 | Raster | bis 32 Schritte (zwei Seiten à 16) × 25 Töne (2 Oktaven ab frei wählbarem Grundton), mehrere Töne pro Schritt = Akkorde |
 | Pro Schritt | Accent (Velocity 127 statt 92), Tie (gleicher Ton hält in den nächsten Schritt; ein anderer Ton wird angeschlagen, bevor der alte endet, Mono-Engines gleiten dann hinüber = Slide), Velocity (1–127), Wahrscheinlichkeit (%), Ratchet (2–4 Wiederholungen im Schritt) |
 | Pattern | Tempo 40–240 BPM, Swing 0–50 %, Gate (Tonlänge), Länge 1–32 Schritte; Kette: nächstes Pattern und Zahl der Durchläufe; Patternwechsel am Ende des Durchlaufs |
-| Speicher | **Je Engine eine Bank mit 128 Patterns** (13 × 128 = 1664). Die Pattern-Auswahl zeigt immer die Bank der aktiven Engine. Alle Plätze haben Werks-Patterns: zuerst die handgeschriebenen Beispiele unten, dann erzeugt von `tools/gen_patterns.py` passend zur Engine (z. B. Acid: Acid-Linien; Drums: Grooves von Techno bis Latin; Orgel: Comping; Ambient: Drones und generative Flächen; dazu je Engine einige experimentelle „Exp …“). Jedes Pattern bringt einen passenden Werksklang derselben Engine mit, der beim Laden auf Wunsch („mit Sound“) mitgeladen wird. Eigene Patterns überschreiben den Werks-Platz. |
+| Speicher | **Je Engine eine Bank mit 128 Patterns** (14 × 128 = 1792). Die Pattern-Auswahl zeigt immer die Bank der aktiven Engine. Alle Plätze haben Werks-Patterns: zuerst die handgeschriebenen Beispiele unten, dann erzeugt von `tools/gen_patterns.py` passend zur Engine (z. B. Acid: Acid-Linien; Drums: Grooves von Techno bis Latin; Orgel: Comping; Ambient: Drones und generative Flächen; dazu je Engine einige experimentelle „Exp …“). Jedes Pattern bringt einen passenden Werksklang derselben Engine mit, der beim Laden auf Wunsch („mit Sound“) mitgeladen wird. Eigene Patterns überschreiben den Werks-Platz. |
 | Sync | Folgt automatisch der MIDI-Clock der DAW (24 ppqn); MIDI Start/Stop/Continue steuern den Sequencer. Ohne Clock läuft er mit eigenem Tempo. |
 
 Handgeschriebene Beispiel-Patterns (jeweils die ersten Plätze ihrer Engine-Bank):
@@ -317,14 +319,16 @@ main/
   eng_organ.c           Engine Orgel
   eng_chip.c            Engine Chiptune
   eng_amb.c             Engine Ambient & Drone (mit generativem Teil)
+  eng_mod.c             Engine Modular (8 Modulplätze, 17 Modultypen)
+  perf.c/.h             Spielhilfen-Einstellungen: Arpeggiator, Layer/Split, MIDI-Learn, MIDI-Out (NVS)
   usb_audio_midi.c/.h   TinyUSB: Audio-Takt, MIDI-Empfang, Steuerrequests
   usb_descriptors.c     USB-Deskriptoren (UAC2 + MIDI, Composite)
   tusb_config.h         TinyUSB-Konfiguration
-  presets.c/.h          Preset-Bänke im NVS (13 × 128 Plätze), Import/Export
+  presets.c/.h          Preset-Bänke im NVS (14 × 128 Plätze), Import/Export
   presets_factory.c/.h  Werksklänge (128 je Engine; 17–128 in presets_factory_more.inc, erzeugt von tools/gen_presets.py)
   seq.c/.h              Step-Sequencer (plattformunabhängig)
   seq_factory.c         Werks-Patterns (128 je Engine; ab Platz der Beispiele in seq_factory_more.inc, erzeugt von tools/gen_patterns.py)
-  patterns.c/.h         Pattern-Bänke im NVS (13 × 128 Plätze)
+  patterns.c/.h         Pattern-Bänke im NVS (14 × 128 Plätze)
   panel_ui.c/.h         Bedienoberfläche am Gerät (plattformunabhängig)
   panel_task.c/.h       Anbindung 8Encoder + Display
   encoder8.c/.h         Treiber M5Stack 8Encoder (I²C)
@@ -338,7 +342,9 @@ test/host_test.c        PC-Test der Klangerzeugung (rendert eine WAV-Datei)
 partitions.csv          Partitionstabelle (1 MB NVS, zwei App-Bereiche à 3 MB für Updates über WLAN)
 test/panel_render.c     PC-Test der Display-Seiten (Rohbilder)
 tools/gen_font.py       erzeugt main/font_data.c (DejaVu Sans, Bitstream-Vera-Lizenz)
-test/seq_demo.c         PC-Test des Sequencers (alle 1664 Werks-Patterns, hängende Töne, WAV)
+test/seq_demo.c         PC-Test des Sequencers (alle 1792 Werks-Patterns, hängende Töne, WAV)
+test/perf_test.c        PC-Test der Spielhilfen (Arpeggiator-Modi, Latch, Layer/Split, MIDI-Learn)
+test/mod_test.c         PC-Test der Modular-Engine (jeder Modultyp mit jedem Eingang, Stimmen, Last)
 test/demo_sounds.c      Hörprobe docs/MES-demo-sounds.mp3 (je Engine 4 Patterns)
 test/engines_demo.c     PC-Test aller Engines (Pegel, Stabilität, Rechenzeit, WAV)
 test/presets_check.c    PC-Test aller Werksklänge (Pegel, Übersteuerung, hängende Töne)

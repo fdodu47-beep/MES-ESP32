@@ -2,7 +2,7 @@
 
 [Deutsch](ROADMAP.de.md) · **English**
 
-As of: 2026-12-04 · current version: 0.11.0
+As of: 2026-12-04 · current version: 0.12.0
 
 Planned features, grouped by benefit. The order within each priority is a suggestion.
 Finished items are ticked and marked with the version in which they were implemented.
@@ -23,15 +23,14 @@ Items in priorities 2 and 3 are suggestions.
 
 ## Priority 2 – next big feature
 
-- [ ] **Modular engine**
-  A new engine built from modules (oscillators, filters, envelopes, LFOs, VCA, mixer, sample & hold, quantizer,
-  clock divider, slew, delay, wavefolder) patched with cables in the web interface. A patch is data: saved as a
-  preset, exported and shared without a restart. New module types arrive with firmware updates; later possibly a
-  sandboxed "formula" module for your own DSP expressions. The interface shows the estimated load per module.
+- [ ] **Modular engine – next steps**
+  Sandboxed "formula" module for your own DSP expressions, more module types (delay, envelope follower, sequencer module), drag cables directly in the rack.
 - [ ] **Hardware outputs (optional)**
   I2S DAC (e.g. PCM5102A) for a line/headphone output alongside USB, MIDI DIN in/out via UART, Bluetooth LE MIDI.
 
 ## Done
+
+- [x] Modular engine: 8 module slots, 17 module types, rack view with cables, adaptive voice count, 128 factory patches and patterns (0.12.0)
 
 - [x] Sequencer with 32 steps, velocity/probability/ratchets per step and pattern chains; arpeggiator for all engines; layer/split; MIDI learn; notes as MIDI to the DAW; preset browser, random/variation; English factory names; SHA-256 check, trial run and rollback for updates over Wi-Fi (0.11.0)
 

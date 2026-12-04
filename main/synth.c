@@ -53,7 +53,7 @@ uint32_t g_noise = 0x12345678u;
 /* ------------------------------------------------------------------------ */
 static const param_def_t s_shared[P_ENGINE_BASE] = {
     [P_ENGINE]      = {"engine", "Engine", "Klangerzeugung", "", 0, NUM_ENGINES - 1, 0, 1, CURVE_ENUM,
-                       "Poly VA|Mono 3-OSC|Acid Bass|Poly DCO|FM 4-OP|Drums|String Machine|Wavetable|Macro Osc|Saiten & Mallets|Orgel|Chiptune|Ambient", 3},
+                       "Poly VA|Mono 3-OSC|Acid Bass|Poly DCO|FM 4-OP|Drums|String Machine|Wavetable|Macro Osc|Saiten & Mallets|Orgel|Chiptune|Ambient|Modular", 3},
     [P_DRIVE]       = {"drive", "Drive", "Drive & Chorus", "%", 0, 1, 0, 0, CURVE_LIN, "", 89},
     [P_CHORUS_MODE] = {"chorus_mode", "Chorus", "Drive & Chorus", "", 0, 3, 0, 1, CURVE_ENUM, "Aus|I|II|I+II", 95},
     [P_CHORUS_MIX]  = {"chorus_mix", "Chorus-Anteil", "Drive & Chorus", "%", 0, 1, 0.5f, 0, CURVE_LIN, "", 93},
@@ -71,7 +71,7 @@ static const param_def_t s_shared[P_ENGINE_BASE] = {
 static const param_def_t s_unused = {"", "", "", "", 0, 1, 0, 0, CURVE_LIN, "", -1};
 
 static const engine_t *const s_engines[NUM_ENGINES] = { &eng_va, &eng_mono, &eng_acid, &eng_dco, &eng_fm, &eng_drum, &eng_str,
-                                                        &eng_wt, &eng_macro, &eng_pluck, &eng_organ, &eng_chip, &eng_amb };
+                                                        &eng_wt, &eng_macro, &eng_pluck, &eng_organ, &eng_chip, &eng_amb, &eng_mod };
 
 void *synth_alloc(size_t n)
 {
@@ -677,12 +677,12 @@ void synth_render(int16_t *out, int frames)
     if ((int)p[P_ENGINE] != s_cur) p[P_ENGINE] = (float)s_cur; /* Wechsel erst im nächsten Block */
     engB = s_curB >= 0 ? s_engines[s_curB] : NULL;
     if (engB) {
-        synth_ctx_t cb = { .bend = s_bend * s_pb[P_BEND_RANGE], .mod = s_mod };
+        synth_ctx_t cb = { .bend = s_bend * s_pb[P_BEND_RANGE], .mod = s_mod, .tempo = s_tempo };
         engB->prepare(s_pb, &cb);
     }
     const float lvlB = s_perf.layer_level;
 
-    synth_ctx_t ctx = { .bend = s_bend * p[P_BEND_RANGE], .mod = s_mod };
+    synth_ctx_t ctx = { .bend = s_bend * p[P_BEND_RANGE], .mod = s_mod, .tempo = s_tempo };
     eng->prepare(p, &ctx);
 
     const float fb = p[P_DLY_FB], dmix = p[P_DLY_MIX];

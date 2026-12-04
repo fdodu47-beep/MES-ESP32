@@ -59,7 +59,7 @@ typedef struct {
 } param_def_t;
 
 enum { ENG_VA = 0, ENG_MONO, ENG_ACID, ENG_DCO, ENG_FM, ENG_DRUM, ENG_STR,
-       ENG_WT, ENG_MACRO, ENG_PLUCK, ENG_ORGAN, ENG_CHIP, ENG_AMB, NUM_ENGINES };
+       ENG_WT, ENG_MACRO, ENG_PLUCK, ENG_ORGAN, ENG_CHIP, ENG_AMB, ENG_MOD, NUM_ENGINES };
 
 /* ---- gemeinsame Parameter ---- */
 enum {
@@ -183,8 +183,20 @@ enum {
     AMB_END
 };
 
+/* Engine 13: Modular – 8 Modulplätze mit je Typ, Eingang A, Eingang B und drei Reglern (0..1) */
+#define MOD_SLOTS     8
+#define MOD_PER_SLOT  6
+enum { MOD_TYPE = 0, MOD_INA, MOD_INB, MOD_K1, MOD_K2, MOD_K3 };
+#define MOD_P(slot, k) (P_ENGINE_BASE + (slot) * MOD_PER_SLOT + (k))
+enum { MOD_OUT = P_ENGINE_BASE + MOD_SLOTS * MOD_PER_SLOT, MOD_REL, MOD_LEVEL, MOD_END };
+/* Modultypen und Quellen (Reihenfolge = Werte der Auswahl-Parameter) */
+enum { MT_OFF, MT_VCO, MT_NOISE, MT_LPF, MT_HPF, MT_BPF, MT_VCA, MT_ADSR, MT_LFO, MT_MIX, MT_SH, MT_SLEW, MT_QUANT,
+       MT_FOLD, MT_COMB, MT_RING, MT_CLKDIV, MT_ATTEN, MT_COUNT };
+enum { MS_NONE, MS_M1, MS_M8 = MS_M1 + 7, MS_NOTE, MS_GATE, MS_VEL, MS_MODW, MS_RAND, MS_CLOCK, MS_COUNT };
+
 _Static_assert((int)WT_END <= (int)NUM_PARAMS && (int)MACRO_END <= (int)NUM_PARAMS && (int)PLUCK_END <= (int)NUM_PARAMS &&
-               (int)ORGAN_END <= (int)NUM_PARAMS && (int)CHIP_END <= (int)NUM_PARAMS && (int)AMB_END <= (int)NUM_PARAMS, "zu viele Engine-Parameter");
+               (int)ORGAN_END <= (int)NUM_PARAMS && (int)CHIP_END <= (int)NUM_PARAMS && (int)AMB_END <= (int)NUM_PARAMS &&
+               (int)MOD_END <= (int)NUM_PARAMS, "zu viele Engine-Parameter");
 _Static_assert((int)FM_END <= (int)NUM_PARAMS && (int)DRUM_END <= (int)NUM_PARAMS && (int)STR_END <= (int)NUM_PARAMS,
                "zu viele Engine-Parameter");
 _Static_assert((int)VA_END <= (int)NUM_PARAMS && (int)MONO_END <= (int)NUM_PARAMS &&
