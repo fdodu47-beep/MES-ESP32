@@ -146,11 +146,33 @@ static void tusb_task(void *arg)
     for (;;) tud_task();
 }
 
+/* Ausgangspuffer: ein Schreiber (Audio-Task), ein Leser (MIDI-Task) */
+#define MIDI_OUT_N 256
+static uint8_t s_mo[MIDI_OUT_N][3];
+static volatile uint32_t s_mo_w, s_mo_r;
+
+void usb_midi_send(uint8_t status, uint8_t d1, uint8_t d2)
+{
+    uint32_t w = s_mo_w;
+    if (w - __atomic_load_n(&s_mo_r, __ATOMIC_ACQUIRE) >= MIDI_OUT_N) return;   /* voll: verwerfen */
+    s_mo[w % MIDI_OUT_N][0] = status; s_mo[w % MIDI_OUT_N][1] = d1 & 0x7F; s_mo[w % MIDI_OUT_N][2] = d2 & 0x7F;
+    __atomic_store_n(&s_mo_w, w + 1, __ATOMIC_RELEASE);
+}
+
 static void midi_task(void *arg)
 {
     (void)arg;
     uint8_t pkt[4];
     for (;;) {
+        /* ausgehende Noten verschicken (ohne angeschlossenen Rechner verwerfen) */
+        while (__atomic_load_n(&s_mo_w, __ATOMIC_ACQUIRE) != s_mo_r) {
+            uint8_t *m = s_mo[s_mo_r % MIDI_OUT_N];
+            if (tud_midi_mounted()) {
+                uint8_t len = (m[0] & 0xF0) == 0xC0 || (m[0] & 0xF0) == 0xD0 ? 2 : 3;
+                if (tud_midi_stream_write(0, m, len) != len) break;   /* Puffer voll: später weiter */
+            }
+            __atomic_store_n(&s_mo_r, s_mo_r + 1, __ATOMIC_RELEASE);
+        }
         while (tud_midi_available() && tud_midi_packet_read(pkt)) {
             uint8_t cin = pkt[0] & 0x0F;   /* Code Index Number */
             if (!s_midi_handler) continue;

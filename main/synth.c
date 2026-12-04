@@ -15,6 +15,7 @@
 #include <stdlib.h>
 #define SYNTH_LOGI(...) ((void)0)
 #define SYNTH_NOW_US() 0u
+#define SYNTH_YIELD() ((void)0)
 typedef struct { uint8_t st, d1, d2; } midi_ev_t;
 static midi_ev_t s_hostq[256];
 static unsigned  s_hq_w, s_hq_r;
@@ -31,6 +32,7 @@ static void *buf_alloc_small(size_t n) { return calloc(1, n); }
 #include "esp_log.h"
 #include "esp_timer.h"
 #define SYNTH_NOW_US() ((uint32_t)esp_timer_get_time())
+#define SYNTH_YIELD() vTaskDelay(1)
 static const char *TAG = "synth";
 #define SYNTH_LOGI(...) ESP_LOGI(TAG, __VA_ARGS__)
 typedef struct { uint8_t st, d1, d2; } midi_ev_t;
@@ -120,6 +122,29 @@ static rcomb_t  s_cL[REV_COMBS], s_cR[REV_COMBS];
 static rap_t    s_aL[REV_APS], s_aR[REV_APS];
 static bool     s_rev_ok;
 
+/* Spielhilfen ------------------------------------------------------------ */
+static synth_perf_t s_perf, s_perf_next;      /* s_perf gehört dem Audio-Task */
+static volatile uint32_t s_perf_seq;          /* gerade = stabil (Seqlock) */
+static uint32_t     s_perf_seen;
+static float        s_pb[NUM_PARAMS], s_pb_next[NUM_PARAMS];   /* Sound B */
+static volatile int s_pb_state;               /* 0 = nichts Neues, 1 = neue Werte, 2 = B aus */
+static bool         s_pb_on;                  /* Sound B hat Werte */
+static int          s_curB = -1;              /* Engine von Sound B im Audio-Task, -1 = aus */
+static volatile float s_tempo = 120.f;
+static void (*s_note_out)(uint8_t, uint8_t, uint8_t);
+static volatile int8_t s_learn[128];
+static volatile int s_learn_arm = -1, s_learn_event = -1;
+
+/* Arpeggiator */
+#define ARP_MAXN 16
+static uint8_t  s_arp_n[ARP_MAXN], s_arp_v[ARP_MAXN], s_arp_cnt;   /* gehaltene Noten in Anschlagreihenfolge */
+static uint8_t  s_arp_keys;          /* tatsächlich gedrückte Tasten (für Latch) */
+static bool     s_arp_run;
+static float    s_arp_phase, s_arp_gate_left;
+static int      s_arp_idx, s_arp_dir = 1;
+static uint8_t  s_arp_play[ARP_MAXN * 4], s_arp_play_cnt;   /* gerade klingende Arp-Noten */
+static uint32_t s_arp_rng = 0x2468ACEu;
+
 /* ------------------------------------------------------------------------ */
 /* Parameter                                                                 */
 /* ------------------------------------------------------------------------ */
@@ -203,6 +228,60 @@ uint64_t synth_take_dirty(void)
 }
 
 /* ------------------------------------------------------------------------ */
+/* Spielhilfen: Einstellungen                                                */
+/* ------------------------------------------------------------------------ */
+void synth_perf_defaults(synth_perf_t *p)
+{
+    memset(p, 0, sizeof(*p));
+    p->arp_mode = ARP_UP; p->arp_rate = ARP_R16; p->arp_oct = 1; p->arp_gate = 0.5f;
+    p->layer_mode = LAYER_OFF; p->split = 60; p->layer_oct = 0; p->layer_level = 1.f;
+}
+
+void synth_set_perf(const synth_perf_t *in)
+{
+    synth_perf_t p = *in;
+    if (p.arp_mode >= ARP_MODES) p.arp_mode = ARP_UP;
+    if (p.arp_rate >= ARP_RATES) p.arp_rate = ARP_R16;
+    if (p.arp_oct < 1) p.arp_oct = 1;
+    if (p.arp_oct > 4) p.arp_oct = 4;
+    if (!(p.arp_gate >= 0.05f)) p.arp_gate = 0.05f;
+    if (p.arp_gate > 1.f) p.arp_gate = 1.f;
+    if (p.layer_mode > LAYER_SPLIT) p.layer_mode = LAYER_OFF;
+    if (p.split > 127) p.split = 127;
+    if (p.layer_oct < -3) p.layer_oct = -3;
+    if (p.layer_oct > 3) p.layer_oct = 3;
+    if (!(p.layer_level >= 0.f)) p.layer_level = 0.f;
+    if (p.layer_level > 1.5f) p.layer_level = 1.5f;
+    __atomic_fetch_add(&s_perf_seq, 1, __ATOMIC_ACQ_REL);   /* ungerade: wird geschrieben */
+    s_perf_next = p;
+    __atomic_fetch_add(&s_perf_seq, 1, __ATOMIC_ACQ_REL);
+}
+
+void synth_get_perf(synth_perf_t *p)
+{
+    uint32_t a;
+    do { a = __atomic_load_n(&s_perf_seq, __ATOMIC_ACQUIRE); *p = s_perf_next; }
+    while ((a & 1) || a != __atomic_load_n(&s_perf_seq, __ATOMIC_ACQUIRE));
+}
+
+void synth_set_layer_params(const float *v)
+{
+    for (int i = 0; i < 50 && __atomic_load_n(&s_pb_state, __ATOMIC_ACQUIRE) != 0; i++) SYNTH_YIELD();   /* vorige Übergabe abwarten */
+    if (v) memcpy(s_pb_next, v, sizeof(s_pb_next));
+    __atomic_store_n(&s_pb_state, v ? 1 : 2, __ATOMIC_RELEASE);
+}
+
+int  synth_layer_engine(void) { return s_curB; }
+void synth_set_tempo(float bpm) { if (bpm >= 20.f && bpm <= 400.f) s_tempo = bpm; }
+void synth_set_note_out(void (*fn)(uint8_t, uint8_t, uint8_t)) { s_note_out = fn; }
+
+void synth_learn_arm(int param) { s_learn_arm = (param >= 0 && param < NUM_PARAMS) ? param : -1; }
+int  synth_learn_armed(void) { return s_learn_arm; }
+void synth_learn_set(uint8_t cc, int param) { if (cc < 128) s_learn[cc] = (int8_t)((param >= 0 && param < NUM_PARAMS) ? param : -1); }
+int  synth_learn_get(uint8_t cc) { return cc < 128 ? s_learn[cc] : -1; }
+int  synth_learn_take_event(void) { return __atomic_exchange_n(&s_learn_event, -1, __ATOMIC_ACQ_REL); }
+
+/* ------------------------------------------------------------------------ */
 /* MIDI-Eingang                                                              */
 /* ------------------------------------------------------------------------ */
 void synth_midi(uint8_t status, uint8_t d1, uint8_t d2)
@@ -213,25 +292,180 @@ void synth_midi(uint8_t status, uint8_t d1, uint8_t d2)
 
 void synth_panic(void) { synth_midi(0xB0, 120, 0); }
 
-static void handle_cc(const engine_t *eng, uint8_t cc, uint8_t val, const float *p)
+/* ------------------------------------------------------------------------ */
+/* Noten an Sound A und B verteilen (Layer/Split)                            */
+/* ------------------------------------------------------------------------ */
+static const float *s_pa_cur, *s_pb_cur;   /* Parameter des laufenden Blocks */
+
+static inline int b_note(int n)
 {
+    n += 12 * s_perf.layer_oct;
+    return n < 0 ? -1 : n > 127 ? -1 : n;
+}
+
+static void voice_on(uint8_t n, uint8_t v)
+{
+    const engine_t *a = s_engines[s_cur];
+    bool b = s_curB >= 0 && s_perf.layer_mode != LAYER_OFF;
+    bool to_a = !b || s_perf.layer_mode == LAYER_LAYER || n >= s_perf.split;
+    bool to_b = b && (s_perf.layer_mode == LAYER_LAYER || n < s_perf.split);
+    if (to_a) a->note_on(n, v, s_pa_cur);
+    if (to_b) { int m = b_note(n); if (m >= 0) s_engines[s_curB]->note_on((uint8_t)m, v, s_pb_cur); }
+}
+
+static void voice_off(uint8_t n)
+{
+    s_engines[s_cur]->note_off(n, s_pa_cur);
+    if (s_curB >= 0) { int m = b_note(n); if (m >= 0) s_engines[s_curB]->note_off((uint8_t)m, s_pb_cur); }
+}
+
+static void all_engines(int what)   /* 0 = kill, 1 = release_all */
+{
+    const engine_t *a = s_engines[s_cur];
+    if (what) a->release_all(); else a->kill();
+    if (s_curB >= 0) { if (what) s_engines[s_curB]->release_all(); else s_engines[s_curB]->kill(); }
+}
+
+/* ------------------------------------------------------------------------ */
+/* Arpeggiator                                                               */
+/* ------------------------------------------------------------------------ */
+static void arp_release_playing(void)
+{
+    for (int i = 0; i < s_arp_play_cnt; i++) {
+        voice_off(s_arp_play[i]);
+        if (s_note_out) s_note_out(0x80, s_arp_play[i], 0);
+    }
+    s_arp_play_cnt = 0;
+}
+
+static void arp_stop(void)
+{
+    arp_release_playing();
+    s_arp_cnt = 0; s_arp_keys = 0; s_arp_run = false; s_arp_idx = 0; s_arp_dir = 1;
+}
+
+static void arp_key(uint8_t n, uint8_t v)
+{
+    if (v) {
+        if (s_perf.arp_latch && s_arp_keys == 0) s_arp_cnt = 0;   /* neuer Griff nach dem Loslassen ersetzt den gehaltenen */
+        s_arp_keys++;
+        for (int i = 0; i < s_arp_cnt; i++) if (s_arp_n[i] == n) { s_arp_v[i] = v; return; }
+        if (s_arp_cnt < ARP_MAXN) { s_arp_n[s_arp_cnt] = n; s_arp_v[s_arp_cnt] = v; s_arp_cnt++; }
+        if (!s_arp_run) { s_arp_run = true; s_arp_phase = 1.f; s_arp_idx = 0; s_arp_dir = 1; }   /* sofort loslegen */
+    } else {
+        if (s_arp_keys) s_arp_keys--;
+        if (s_perf.arp_latch) return;
+        for (int i = 0; i < s_arp_cnt; i++)
+            if (s_arp_n[i] == n) { memmove(&s_arp_n[i], &s_arp_n[i + 1], s_arp_cnt - i - 1); memmove(&s_arp_v[i], &s_arp_v[i + 1], s_arp_cnt - i - 1); s_arp_cnt--; break; }
+        if (!s_arp_cnt) { arp_release_playing(); s_arp_run = false; }
+    }
+}
+
+static void arp_step(void)
+{
+    arp_release_playing();
+    int cnt = s_arp_cnt;
+    if (!cnt) { s_arp_run = false; return; }
+    uint8_t srt[ARP_MAXN], vel[ARP_MAXN];
+    memcpy(srt, s_arp_n, cnt); memcpy(vel, s_arp_v, cnt);
+    if (s_perf.arp_mode != ARP_ORDER)            /* aufsteigend sortieren */
+        for (int i = 1; i < cnt; i++)
+            for (int j = i; j > 0 && srt[j - 1] > srt[j]; j--) {
+                uint8_t t = srt[j]; srt[j] = srt[j - 1]; srt[j - 1] = t;
+                t = vel[j]; vel[j] = vel[j - 1]; vel[j - 1] = t;
+            }
+    int oct = s_perf.arp_oct, total = cnt * oct;
+    if (s_perf.arp_mode == ARP_CHORD) {
+        int o = s_arp_idx % oct;
+        for (int i = 0; i < cnt; i++) {
+            int n = srt[i] + 12 * o;
+            if (n > 127) continue;
+            voice_on((uint8_t)n, vel[i]);
+            if (s_note_out) s_note_out(0x90, (uint8_t)n, vel[i]);
+            s_arp_play[s_arp_play_cnt++] = (uint8_t)n;
+        }
+        s_arp_idx = (s_arp_idx + 1) % oct;
+        return;
+    }
+    int k;
+    switch (s_perf.arp_mode) {
+    case ARP_DOWN:   k = total - 1 - (s_arp_idx % total); s_arp_idx = (s_arp_idx + 1) % total; break;
+    case ARP_UPDOWN:
+        if (total < 2) { k = 0; break; }
+        if (s_arp_idx >= total) s_arp_idx = total - 1;
+        k = s_arp_idx;
+        if (s_arp_idx + s_arp_dir >= total || s_arp_idx + s_arp_dir < 0) s_arp_dir = -s_arp_dir;
+        s_arp_idx += s_arp_dir;
+        break;
+    case ARP_RANDOM:
+        /* xorshift; denselben Ton nicht direkt wiederholen */
+        do {
+            s_arp_rng ^= s_arp_rng << 13; s_arp_rng ^= s_arp_rng >> 17; s_arp_rng ^= s_arp_rng << 5;
+            k = (int)(s_arp_rng % (uint32_t)total);
+        } while (total > 1 && k == s_arp_dir + 1000);
+        s_arp_dir = k - 1000;
+        break;
+    default:         k = s_arp_idx % total; s_arp_idx = (s_arp_idx + 1) % total; break;
+    }
+    int n = srt[k % cnt] + 12 * (k / cnt);
+    if (n > 127) n -= 12 * ((n - 116) / 12 + 1);
+    voice_on((uint8_t)n, vel[k % cnt]);
+    if (s_note_out) s_note_out(0x90, (uint8_t)n, vel[k % cnt]);
+    s_arp_play[s_arp_play_cnt++] = (uint8_t)n;
+}
+
+/* Fortschreiben um `frames` Samples (im Audio-Task, vor dem Rendern) */
+static void arp_tick(int frames)
+{
+    if (!s_arp_run) return;
+    static const float beats[ARP_RATES] = {1.f, 0.5f, 1.f / 3.f, 0.25f, 1.f / 6.f, 0.125f};
+    float step = SR * 60.f / s_tempo * beats[s_perf.arp_rate];
+    float inc = frames / step;
+    if (s_arp_play_cnt && s_arp_gate_left > 0.f) {
+        s_arp_gate_left -= inc;
+        if (s_arp_gate_left <= 0.f) arp_release_playing();
+    }
+    s_arp_phase += inc;
+    if (s_arp_phase >= 1.f) {
+        s_arp_phase -= floorf(s_arp_phase);
+        arp_step();
+        s_arp_gate_left = s_perf.arp_gate >= 0.99f ? 0.f : s_perf.arp_gate;   /* 100 % = gebunden bis zum nächsten Schritt */
+    }
+}
+
+/* ------------------------------------------------------------------------ */
+/* MIDI-Ereignisse                                                           */
+/* ------------------------------------------------------------------------ */
+static void handle_cc(uint8_t cc, uint8_t val)
+{
+    /* MIDI-Learn: der nächste CC (außer Bank/Sustain/Notfall) wird dem gewählten Parameter zugeordnet */
+    if (s_learn_arm >= 0 && cc != 0 && cc != 32 && cc != 64 && cc < 120) {
+        int prm = s_learn_arm;
+        for (int i = 0; i < 128; i++) if (s_learn[i] == prm) s_learn[i] = -1;   /* ein CC je Parameter */
+        s_learn[cc] = (int8_t)prm;
+        s_learn_arm = -1;
+        s_learn_event = cc | (prm << 8);
+    }
+    if (cc < 120 && cc != 64 && s_learn[cc] >= 0) { synth_set_param_cc(s_learn[cc], val); return; }
     switch (cc) {
     case 1:   s_mod = val / 127.f; return;
     case 64:
         s_sustain = val >= 64;
         if (!s_sustain) {
             for (int n = 0; n < 128; n++)
-                if (s_sus[n >> 5] & (1u << (n & 31))) eng->note_off((uint8_t)n, p);
+                if (s_sus[n >> 5] & (1u << (n & 31))) voice_off((uint8_t)n);
             memset(s_sus, 0, sizeof(s_sus));
         }
         return;
     case 120: /* All Sound Off: sofort stumm */
-        eng->kill();
+        arp_stop();
+        all_engines(0);
         s_sustain = false;
         memset(s_sus, 0, sizeof(s_sus));
         return;
     case 123: /* All Notes Off */
-        eng->release_all();
+        arp_stop();
+        all_engines(1);
         s_sustain = false;
         memset(s_sus, 0, sizeof(s_sus));
         return;
@@ -239,11 +473,13 @@ static void handle_cc(const engine_t *eng, uint8_t cc, uint8_t val, const float 
         break;
     }
     int e = cur_engine();
-    for (int i = 0; i < NUM_PARAMS; i++)
-        if (synth_param_def_for(e, i)->cc == (int8_t)cc) synth_set_param_cc(i, val);
+    for (int i = 0; i < NUM_PARAMS; i++) {
+        int8_t c = synth_param_def_for(e, i)->cc;
+        if (c == (int8_t)cc) synth_set_param_cc(i, val);
+    }
 }
 
-static void process_events(const engine_t *eng, const float *p)
+static void process_events(void)
 {
     midi_ev_t e;
     while (q_recv(&e)) {
@@ -251,17 +487,19 @@ static void process_events(const engine_t *eng, const float *p)
         switch (e.st & 0xF0) {
         case 0x90:
             if (e.d2) {
+                if (s_perf.arp_on) { arp_key(n, e.d2); break; }
                 s_sus[n >> 5] &= ~(1u << (n & 31));
-                eng->note_on(n, e.d2, p);
+                voice_on(n, e.d2);
                 break;
             }
             /* Note-On mit Velocity 0 = Note-Off */
             __attribute__((fallthrough));
         case 0x80:
+            if (s_perf.arp_on) { arp_key(n, 0); break; }
             if (s_sustain) s_sus[n >> 5] |= 1u << (n & 31);
-            else eng->note_off(n, p);
+            else voice_off(n);
             break;
-        case 0xB0: handle_cc(eng, e.d1, e.d2, p); break;
+        case 0xB0: handle_cc(e.d1, e.d2); break;
         case 0xE0: s_bend = (float)(((int)e.d2 << 7 | e.d1) - 8192) / 8192.f; break;
         default: break;
         }
@@ -348,6 +586,10 @@ void synth_init(void)
     memset(s_ch, 0, sizeof(s_ch));
     reverb_init();
     for (int e = 0; e < NUM_ENGINES; e++) if (s_engines[e]->init) s_engines[e]->init();
+    for (int i = 0; i < 128; i++) s_learn[i] = -1;
+    synth_perf_defaults(&s_perf);
+    s_perf_next = s_perf;
+    s_curB = -1; s_pb_on = false; s_pb_state = 0;
     s_cur = 0;
     s_engines[0]->reset();
     SYNTH_LOGI("Synth bereit: %d Engines, Delay-Puffer %.2f s, Hall %s", NUM_ENGINES, s_dlen / SR,
@@ -356,7 +598,10 @@ void synth_init(void)
 
 int synth_active_voices(void)
 {
-    return (s_cur >= 0) ? s_engines[s_cur]->active() : 0;
+    int n = (s_cur >= 0) ? s_engines[s_cur]->active() : 0;
+    int b = s_curB;
+    if (b >= 0 && b != s_cur) n += s_engines[b]->active();
+    return n;
 }
 
 /* ------------------------------------------------------------------------ */
@@ -372,24 +617,70 @@ unsigned synth_host_bad(void) { unsigned n = s_host_bad; s_host_bad = 0; return 
 static uint32_t s_eng_us;
 uint32_t synth_take_engine_us(void) { uint32_t t = s_eng_us; s_eng_us = 0; return t; }
 
+/* Sound B (Layer/Split) an den aktuellen Stand anpassen; im Audio-Task */
+static void layer_update(void)
+{
+    int st = __atomic_load_n(&s_pb_state, __ATOMIC_ACQUIRE);
+    if (st == 1) { memcpy(s_pb, s_pb_next, sizeof(s_pb)); s_pb_on = true; }
+    else if (st == 2) s_pb_on = false;
+    if (st) __atomic_store_n(&s_pb_state, 0, __ATOMIC_RELEASE);
+    int want = -1;
+    if (s_pb_on && s_perf.layer_mode != LAYER_OFF) {
+        int e = (int)s_pb[P_ENGINE];
+        if (e >= 0 && e < NUM_ENGINES && e != s_cur) want = e;   /* dieselbe Engine kann nicht zweimal laufen */
+    }
+    if (want != s_curB) {
+        if (s_curB >= 0 && s_curB != s_cur) s_engines[s_curB]->kill();
+        s_curB = want;
+        if (want >= 0) s_engines[want]->reset();
+    }
+}
+
 void synth_render(int16_t *out, int frames)
 {
+    /* Spielhilfen übernehmen (Seqlock: nur einen stabilen Stand) */
+    uint32_t sq = __atomic_load_n(&s_perf_seq, __ATOMIC_ACQUIRE);
+    if (!(sq & 1) && sq != s_perf_seen) {
+        synth_perf_t np = s_perf_next;
+        if (sq == __atomic_load_n(&s_perf_seq, __ATOMIC_ACQUIRE)) {
+            bool arp_was = s_perf.arp_on;
+            uint8_t lm = s_perf.layer_mode;
+            int8_t lo = s_perf.layer_oct;
+            uint8_t spl = s_perf.split;
+            if (arp_was && (!np.arp_on || (s_perf.arp_latch && !np.arp_latch))) arp_stop();
+            if (lm != np.layer_mode || lo != np.layer_oct || spl != np.split || (!arp_was && np.arp_on))
+                all_engines(1);   /* hängende Noten vermeiden */
+            s_perf = np;
+            s_perf_seen = sq;
+        }
+    }
+
     /* Engine gewechselt? Alte sofort stumm, neue frisch starten */
     int e = cur_engine();
     if (e != s_cur) {
-        s_engines[s_cur]->kill();
+        if (s_cur != s_curB) s_engines[s_cur]->kill();
+        if (e == s_curB) s_curB = -1;            /* B lief auf dieser Engine: B aus, A übernimmt */
         s_cur = e;
         s_engines[e]->reset();
         s_sustain = false;
         memset(s_sus, 0, sizeof(s_sus));
     }
+    layer_update();
     const engine_t *eng = s_engines[s_cur];
+    const engine_t *engB = s_curB >= 0 ? s_engines[s_curB] : NULL;
 
     float p[NUM_PARAMS];
     for (int i = 0; i < NUM_PARAMS; i++) p[i] = s_params[i];
-    process_events(eng, p);
+    s_pa_cur = p; s_pb_cur = s_pb;
+    process_events();
     for (int i = 0; i < NUM_PARAMS; i++) p[i] = s_params[i];   /* CCs aus den Events übernehmen */
     if ((int)p[P_ENGINE] != s_cur) p[P_ENGINE] = (float)s_cur; /* Wechsel erst im nächsten Block */
+    engB = s_curB >= 0 ? s_engines[s_curB] : NULL;
+    if (engB) {
+        synth_ctx_t cb = { .bend = s_bend * s_pb[P_BEND_RANGE], .mod = s_mod };
+        engB->prepare(s_pb, &cb);
+    }
+    const float lvlB = s_perf.layer_level;
 
     synth_ctx_t ctx = { .bend = s_bend * p[P_BEND_RANGE], .mod = s_mod };
     eng->prepare(p, &ctx);
@@ -415,8 +706,14 @@ void synth_render(int16_t *out, int frames)
 
     for (int base = 0; base < frames; base += CTRL_DIV) {
         float mono[CTRL_DIV] = {0};
+        if (s_perf.arp_on) arp_tick(CTRL_DIV);
         uint32_t t0 = SYNTH_NOW_US();
         eng->block(mono);
+        if (engB) {
+            float mb[CTRL_DIV] = {0};
+            engB->block(mb);
+            for (int i = 0; i < CTRL_DIV; i++) mono[i] += mb[i] * lvlB;
+        }
         s_eng_us += SYNTH_NOW_US() - t0;
 
         for (int i = 0; i < CTRL_DIV; i++) {

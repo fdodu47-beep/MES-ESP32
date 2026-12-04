@@ -2,7 +2,7 @@
 
 [Deutsch](ROADMAP.de.md) · **English**
 
-As of: 2026-12-04 · current version: 0.10.2
+As of: 2026-12-04 · current version: 0.11.0
 
 Planned features, grouped by benefit. The order within each priority is a suggestion.
 Finished items are ticked and marked with the version in which they were implemented.
@@ -21,19 +21,19 @@ Items in priorities 2 and 3 are suggestions.
 - [ ] **Build the enclosure** (Teko 363.8)
   Cut-outs, assembly and wiring as described in the README; then version 1.0.
 
-## Priority 2 – everyday use
+## Priority 2 – next big feature
 
-- [ ] **MIDI learn**
-  Click a control in the interface and move a hardware controller to assign it.
-- [ ] **Layer and split**
-  Two engines at the same time, stacked or on keyboard zones (as far as the processing power allows).
-
-## Priority 3 – sequencer
-
-- [ ] **Send sequencer notes to the DAW as MIDI**
-- [ ] **32 steps and pattern chains**
+- [ ] **Modular engine**
+  A new engine built from modules (oscillators, filters, envelopes, LFOs, VCA, mixer, sample & hold, quantizer,
+  clock divider, slew, delay, wavefolder) patched with cables in the web interface. A patch is data: saved as a
+  preset, exported and shared without a restart. New module types arrive with firmware updates; later possibly a
+  sandboxed "formula" module for your own DSP expressions. The interface shows the estimated load per module.
+- [ ] **Hardware outputs (optional)**
+  I2S DAC (e.g. PCM5102A) for a line/headphone output alongside USB, MIDI DIN in/out via UART, Bluetooth LE MIDI.
 
 ## Done
+
+- [x] Sequencer with 32 steps, velocity/probability/ratchets per step and pattern chains; arpeggiator for all engines; layer/split; MIDI learn; notes as MIDI to the DAW; preset browser, random/variation; English factory names; SHA-256 check, trial run and rollback for updates over Wi-Fi (0.11.0)
 
 - [x] Firmware update over Wi-Fi with update check, pattern banks per engine (128 factory patterns), English interface and documents (0.10.0)
 - [x] Factory sounds on all 128 slots per engine, experimental sounds, Ambient & Drone engine with a generative part, version in the header (0.9.0)

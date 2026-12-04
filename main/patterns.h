@@ -19,6 +19,10 @@ esp_err_t pattern_load(int slot, bool with_sound);
 esp_err_t pattern_save(int slot, const char *name);
 esp_err_t pattern_erase(int slot);
 int       pattern_current(void);
+/* Pattern-Kette: nächstes Pattern vorbereiten (übernimmt am Ende des Durchlaufs);
+ * pattern_poll_switch() meldet true, wenn der Sequencer inzwischen gewechselt hat */
+esp_err_t pattern_queue(int slot);
+bool      pattern_poll_switch(void);
 size_t    pattern_list_json(int bank, char *buf, size_t cap);   /* Namen der 128 Plätze einer Bank */
 bool      pattern_get_name(int slot, char *buf, int len);
 /* Für Sicherung/Wiederherstellung: Pattern lesen (NVS oder Werks-Pattern) bzw. direkt schreiben */

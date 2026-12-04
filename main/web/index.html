@@ -60,6 +60,19 @@ dialog .f{display:flex;flex-direction:column;gap:6px;margin:10px 0}
 .sqc.on{background:var(--acc)}
 .sqc.off{opacity:.35}
 .sqc.cur{outline:2px solid var(--acc2);outline-offset:-1px}
+.sqx{height:15px;border-radius:3px;font-size:9px;line-height:15px;text-align:center;color:var(--mut);background:color-mix(in srgb,var(--fg) 4%,var(--card));cursor:pointer;font-variant-numeric:tabular-nums}
+.sqx.beat{margin-left:3px}.sqx.set{color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,var(--card))}.sqx.off{opacity:.35}.sqx.cur{outline:2px solid var(--acc2);outline-offset:-1px}
+#sqpage button{padding:4px 8px;white-space:nowrap}
+#perfcard{margin:0 14px 14px}
+#brCats button{flex:0 0 auto;padding:3px 9px}
+.br{display:flex;gap:8px;align-items:center;padding:5px 10px;border-bottom:1px solid var(--line);cursor:pointer;font-size:13px}
+.br:hover{background:color-mix(in srgb,var(--acc) 10%,transparent)}.br.cur{color:var(--acc);font-weight:600}
+.br .e{color:var(--mut);font-size:11px;margin-left:auto;white-space:nowrap}.br .st{border:0;background:none;padding:0 4px;font-size:15px;color:var(--mut)}.br .st.on{color:#e8a800}#perfcard .sqbar{margin-bottom:8px}
+.chip{display:inline-flex;gap:4px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:1px 4px 1px 8px;font-size:12px;margin:2px}
+.chip button{padding:0 6px;border:0;background:none;font-size:13px}
+body.learning #secs [data-pid],body.learning #main [data-pid]{outline:1px dashed var(--acc2);outline-offset:2px;cursor:crosshair}
+[data-pid].armed{outline:2px solid var(--acc2)!important;animation:blink 1s infinite}
+@keyframes blink{50%{outline-color:transparent}}
 .sqc.on.cur{background:var(--acc2)}
 .sql{font-size:10px;color:var(--mut);text-align:right;padding-right:5px;line-height:15px;white-space:nowrap}
 .sqf{height:18px;border-radius:3px;background:var(--line);cursor:pointer;font-size:10px;text-align:center;line-height:18px;color:var(--mut)}
@@ -182,7 +195,11 @@ svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
   <span id="voices" class="pill">0 Stimmen</span>
   <span id="logpill" class="pill bad" hidden title="Leistungsprotokoll läuft – Einstellungen (⚙) zum Herunterladen">● Protokoll</span>
   <span class="sp"></span>
+  <button id="browse" title="Alle Presets durchsuchen: Kategorien, Suche, Favoriten">☰ Browser</button>
   <select id="preset" aria-label="Preset"></select>
+  <button id="fav" title="Favorit">☆</button>
+  <button id="rnd" title="Zufälliger Klang für diese Engine (Effekte und Master bleiben)">🎲</button>
+  <button id="mut" title="Variation: alle Klangregler etwas verändern">≈</button>
   <button id="save">Speichern</button>
   <button id="banks" title="Bänke exportieren, importieren, sichern">Bänke</button>
   <button id="panic" title="Alle Noten aus">Panic</button>
@@ -196,6 +213,33 @@ svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
 
 <main id="main"></main>
 
+<section id="perfcard" class="card">
+  <h2>Spielhilfen</h2>
+  <div class="sqbar">
+    <button id="arpOn" title="Gehaltene Töne werden nacheinander gespielt, im Tempo des Sequencers bzw. der MIDI-Clock">Arpeggiator</button>
+    <label>Modus <select id="arpMode"><option value="0">Auf</option><option value="1">Ab</option><option value="2">Auf/Ab</option><option value="3">Zufall</option><option value="4">Gespielte Reihenfolge</option><option value="5">Akkord</option></select></label>
+    <label>Rate <select id="arpRate"><option value="0">1/4</option><option value="1">1/8</option><option value="2">1/8T</option><option value="3">1/16</option><option value="4">1/16T</option><option value="5">1/32</option></select></label>
+    <label>Oktaven <select id="arpOct"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+    <label>Gate <input id="arpGate" type="range" min="5" max="100" step="1"></label>
+    <button id="arpLatch" title="Töne laufen nach dem Loslassen weiter, bis ein neuer Griff kommt">Latch</button>
+  </div>
+  <div class="sqbar">
+    <label>Layer <select id="layMode"><option value="0">Aus</option><option value="1">Layer (A + B)</option><option value="2">Split (B links)</option></select></label>
+    <label>Sound B <select id="layB" style="max-width:220px"><option value="-1">– keiner –</option></select></label>
+    <label id="laySplitL">Split ab <select id="laySplit"></select></label>
+    <label>Oktave B <select id="layOct"><option value="-3">−3</option><option value="-2">−2</option><option value="-1">−1</option><option value="0" selected>0</option><option value="1">+1</option><option value="2">+2</option><option value="3">+3</option></select></label>
+    <label>Pegel B <input id="layLvl" type="range" min="0" max="150" step="1"></label>
+    <span id="layWarn" class="hint"></span>
+  </div>
+  <div class="sqbar">
+    <button id="learnBtn" title="Einschalten, dann einen Regler anklicken und am Controller einen Regler bewegen">MIDI-Learn</button>
+    <span id="learnList" class="hint"></span>
+    <span class="sp"></span>
+    <label title="Noten von Sequencer und Arpeggiator gehen zusätzlich als USB-MIDI an den Rechner (zum Aufnehmen in der DAW)"><input id="midiOut" type="checkbox"> Noten als MIDI an den Rechner</label>
+  </div>
+  <p class="hint" style="margin:0">Spielhilfen gelten für alle Sounds und bleiben beim Presetwechsel erhalten. Layer/Split: Sound B läuft mit einer zweiten Engine und braucht etwa doppelt so viel Rechenzeit; dieselbe Engine wie Sound A geht nicht.</p>
+</section>
+
 <section id="seqcard" class="card">
   <h2 style="font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--mut);margin:0 0 8px;text-transform:uppercase">Sequencer</h2>
   <div class="sqbar">
@@ -205,16 +249,32 @@ svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
     <label>Swing <input id="sqswing" type="range" min="0" max="50" step="1"></label>
     <label>Gate <input id="sqgate" type="range" min="5" max="100" step="1"></label>
     <label>Länge <select id="sqlen"></select></label>
+    <span id="sqpage" class="seg" title="Schritte 1–16 / 17–32"><button data-p="0" class="on">1–16</button><button data-p="1">17–32</button></span>
     <label>Grundton <select id="sqbase"></select></label>
     <span class="sp"></span>
     <label>Pattern <select id="sqpat"></select></label>
     <label title="Beim Laden auch den passenden Sound laden"><input id="sqsound" type="checkbox" checked> mit Sound</label>
+    <label title="Läuft der Sequencer, wechselt das Pattern erst am Ende des Durchlaufs"><input id="sqqueue" type="checkbox" checked> am Ende wechseln</label>
+    <span id="sqnext" class="pill" hidden></span>
+    <label title="Kette: nach diesem Pattern automatisch weiter">Danach <select id="sqchain" style="max-width:170px"></select></label>
+    <label>× <select id="sqreps"></select></label>
     <button id="sqsave">Speichern</button>
     <button id="sqclear">Leeren</button>
   </div>
   <div class="sqwrap"><div id="sqgrid"></div></div>
-  <p class="hint" style="margin:8px 0 0">Klicken oder ziehen setzt Töne (auch Akkorde). A = Accent (lauter), T = Tie (Ton hält in den nächsten Schritt; bei einem anderen Ton gleiten Mono-Engines hinüber = Slide). Startet auch über MIDI-Start/Clock aus der DAW.</p>
+  <p class="hint" style="margin:8px 0 0">Klicken oder ziehen setzt Töne (auch Akkorde). A = Accent (lauter), T = Tie (Ton hält in den nächsten Schritt; bei einem anderen Ton gleiten Mono-Engines hinüber = Slide). Vel = Anschlagstärke, % = Wahrscheinlichkeit, × = Ratchet (Wiederholungen im Schritt): klicken schaltet weiter, Mausrad stellt fein ein, Doppelklick setzt zurück. Startet auch über MIDI-Start/Clock aus der DAW.</p>
 </section>
+
+<dialog id="dlgBrowse" style="max-width:640px">
+  <h3>Preset-Browser</h3>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+    <input id="brQ" type="text" placeholder="Suchen …" style="flex:1;min-width:160px">
+    <select id="brScope"><option value="all">Alle Engines</option><option value="bank">Nur diese Engine</option></select>
+  </div>
+  <div id="brCats" class="seg" style="flex-wrap:wrap;margin:8px 0"></div>
+  <div id="brList" style="max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:8px"></div>
+  <div style="display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:8px"><span id="brInfo" class="hint"></span><button id="brClose">Schließen</button></div>
+</dialog>
 
 <dialog id="dlgPat">
   <h3>Pattern speichern</h3>
@@ -266,8 +326,11 @@ svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
     <label class="btnlike" style="cursor:pointer"><input type="file" id="otaFile" accept=".bin" hidden><span>Datei wählen …</span></label>
     <button id="otaInstall" class="on" hidden>Installieren</button>
   </div>
+  <label style="display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap">SHA-256 <input id="otaShaIn" placeholder="optional: Prüfsumme aus SHA256SUMS.txt" style="flex:1;min-width:220px;font-family:monospace;font-size:11px"></label>
+  <p class="hint" id="otaSha" style="font-family:monospace;font-size:11px;word-break:break-all"></p>
+  <label style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="otaBackup" checked><span>Vorher Komplettsicherung herunterladen</span></label>
   <progress id="otaProg" max="1" value="0" style="width:100%;margin-top:8px" hidden></progress>
-  <p class="hint">Die Suche fragt bei GitHub nach (dafür braucht der Rechner Internet, im Access-Point-Modus also nicht möglich). Alternativ eine Firmware-Datei wählen: <code>esp32_usb_synth.bin</code> oder <code>esp32-usb-synth-komplett.bin</code>. Presets, Patterns und WLAN bleiben beim Update über WLAN erhalten. Geht etwas schief, startet einfach die bisherige Firmware.</p>
+  <p class="hint">Die Suche fragt bei GitHub nach (dafür braucht der Rechner Internet, im Access-Point-Modus also nicht möglich). Alternativ eine Firmware-Datei wählen: <code>esp32_usb_synth.bin</code> oder <code>esp32-usb-synth-komplett.bin</code>. Presets, Patterns und WLAN bleiben beim Update über WLAN erhalten. Der Synth nimmt nur MES-Firmware für den ESP32-S3 an. Eine neue Firmware läuft zuerst auf Probe: Startet sie nicht stabil, kehrt der Synth von selbst zur bisherigen zurück (aktiv, nachdem einmal per Kabel die Firmware ab 0.11 geflasht wurde).</p>
   <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
   <p class="hint" id="fwInfo"></p>
   <p class="hint">Drehknöpfe: ziehen nach oben/unten oder Mausrad, Umschalt-Taste = fein. Doppelklick setzt einen Regler auf den Standardwert zurück. Die kleinen Zahlen sind die MIDI-CC-Nummern, CC 3 wählt die Engine. MIDI: Bank Select (CC 0 = Engine-Nummer 0–12) und Program Change 0–127 wählen die Presets. Leertaste startet/stoppt den Sequencer.</p>
@@ -295,6 +358,61 @@ svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
  * Texte mit Zahlen. Wahl unter ⚙, gespeichert im Browser; voreingestellt ist Englisch. */
 let LANG='en';try{LANG=localStorage.getItem('mesLang')||'en'}catch(e){}
 const EN={
+'☰ Browser':'☰ Browser',
+'Alle Presets durchsuchen: Kategorien, Suche, Favoriten':'Browse all presets: categories, search, favourites',
+'Favorit':'Favourite',
+'Zufälliger Klang für diese Engine (Effekte und Master bleiben)':'Random sound for this engine (effects and master stay)',
+'Variation: alle Klangregler etwas verändern':'Variation: change all sound controls slightly',
+'Preset-Browser':'Preset browser',
+'Suchen …':'Search …',
+'Alle Engines':'All engines',
+'Nur diese Engine':'This engine only',
+'Schließen':'Close',
+'Alle':'All',
+'★ Favoriten':'★ Favourites',
+'Lade Presets …':'Loading presets …',
+'Zufallsklang – gefällt er, mit „Speichern“ sichern':'Random sound – if you like it, keep it with “Save”',
+'Variation erzeugt':'Variation created',
+'Spielhilfen':'Play aids',
+'Arpeggiator':'Arpeggiator',
+'Modus':'Mode',
+'Auf':'Up',
+'Ab':'Down',
+'Auf/Ab':'Up/down',
+'Zufall':'Random',
+'Gespielte Reihenfolge':'As played',
+'Akkord':'Chord',
+'Rate':'Rate',
+'Oktaven':'Octaves',
+'Latch':'Latch',
+'Layer':'Layer',
+'Aus':'Off',
+'Layer (A + B)':'Layer (A + B)',
+'Split (B links)':'Split (B on the left)',
+'Sound B':'Sound B',
+'– keiner –':'– none –',
+'Split ab':'Split at',
+'Oktave B':'Octave B',
+'Pegel B':'Level B',
+'MIDI-Learn':'MIDI learn',
+'Noten als MIDI an den Rechner':'Send notes as MIDI to the computer',
+'Spielhilfen gelten für alle Sounds und bleiben beim Presetwechsel erhalten. Layer/Split: Sound B läuft mit einer zweiten Engine und braucht etwa doppelt so viel Rechenzeit; dieselbe Engine wie Sound A geht nicht.':'Play aids apply to all sounds and stay when changing presets. Layer/split: sound B runs on a second engine and needs about twice the processing time; the same engine as sound A is not possible.',
+'Gehaltene Töne werden nacheinander gespielt, im Tempo des Sequencers bzw. der MIDI-Clock':'Held notes are played one after another, at the tempo of the sequencer or the MIDI clock',
+'Töne laufen nach dem Loslassen weiter, bis ein neuer Griff kommt':'Notes keep running after you let go, until you play a new chord',
+'Einschalten, dann einen Regler anklicken und am Controller einen Regler bewegen':'Switch on, click a control, then move a knob on your controller',
+'Noten von Sequencer und Arpeggiator gehen zusätzlich als USB-MIDI an den Rechner (zum Aufnehmen in der DAW)':'Notes from the sequencer and arpeggiator are also sent to the computer as USB MIDI (to record them in the DAW)',
+'Sound B wählen':'Choose sound B',
+'Sound B nutzt dieselbe Engine wie A – B ist stumm':'Sound B uses the same engine as A – B is silent',
+'Regler anklicken, dann am Controller bewegen':'Click a control, then move it on your controller',
+'Zuordnung löschen':'Remove assignment',
+'am Ende wechseln':'switch at the end',
+'Läuft der Sequencer, wechselt das Pattern erst am Ende des Durchlaufs':'While the sequencer runs, the pattern changes at the end of the cycle',
+'Danach':'Then',
+'Kette: nach diesem Pattern automatisch weiter':'Chain: continue automatically after this pattern',
+'– wiederholen –':'– repeat –',
+'Schritte 1–16 / 17–32':'Steps 1–16 / 17–32',
+'Vorschau: MIDI-Learn braucht einen Controller am Gerät':'Preview: MIDI learn needs a controller on the device',
+'Neue Firmware bestätigt.':'New firmware confirmed.',
 /* Kopfzeile, Knöpfe, Dialoge */
 'Multi-Engine Synth':'Multi-Engine Synth','verbunden':'connected','getrennt':'disconnected','USB –':'USB –','CPU –':'CPU –',
 'USB-Audio läuft':'USB audio running','USB verbunden':'USB connected','USB getrennt':'USB disconnected','0 Stimmen':'0 voices',
@@ -317,10 +435,10 @@ const EN={
  'The check asks GitHub (your computer needs internet access, so not in access point mode). Alternatively choose a firmware file:',
 'Vorschau ohne Gerät: Klangerzeugung und Sequencer sind der Original-Code des Synths und laufen hier im Browser. Der erste Klick oder Tastendruck startet den Ton.':
  'Preview without device: sound engine and sequencer are the original synth code running in your browser. The first click or key press starts the sound.',
-'. Presets, Patterns und WLAN bleiben beim Update über WLAN erhalten. Geht etwas schief, startet einfach die bisherige Firmware.':
- '. Presets, patterns and Wi-Fi settings are kept when updating over Wi-Fi. If something goes wrong, the previous firmware simply keeps running.',
-'Presets, Patterns und WLAN bleiben beim Update über WLAN erhalten. Geht etwas schief, startet einfach die bisherige Firmware.':
- 'Presets, patterns and Wi-Fi settings are kept when updating over Wi-Fi. If something goes wrong, the previous firmware simply keeps running.',
+'. Presets, Patterns und WLAN bleiben beim Update über WLAN erhalten. Der Synth nimmt nur MES-Firmware für den ESP32-S3 an. Eine neue Firmware läuft zuerst auf Probe: Startet sie nicht stabil, kehrt der Synth von selbst zur bisherigen zurück (aktiv, nachdem einmal per Kabel die Firmware ab 0.11 geflasht wurde).':
+ '. Presets, patterns and Wi-Fi settings are kept when updating over Wi-Fi. The synth only accepts MES firmware for the ESP32-S3. New firmware first runs on trial: if it does not start up stably, the synth returns to the previous one by itself (active once firmware 0.11 or later has been flashed by cable).',
+'Presets, Patterns und WLAN bleiben beim Update über WLAN erhalten. Der Synth nimmt nur MES-Firmware für den ESP32-S3 an. Eine neue Firmware läuft zuerst auf Probe: Startet sie nicht stabil, kehrt der Synth von selbst zur bisherigen zurück (aktiv, nachdem einmal per Kabel die Firmware ab 0.11 geflasht wurde).':
+ 'Presets, patterns and Wi-Fi settings are kept when updating over Wi-Fi. The synth only accepts MES firmware for the ESP32-S3. New firmware first runs on trial: if it does not start up stably, the synth returns to the previous one by itself (active once firmware 0.11 or later has been flashed by cable).',
 'Suche nach Updates …':'Checking for updates …','Das ist keine MES-Firmware-Datei.':'This is not an MES firmware file.',
 'GitHub ist nicht erreichbar (kein Internet, Repo nicht öffentlich oder noch kein Build). Alternativ eine Datei wählen.':
  'GitHub cannot be reached (no internet, repository not public or no build yet). Alternatively choose a file.',
@@ -341,8 +459,8 @@ const EN={
 /* Sequencer und Klaviatur */
 'Sequencer':'Sequencer','▶ Start':'▶ Start','■ Stop':'■ Stop','Tempo':'Tempo','BPM':'BPM','Swing':'Swing','Gate':'Gate','Länge':'Length','Grundton':'Root note',
 'Pattern':'Pattern','mit Sound':'with sound','Beim Laden auch den passenden Sound laden':'Also load the matching sound','MIDI-Clock':'MIDI clock',
-'Klicken oder ziehen setzt Töne (auch Akkorde). A = Accent (lauter), T = Tie (Ton hält in den nächsten Schritt; bei einem anderen Ton gleiten Mono-Engines hinüber = Slide). Startet auch über MIDI-Start/Clock aus der DAW.':
- 'Click or drag to set notes (chords too). A = accent (louder), T = tie (the note holds into the next step; with a different note, mono engines glide = slide). Also starts via MIDI start/clock from the DAW.',
+'Klicken oder ziehen setzt Töne (auch Akkorde). A = Accent (lauter), T = Tie (Ton hält in den nächsten Schritt; bei einem anderen Ton gleiten Mono-Engines hinüber = Slide). Vel = Anschlagstärke, % = Wahrscheinlichkeit, × = Ratchet (Wiederholungen im Schritt): klicken schaltet weiter, Mausrad stellt fein ein, Doppelklick setzt zurück. Startet auch über MIDI-Start/Clock aus der DAW.':
+ 'Click or drag to set notes (chords too). A = accent (louder), T = tie (the note holds into the next step; with a different note, mono engines glide = slide). Vel = velocity, % = probability, × = ratchet (repeats within the step): click to cycle, mouse wheel for fine steps, double-click to reset. Also starts via MIDI start/clock from the DAW.',
 'Okt −':'Oct −','Okt +':'Oct +','Velocity':'Velocity','Tastatur: A W S E D F T G Z H U J K O L':'Keyboard: A W S E D F T G Z H U J K O L (QWERTZ)',
 'Accent':'Accent','Tie':'Tie','Bassdrum':'Kick','Rimshot':'Rimshot','Snare':'Snare','Clap':'Clap','Tom tief':'Low tom','Tom mitte':'Mid tom','Tom hoch':'High tom',
 'Hi-Hat zu':'Closed hi-hat','Hi-Hat offen':'Open hi-hat','Becken':'Cymbal','Cowbell':'Cowbell',
@@ -411,6 +529,19 @@ const EN={
 '⚠ Pattern-Platz ist leer':'⚠ Pattern slot is empty','⚠ Speichern fehlgeschlagen':'⚠ Saving failed',
 };
 const EN_RX=[
+ [/^(\d+) Presets( \(die ersten 400 – Suche eingrenzen\))?$/,(m,a,b)=>`${a} presets`+(b?' (first 400 – narrow the search)':'')],
+[/^Als Nächstes: (.*)$/,'Next: $1'],[/^CC (\d+) → (.*)$/,(m,a,b)=>`CC ${a} → ${tr(b)}`],
+ [/^SHA-256-Prüfsumme stimmt nicht – Datei beschädigt oder verändert\. Nicht installiert\.$/,'SHA-256 checksum does not match – file damaged or modified. Not installed.'],
+ [/^Update fehlgeschlagen \(SHA-256-Prüfsumme stimmt nicht – Datei beschädigt oder verändert\) – die bisherige Firmware bleibt aktiv$/,'Update failed (SHA-256 checksum does not match – file damaged or modified) – the previous firmware stays active'],
+ [/^Update fehlgeschlagen \(Datei beschädigt \(interne Prüfsumme falsch\)\) – die bisherige Firmware bleibt aktiv$/,'Update failed (file damaged, internal checksum wrong) – the previous firmware stays active'],
+[/^Achtung: (\S+) ist älter als die installierte (\S+)\. Ältere Firmware kennt neuere Einstellungen evtl\. nicht\. Trotzdem installieren\?$/,'Warning: $1 is older than the installed $2. Older firmware may not know newer settings. Install anyway?'],
+ [/^Sicherung fehlgeschlagen \((.*)\)\. Trotzdem installieren\?$/,'Backup failed ($1). Install anyway?'],
+ [/^Firmware (\S+) startete nicht stabil – der Synth läuft wieder mit (\S+)\.$/,'Firmware $1 did not start up stably – the synth is running $2 again.'],
+ [/^Installiert: (\S+) \((\w+)\)( – läuft noch auf Probe)?$/,(m,a,b,c)=>`Installed: ${a} (${b})`+(c?' – still on trial':'')],
+ [/^Neue Firmware bestätigt\.?$/,'New firmware confirmed.'],
+ [/^Update fehlgeschlagen \(keine gültige Firmware-Datei\) – die bisherige Firmware bleibt aktiv$/,'Update failed (not a valid firmware file) – the previous firmware stays active'],
+ [/^Update fehlgeschlagen \(Firmware für einen anderen Chip\) – die bisherige Firmware bleibt aktiv$/,'Update failed (firmware for a different chip) – the previous firmware stays active'],
+ [/^Update fehlgeschlagen \(Firmware eines anderen Projekts\) – die bisherige Firmware bleibt aktiv$/,'Update failed (firmware of a different project) – the previous firmware stays active'],
  [/^(\d+) Stimmen?$/,'$1 voices'],[/^1 Stimme$/,'1 voice'],[/^CPU (\d+) %(.*)$/,(m,a,b)=>'CPU '+a+' %'+b.replace(' · Reserve ',' · reserve ').replace(/ · (\d+) Aussetzer/,' · $1 dropouts')],
  [/^Rechenlast der Klangerzeugung im Mittel der letzten Sekunde(.*)$/s,(m,r)=>'Sound engine load, average of the last second'+r.replace(/\(Engine (\d+) %, Effekte und Rest (\d+) %\)/,'(engine $1 %, effects and rest $2 %)').replace('; längster 1-ms-Block:','; longest 1 ms block:').replace('Reserve = Audio-Vorrat im Puffer (wenig Reserve → Gefahr von Knacksern).','Reserve = audio left in the buffer (little reserve → risk of clicks).')],
  [/^Installiert: (.+)$/,'Installed: $1'],[/^MES Firmware (\S+) · gebaut (.*)$/,'MES firmware $1 · built $2'],[/^Firmware (\S+) · gebaut (.*)$/,'Firmware $1 · built $2'],
@@ -509,7 +640,7 @@ function setFromUser(p,v){setLocal(p,v,true);pending.set(p.id,v);if(logOn)logPar
 const logPT={};function logParam(p,v){const k=p.id,t=Date.now();clearTimeout(logPT[k]);
   logPT[k]=setTimeout(()=>{delete logPT[k];logEvent(`Regler ${p.label} = ${fmt(p,v)}`)},p.curve==2||p.opts?0:800)}
 function mkKnob(p){
-  const el=document.createElement('div');el.className='kn';
+  const el=document.createElement('div');el.className='kn';el.dataset.pid=p.id;
   el.innerHTML=`<svg viewBox="0 0 64 64" aria-label="${p.label}"><path class="kt" d="${arcPath(0,1)}"/><path class="ka"/><circle class="kr" cx="32" cy="32" r="21"/><circle class="kc" cx="32" cy="32" r="16"/><line class="ki" x1="32" y1="30" x2="32" y2="14"/></svg><div class="kv"></div><div class="kl">${p.label}</div>`;
   const sv=el.querySelector('svg'),arc=el.querySelector('.ka'),ind=el.querySelector('.ki'),vs=el.querySelector('.kv');
   const zero=(p.min<0&&p.curve==0)?v2n(p,0):0;
@@ -523,7 +654,7 @@ function mkKnob(p){
   return el}
 const DBCOL=['#7a4a26','#7a4a26','#f2f2ee','#f2f2ee','#222','#f2f2ee','#222','#222','#f2f2ee'];
 function mkFader(p){
-  const el=document.createElement('div');el.className='fd';const dm=/^or_d(\d)$/.exec(p.name);
+  const el=document.createElement('div');el.className='fd';el.dataset.pid=p.id;const dm=/^or_d(\d)$/.exec(p.name);
   el.innerHTML=`<div class="kv"></div><input type="range" min="0" max="1000" step="1" aria-label="${p.label}"><div class="kl">${p.label}</div>`;
   const r=el.querySelector('input'),vs=el.querySelector('.kv');let active=false;
   if(dm){el.classList.add('db');r.style.accentColor=DBCOL[+dm[1]]}
@@ -532,7 +663,7 @@ function mkFader(p){
   els[p.id]={set:(v,fromUser)=>{if(!fromUser&&!active)r.value=Math.round(v2n(p,v)*1000);vs.textContent=fmt(p,v)}};
   return el}
 function mkSwitch(p){
-  const el=document.createElement('div');el.className='sw';const o=p.opts.split('|');
+  const el=document.createElement('div');el.className='sw';el.dataset.pid=p.id;const o=p.opts.split('|');
   if(o.length==2&&o[0]=='Aus'){
     el.innerHTML=`<button class="rk" aria-label="${p.label}"></button><div class="kv"></div><div class="kl">${p.label}</div>`;
     const b=el.querySelector('button'),vs=el.querySelector('.kv');
@@ -546,7 +677,7 @@ function mkSwitch(p){
   }
   return el}
 function mkSlider(p){ /* Karten für gemeinsame Parameter */
-  const row=document.createElement('div');row.className='row';const cc=p.cc>=0?`<small>CC ${p.cc}</small>`:'';
+  const row=document.createElement('div');row.className='row';row.dataset.pid=p.id;const cc=p.cc>=0?`<small>CC ${p.cc}</small>`:'';
   if(p.curve==2){
     row.innerHTML=`<label><span>${p.label}${cc}</span></label><div class="seg"></div>`;const seg=row.querySelector('.seg');
     p.opts.split('|').forEach((o,i)=>{const b=document.createElement('button');b.textContent=o;b.onclick=()=>{setLocal(p,i);sendNow(`p ${p.id} ${i}`)};seg.appendChild(b)});
@@ -622,7 +753,7 @@ function fillPresets(){
     const o=new Option(`${String(i+1).padStart(3,'0')}  ${n??'– leer –'}`,i);o.disabled=n==null;s.add(o);
     ss.add(new Option(`${i+1}: ${n??'leer'}`,i));
   });
-  s.value=(cur>=0&&Math.floor(cur/BS)==bank)?cur%BS:'';
+  s.value=(cur>=0&&Math.floor(cur/BS)==bank)?cur%BS:'';favBtn();
 }
 $('preset').onchange=e=>sendNow('load '+(bank*BS+ +e.target.value));
 $('save').onclick=()=>{const own=cur>=0&&Math.floor(cur/BS)==bank,sl=own?cur%BS:presets.findIndex(n=>n==null);
@@ -654,9 +785,10 @@ async function importPatterns(list){
   let n=0;
   for(const p of list||[]){
     if(!(p.slot>=0&&p.slot<13*128)||!Array.isArray(p.steps))continue;   /* Sicherungen bis 0.9.0 (64 Plätze) landen in Bank 0 */
-    const st=p.steps.map(s=>`${s[0]>>>0} ${s[1]|0}`).join(' ');
     const name=String(p.name||'Import').replace(/[\n\t"\\]/g,'').slice(0,19);
-    const w=ack();sendNow(`pput ${p.slot} ${p.bpm} ${p.swing} ${p.gate} ${p.length} ${p.base} ${p.preset} ${st}\t${name}`);await w;n++;
+    const steps=p.steps.slice(0,32);   /* ab 0.11: bis 32 Schritte mit Velocity, Wahrscheinlichkeit, Ratchet; Kette */
+    const st=steps.map(s=>`${s[0]>>>0} ${s[1]|0} ${s[2]|0} ${s[3]|0} ${s[4]|0}`).join(' ');
+    const w=ack();sendNow(`pput2 ${p.slot} ${p.bpm} ${p.swing} ${p.gate} ${p.length} ${p.base} ${p.preset} ${p.chain??-1} ${p.repeats||1} ${steps.length} ${st}\t${name}`);await w;n++;
     bankProgress(`Patterns: ${n} übertragen …`);
   }
   return n}
@@ -673,10 +805,11 @@ $('bankFile').onchange=e=>bankAction(async()=>{const f=e.target.files[0];e.targe
   if(d.engine_id!==b&&!confirm(`Die Datei ist eine Bank für „${d.engine}“. Trotzdem in Bank ${b+1} (${engNames()[b]}) laden? Parameter mit anderen Namen werden auf Standard gesetzt.`))return;
   if(!confirm(`Bank ${b+1} (${engNames()[b]}): vorhandene Plätze mit gleicher Nummer werden überschrieben. Fortfahren?`))return;
   const n=await importBank(d,b);bankProgress(`${n} Presets importiert.`);loadState()});
-$('backupSave').onclick=()=>bankAction(async()=>{const out={mes_backup:1,date:new Date().toISOString(),banks:[],patterns:[]};
-  for(let b=0;b<engNames().length;b++){bankProgress(`Lade Bank ${b+1} von ${engNames().length} …`);out.banks.push(await getJSON('/api/bank?b='+b))}
-  bankProgress('Lade Patterns …');out.patterns=await getJSON('/api/patterns');
-  download(`MES-Sicherung-${new Date().toISOString().slice(0,10)}.json`,out);bankProgress('Sicherung heruntergeladen.')});
+async function fullBackup(progress){const out={mes_backup:2,version:FW,date:new Date().toISOString(),banks:[],patterns:[]};
+  for(let b=0;b<engNames().length;b++){progress(`Lade Bank ${b+1} von ${engNames().length} …`);out.banks.push(await getJSON('/api/bank?b='+b))}
+  progress('Lade Patterns …');out.patterns=await getJSON('/api/patterns');
+  download(`MES-Sicherung-${new Date().toISOString().slice(0,10)}.json`,out);progress('Sicherung heruntergeladen.')}
+$('backupSave').onclick=()=>bankAction(()=>fullBackup(bankProgress));
 $('backupLoad').onclick=()=>$('backupFile').click();
 $('backupFile').onchange=e=>bankAction(async()=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   const d=JSON.parse(await f.text());if(d.mes_backup===undefined)throw new Error('Keine MES-Sicherungsdatei');
@@ -700,46 +833,64 @@ setInterval(()=>{if(!pending.size||!ws||ws.readyState!=1)return;let s='';for(con
 
 async function loadState(){
   const j=await(await fetch('/api/state',{cache:'no-store'})).json();
-  P=j.params;presets=j.presets;cur=j.preset;wifi=j.wifi;if(j.version){FW=j.version;FWB=j.built||'';$('fwv').textContent='v'+FW;$('fwv').title=`Firmware ${FW} · gebaut ${FWB}`;$('fwInfo').textContent=`MES Firmware ${FW} · gebaut ${FWB}`;$('otaInfo').textContent=`Installiert: ${FW}`;document.querySelector('header h1').title=`Multi-Engine Synth · Firmware ${FW}`}if(j.ebase)EBASE=j.ebase;bank=j.bank??0;if(j.banksize)BS=j.banksize;
+  P=j.params;presets=j.presets;cur=j.preset;wifi=j.wifi;if(j.version){FW=j.version;FWB=j.built||'';$('fwv').textContent='v'+FW;$('fwv').title=`Firmware ${FW} · gebaut ${FWB}`;$('fwInfo').textContent=`MES Firmware ${FW} · gebaut ${FWB}`;$('otaInfo').textContent=`Installiert: ${FW}`+(j.ota&&j.ota.part?` (${j.ota.part})`:'')+(j.ota&&j.ota.trial?' – läuft noch auf Probe':'');otaRollback(j.ota);document.querySelector('header h1').title=`Multi-Engine Synth · Firmware ${FW}`}if(j.ebase)EBASE=j.ebase;bank=j.bank??0;if(j.banksize)BS=j.banksize;
   if(!built||Math.round(P[0].val)!==engine){build();if(SQ&&SQ.pbank!==Math.round(P[0].val))sqLoad()}
-  P.forEach(p=>setLocal(p,p.val));fillPresets();
+  P.forEach(p=>setLocal(p,p.val));fillPresets();perfLoad();
 }
 /* ---------- Firmware-Update (OTA) ---------- */
 const GH_REPOS=['fdodu47-beep/MES-ESP32','fdodu47-beep/esp32-usb-synth'];   /* neuer Name zuerst, alter als Rückfall */
 let otaBlob=null,otaVer='';
 const vcmp=(a,b)=>{const x=String(a).split('.').map(n=>parseInt(n)||0),y=String(b).split('.').map(n=>parseInt(n)||0);for(let i=0;i<3;i++){if((x[i]||0)!=(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
+/* SHA-256 im Browser (crypto.subtle gibt es nur über https, der Synth läuft über http) */
+function sha256(buf){const K=new Uint32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+  const b=new Uint8Array(buf),n=b.length,L=((n+9+63)>>6)<<6,m=new Uint8Array(L);m.set(b);m[n]=0x80;const dv=new DataView(m.buffer);dv.setUint32(L-8,Math.floor(n/0x20000000));dv.setUint32(L-4,(n<<3)>>>0);
+  const H=new Uint32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]),W=new Uint32Array(64),r=(x,k)=>(x>>>k)|(x<<(32-k));
+  for(let o=0;o<L;o+=64){for(let i=0;i<16;i++)W[i]=dv.getUint32(o+4*i);
+    for(let i=16;i<64;i++){const a=W[i-15],c=W[i-2];W[i]=(W[i-16]+(r(a,7)^r(a,18)^(a>>>3))+W[i-7]+(r(c,17)^r(c,19)^(c>>>10)))>>>0}
+    let[a,bb,c,d,e,f,g,h]=H;
+    for(let i=0;i<64;i++){const t1=(h+(r(e,6)^r(e,11)^r(e,25))+((e&f)^(~e&g))+K[i]+W[i])>>>0,t2=((r(a,2)^r(a,13)^r(a,22))+((a&bb)^(a&c)^(bb&c)))>>>0;h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=bb;bb=a;a=(t1+t2)>>>0}
+    H[0]+=a;H[1]+=bb;H[2]+=c;H[3]+=d;H[4]+=e;H[5]+=f;H[6]+=g;H[7]+=h}
+  return Array.from(H,x=>x.toString(16).padStart(8,'0')).join('')}
 function otaShow(t){$('otaInfo').textContent=t}
+function otaRollback(o){if(!o||!o.rolledback||o.rolledback==FW)return;let seen='';try{seen=localStorage.getItem('mesRolled')||''}catch(e){}
+  if(seen==o.rolledback)return;try{localStorage.setItem('mesRolled',o.rolledback)}catch(e){}
+  toast(`Firmware ${o.rolledback} startete nicht stabil – der Synth läuft wieder mit ${FW}.`)}
 function appFromBin(buf){ /* App-Teil finden: reine App-Datei oder komplette Datei (App ab 0x110000) */
   const dv=new DataView(buf),td=new TextDecoder();
   const desc=o=>{if(buf.byteLength<o+112||dv.getUint8(o)!=0xE9||dv.getUint32(o+32,true)!=0xABCD5432)return null;
     const str=(a,n)=>td.decode(new Uint8Array(buf,o+a,n)).replace(/\0.*$/s,'');return{ver:str(48,32),proj:str(80,32)}};
-  for(const o of [0,0x110000]){const d=desc(o);if(d)return{blob:new Blob([buf.slice(o)]),ver:d.ver,proj:d.proj}}
+  for(const o of [0,0x110000]){const d=desc(o);if(d){const app=buf.slice(o);return{blob:new Blob([app]),sha:sha256(app),whole:sha256(buf),ver:d.ver,proj:d.proj}}}
   return null}
-async function otaUpload(blob,ver){
+async function otaUpload(blob,ver,sha){
   if(!confirm(`Firmware ${ver} installieren? Der Synth startet danach neu.`))return;
+  if(vcmp(ver,FW)<0&&!confirm(`Achtung: ${ver} ist älter als die installierte ${FW}. Ältere Firmware kennt neuere Einstellungen evtl. nicht. Trotzdem installieren?`))return;
+  if($('otaBackup').checked){try{await fullBackup(otaShow)}catch(e){if(!confirm('Sicherung fehlgeschlagen ('+e.message+'). Trotzdem installieren?'))return}}
   const pr=$('otaProg');pr.hidden=false;pr.value=0;otaShow(`Übertrage Firmware ${ver} …`);logEvent('Firmware-Update auf '+ver);
-  await new Promise(res=>{const x=new XMLHttpRequest();x.open('POST','/api/ota');
+  await new Promise(res=>{const x=new XMLHttpRequest();x.open('POST','/api/ota');if(sha)x.setRequestHeader('X-SHA256',sha);
     x.upload.onprogress=e=>{if(e.lengthComputable)pr.value=e.loaded/e.total};
-    x.onload=()=>{if(x.status==200){otaShow(`Firmware ${ver} installiert – der Synth startet neu und verbindet sich gleich wieder.`);pr.value=1}
+    x.onload=()=>{if(x.status==200){otaShow(`Firmware ${ver} installiert – der Synth startet neu und verbindet sich gleich wieder.`);pr.value=1;logEvent('SHA-256 '+(x.responseText.split(' ')[1]||''))}
       else otaShow(x.responseText||('Fehler '+x.status));res()};
     x.onerror=()=>{otaShow('Übertragung abgebrochen – die bisherige Firmware bleibt aktiv.');res()};
     x.send(blob)});
   setTimeout(()=>{pr.hidden=true},4000)}
 $('otaFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const a=appFromBin(await f.arrayBuffer());e.target.value='';
   if(!a||a.proj!=='esp32_usb_synth'){otaShow('Das ist keine MES-Firmware-Datei.');$('otaInstall').hidden=true;return}
-  otaBlob=a.blob;otaVer=a.ver;const c=vcmp(a.ver,FW);
-  otaShow(`Datei: Version ${a.ver} – installiert ist ${FW}`+(c>0?' (neuer)':c<0?' (älter!)':' (gleich)'));$('otaInstall').hidden=false};
-$('otaInstall').onclick=()=>otaBlob&&otaUpload(otaBlob,otaVer);
-let otaRepo=null,otaLatest='';
+  otaBlob=a;otaVer=a.ver;const c=vcmp(a.ver,FW);
+  otaShow(`Datei: Version ${a.ver} – installiert ist ${FW}`+(c>0?' (neuer)':c<0?' (älter!)':' (gleich)'));$('otaSha').textContent='SHA-256: '+a.whole;$('otaInstall').hidden=false};
+$('otaInstall').onclick=()=>{if(!otaBlob)return;const want=$('otaShaIn').value.trim().toLowerCase();
+  if(want&&want!==otaBlob.whole&&want!==otaBlob.sha){otaShow('SHA-256-Prüfsumme stimmt nicht – Datei beschädigt oder verändert. Nicht installiert.');return}
+  otaUpload(otaBlob.blob,otaVer,otaBlob.sha)};
+let otaRepo=null,otaLatest='',otaLatestSha='';
 $('otaCheck').onclick=async()=>{otaShow('Suche nach Updates …');$('otaGet').hidden=true;
   for(const r of GH_REPOS){try{const t=await(await fetch(`https://raw.githubusercontent.com/${r}/firmware/VERSION.txt?t=${Date.now()}`,{cache:'no-store'})).text();
-    const m=/MES Firmware\s+([\d.]+)/.exec(t);if(!m)continue;otaRepo=r;otaLatest=m[1];
+    const m=/MES Firmware\s+([\d.]+)/.exec(t);if(!m)continue;otaRepo=r;otaLatest=m[1];const h=/SHA256 esp32_usb_synth\.bin:\s*([0-9a-f]{64})/.exec(t);otaLatestSha=h?h[1]:'';
     const c=vcmp(otaLatest,FW);otaShow(c>0?`Neue Version ${otaLatest} verfügbar (installiert: ${FW}).`:`Aktuell: ${FW} ist die neueste Version.`);$('otaGet').hidden=c<=0;return}catch(e){}}
   otaShow('GitHub ist nicht erreichbar (kein Internet, Repo nicht öffentlich oder noch kein Build). Alternativ eine Datei wählen.')};
 $('otaGet').onclick=async()=>{if(!otaRepo)return;otaShow(`Lade Firmware ${otaLatest} von GitHub …`);
   try{const r=await fetch(`https://raw.githubusercontent.com/${otaRepo}/firmware/esp32_usb_synth.bin?t=${Date.now()}`,{cache:'no-store'});
     if(!r.ok)throw new Error(r.status);const a=appFromBin(await r.arrayBuffer());if(!a)throw new Error('ungültige Datei');
-    await otaUpload(a.blob,a.ver)}catch(e){otaShow('Download fehlgeschlagen: '+e.message)}};
+    if(otaLatestSha&&a.sha!==otaLatestSha){otaShow('SHA-256-Prüfsumme stimmt nicht – Datei beschädigt oder verändert. Nicht installiert.');return}
+    await otaUpload(a.blob,a.ver,a.sha)}catch(e){otaShow('Download fehlgeschlagen: '+e.message)}};
 
 /* ---------- Leistungsprotokoll ---------- */
 let FW='?',FWB='',LOG=[],logT0=0,logOn=false,logLastEng=-1;const LOGMAX=36000;
@@ -777,11 +928,14 @@ function connect(){
   ws.onmessage=e=>{for(const line of e.data.split('\n')){
     const a=line.split(' ');
     if(a[0]=='p'){const id=+a[1];if(id==0&&Math.round(+a[2])!==engine){reloadSoon();continue}const p=P[id];if(p)setLocal(p,+a[2])}
-    else if(a[0]=='preset'){logEvent('Preset '+a[1]);cur=+a[1];if(Math.floor(cur/BS)==bank)$('preset').value=cur%BS}
+    else if(a[0]=='preset'){logEvent('Preset '+a[1]);cur=+a[1];if(Math.floor(cur/BS)==bank)$('preset').value=cur%BS;favBtn()}
     else if((a[0]=='bok'||a[0]=='pok')&&waitAck){const w=waitAck;waitAck=null;w.res()}
-    else if(a[0]=='presets'){loadState()}
+    else if(a[0]=='presets'){NAMES=null;loadState()}
     else if(a[0]=='seqstep'){sqHighlight(+a[1]);if(SQ&&(+a[1]>=0)!==SQ.playing)sqPlayBtn(+a[1]>=0)}
     else if(a[0]=='seqreload'){sqLoad()}
+    else if(a[0]=='seqqueued'){const PS=SQ?SQ.pbs??128:128,n=SQ&&SQ.patterns[(+a[1])%PS];const q=$('sqnext');q.textContent='Als Nächstes: '+(n||((+a[1])%PS+1));q.hidden=false}
+    else if(a[0]=='perf'){perfLoad()}
+    else if(a[0]=='learn'){const pp=P[+a[2]];toast(`CC ${a[1]} → ${pp&&pp.label?pp.label:'Parameter '+a[2]}`);perfLoad()}
     else if(a[0]=='seq'){sqApply(a)}
     else if(a[0]=='stat'){logStat(a);$('voices').textContent=a[1]+(a[1]=='1'?' Stimme':' Stimmen');
       const u=$('usb');u.textContent=a[3]=='1'?'USB-Audio läuft':a[2]=='1'?'USB verbunden':'USB getrennt';u.className='pill'+(a[3]=='1'?' ok':'');
@@ -789,6 +943,7 @@ function connect(){
         c.textContent=`CPU ${a[4]} %`+(st&&res!==null?` · Reserve ${res.toFixed(1)} ms`:'')+(+a[6]?` · ${a[6]} Aussetzer`:'');
         c.title=`Rechenlast der Klangerzeugung im Mittel der letzten Sekunde`+(a.length>12?` (Engine ${a[12]} %, Effekte und Rest ${Math.max(0,+a[4]-+a[12])} %)`:'')+`; längster 1-ms-Block: ${a[5]} %. Reserve = Audio-Vorrat im Puffer (wenig Reserve → Gefahr von Knacksern).`;
         c.className='pill'+(ur>0||(st&&res!==null&&res<2)||+a[4]>=100?' bad':(+a[4]>=85||(st&&res!==null&&res<4))?' warn':'')}}
+    else if(a[0]=='otaok'){toast('Neue Firmware bestätigt.');$('otaInfo').textContent=`Installiert: ${FW}`}
     else if(a[0]=='msg')toast(line.slice(4));
     else if(a[0]=='err'){if(waitAck){const w=waitAck;waitAck=null;w.rej(new Error(line.slice(4)))}toast('⚠ '+line.slice(4))}
   }};
@@ -822,7 +977,11 @@ $('octup').onclick=()=>{[...held].forEach(off);oct=Math.min(8,oct+1);buildKb()};
 /* ---------- Sequencer ---------- */
 const NN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','H'];
 const noteName=n=>NN[n%12]+(Math.floor(n/12)-1);
-let SQ=null,sqStep=-1,sqCells=[],sqFlags={a:[],t:[]},sqCols=[];
+let SQ=null,sqStep=-1,sqCells=[],sqFlags={a:[],t:[]},sqCols=[],sqX={v:[],p:[],r:[]},sqPage=0;
+const SQX={v:{lab:'Vel',cyc:[0,40,64,90,110,127],txt:v=>v?String(v):'',k:2,max:127,fine:8},
+          p:{lab:'%',cyc:[0,75,50,25],txt:v=>v&&v<100?String(v):'',k:3,max:99,fine:5},
+          r:{lab:'×',cyc:[0,2,3,4],txt:v=>v>1?'×'+v:'',k:4,max:4,fine:1}};
+const SQCMD={v:'vel',p:'prob',r:'rat'};
 function sqBuild(){
   const g=$('sqgrid');g.innerHTML='';sqCells=[];sqCols=Array.from({length:16},()=>[]);
   for(let r=24;r>=0;r--){
@@ -835,8 +994,13 @@ function sqBuild(){
     const lab=document.createElement('div');lab.className='sql';lab.textContent=f=='a'?'Accent':'Tie';g.appendChild(lab);
     for(let s=0;s<16;s++){const c=document.createElement('div');c.className='sqf'+(f=='t'?' tie':'')+(s%4==0&&s?' beat':'');c.textContent=f.toUpperCase();c.dataset.s=s;c.dataset.f=f;g.appendChild(c);sqFlags[f][s]=c;sqCols[s].push(c)}
   }
-  $('sqlen').innerHTML='';for(let i=1;i<=16;i++)$('sqlen').add(new Option(i,i));
+  for(const x of ['v','p','r']){
+    const lab=document.createElement('div');lab.className='sql';lab.textContent=SQX[x].lab;g.appendChild(lab);sqX[x]=[];
+    for(let s=0;s<16;s++){const c=document.createElement('div');c.className='sqx'+(s%4==0&&s?' beat':'');c.dataset.s=s;c.dataset.x=x;g.appendChild(c);sqX[x][s]=c;sqCols[s].push(c)}
+  }
+  $('sqlen').innerHTML='';for(let i=1;i<=32;i++)$('sqlen').add(new Option(i,i));
   $('sqbase').innerHTML='';for(let n=24;n<=72;n++)$('sqbase').add(new Option(noteName(n),n));
+  $('sqreps').innerHTML='';for(let i=1;i<=16;i++)$('sqreps').add(new Option(i,i));
 }
 const DRUMN={35:'Bassdrum',36:'Bassdrum',37:'Rimshot',38:'Snare',39:'Clap',40:'Snare',41:'Tom tief',42:'Hi-Hat zu',43:'Tom tief',44:'Hi-Hat zu',
   45:'Tom mitte',46:'Hi-Hat offen',47:'Tom mitte',48:'Tom hoch',49:'Becken',50:'Tom hoch',51:'Becken',52:'Becken',55:'Becken',56:'Cowbell',57:'Becken',59:'Becken'};
@@ -845,41 +1009,70 @@ function sqLabels(){if(!SQ)return;const dr=engine==5;$('sqgrid').style.gridTempl
   document.querySelectorAll('#sqgrid .sql[data-r]').forEach(l=>{const r=+l.dataset.r,n=SQ.base+r,show=!dr||DPRIM.has(n);
   l.textContent=dr?(DRUMN[n]||''):noteName(n);l.style.display=show?'':'none';
   const blk=!dr&&[1,3,6,8,10].includes(n%12);sqCells[r].forEach(c=>{c.classList.toggle('blk',blk);c.style.display=show?'':'none'})})}
+const sqSt=c=>sqPage*16+c;   /* Spalte → Schritt */
+function sqRenderCol(c){
+  const s=sqSt(c),st=SQ.steps[s]||[0,0,0,0,0],[mask,fl]=st;
+  for(let r=0;r<25;r++)sqCells[r][c].classList.toggle('on',!!(mask&(1<<r)));
+  sqFlags.a[c].classList.toggle('on',!!(fl&1));sqFlags.t[c].classList.toggle('on',!!(fl&2));
+  for(const x of ['v','p','r']){const v=st[SQX[x].k]||0,e=sqX[x][c];e.textContent=SQX[x].txt(v);e.classList.toggle('set',!!SQX[x].txt(v))}
+  sqCols[c].forEach(e=>e.classList.toggle('off',s>=SQ.length));
+}
+function sqPageSet(pg){sqPage=pg;[...$('sqpage').children].forEach(b=>b.classList.toggle('on',+b.dataset.p==pg));if(SQ)for(let c=0;c<16;c++)sqRenderCol(c);sqHighlight(sqStep)}
 function sqRender(){
   if(!SQ)return;sqLabels();
-  for(let s=0;s<16;s++){const [mask,fl]=SQ.steps[s];
-    for(let r=0;r<25;r++)sqCells[r][s].classList.toggle('on',!!(mask&(1<<r)));
-    sqFlags.a[s].classList.toggle('on',!!(fl&1));sqFlags.t[s].classList.toggle('on',!!(fl&2));
-    sqCols[s].forEach(c=>c.classList.toggle('off',s>=SQ.length));
-  }
+  while(SQ.steps.length<32)SQ.steps.push([0,0,0,0,0]);
+  SQ.steps=SQ.steps.map(st=>{while(st.length<5)st.push(0);return st});
+  if(SQ.length<=16&&sqPage)sqPage=0;
+  $('sqpage').style.visibility=SQ.length>16?'':'hidden';
+  sqPageSet(sqPage);
   $('sqbpm').value=Math.round(SQ.bpm);$('sqswing').value=Math.round(SQ.swing*100);$('sqgate').value=Math.round(SQ.gate*100);
   $('sqlen').value=SQ.length;$('sqbase').value=SQ.base;sqPlayBtn(SQ.playing);$('sqclk').style.display=SQ.ext?'':'none';
-  const ps=$('sqpat'),sl=$('patSlot');ps.innerHTML='';sl.innerHTML='';
+  const ps=$('sqpat'),sl=$('patSlot'),ch=$('sqchain');ps.innerHTML='';sl.innerHTML='';ch.innerHTML='';
   const PB=SQ.pbank??0,PS=SQ.pbs??128;   /* Pattern-Bank = aktuelle Engine, Werte global (Bank*128+Platz) */
-  SQ.patterns.forEach((n,i)=>{const g=PB*PS+i,o=new Option(`${String(i+1).padStart(3,'0')}  ${n??'– leer –'}`,g);o.disabled=n==null;ps.add(o);sl.add(new Option(`${i+1}: ${n??'leer'}`,g))});
+  ch.add(new Option('– wiederholen –',-1));
+  SQ.patterns.forEach((n,i)=>{const g=PB*PS+i,o=new Option(`${String(i+1).padStart(3,'0')}  ${n??'– leer –'}`,g);o.disabled=n==null;ps.add(o);sl.add(new Option(`${i+1}: ${n??'leer'}`,g));
+    if(n!=null)ch.add(new Option(`${String(i+1).padStart(3,'0')}  ${n}`,g))});
   ps.value=Math.floor(SQ.slot/PS)==PB?SQ.slot:'';
+  ch.value=SQ.chain??-1;if(ch.value==='')ch.value=-1;$('sqreps').value=SQ.repeats||1;$('sqreps').disabled=(SQ.chain??-1)<0;
+  $('sqnext').hidden=true;
 }
-function sqPlayBtn(on){if(SQ&&SQ.playing!==on)logEvent(on?'Sequencer Start':'Sequencer Stop');const b=$('sqplay');b.textContent=on?'■ Stop':'▶ Start';b.classList.toggle('on',on);if(SQ)SQ.playing=on}
-function sqHighlight(s){if(sqStep>=0&&sqCols[sqStep])sqCols[sqStep].forEach(c=>c.classList.remove('cur'));sqStep=s;if(s>=0&&sqCols[s])sqCols[s].forEach(c=>c.classList.add('cur'))}
+function sqPlayBtn(on){if(SQ&&SQ.playing!==on)logEvent(on?'Sequencer Start':'Sequencer Stop');const b=$('sqplay');b.textContent=on?'■ Stop':'▶ Start';b.classList.toggle('on',on);if(SQ)SQ.playing=on;if(!on)$('sqnext').hidden=true}
+function sqHighlight(s){document.querySelectorAll('#sqgrid .cur').forEach(c=>c.classList.remove('cur'));sqStep=s;
+  if(s<0||!SQ)return;
+  if(SQ.length>16&&SQ.playing&&Math.floor(s/16)!=sqPage&&!sqPaintActive()){sqPageSet(Math.floor(s/16));return}   /* Seite folgt dem Lauf */
+  const c=s-sqPage*16;if(c>=0&&c<16&&sqCols[c])sqCols[c].forEach(e=>e.classList.add('cur'))}
 async function sqLoad(){try{SQ=await(await fetch('/api/seq',{cache:'no-store'})).json();sqRender()}catch(e){toast('Sequencer-Status konnte nicht geladen werden')}}
+function sqColOf(s){const c=s-sqPage*16;return c>=0&&c<16?c:-1}
 function sqApply(a){ /* Echo vom Gerät: "seq <cmd> ..." */
   if(!SQ)return;const c=a[1];
-  if(c=='cell'){const s=+a[2],r=+a[3],v=+a[4];SQ.steps[s][0]=v?SQ.steps[s][0]|(1<<r):SQ.steps[s][0]&~(1<<r);sqCells[r][s].classList.toggle('on',!!v)}
-  else if(c=='flag'){const s=+a[2],bit=a[3]=='a'?1:2,v=+a[4];SQ.steps[s][1]=v?SQ.steps[s][1]|bit:SQ.steps[s][1]&~bit;sqFlags[a[3]][s].classList.toggle('on',!!v)}
+  if(c=='cell'){const s=+a[2],r=+a[3],v=+a[4];SQ.steps[s][0]=v?SQ.steps[s][0]|(1<<r):SQ.steps[s][0]&~(1<<r);const k=sqColOf(s);if(k>=0)sqCells[r][k].classList.toggle('on',!!v)}
+  else if(c=='flag'){const s=+a[2],bit=a[3]=='a'?1:2,v=+a[4];SQ.steps[s][1]=v?SQ.steps[s][1]|bit:SQ.steps[s][1]&~bit;const k=sqColOf(s);if(k>=0)sqFlags[a[3]][k].classList.toggle('on',!!v)}
+  else if(c=='vel'||c=='prob'||c=='rat'){const x=c[0]=='v'?'v':c[0]=='p'?'p':'r',s=+a[2];SQ.steps[s][SQX[x].k]=+a[3];const k=sqColOf(s);if(k>=0)sqRenderCol(k)}
+  else if(c=='chain'){SQ.chain=+a[2];SQ.repeats=+a[3];$('sqchain').value=SQ.chain;$('sqreps').value=SQ.repeats;$('sqreps').disabled=SQ.chain<0}
   else if(c=='play'||c=='stop')sqPlayBtn(c=='play');
   else if(c=='bpm'){SQ.bpm=+a[2];$('sqbpm').value=Math.round(SQ.bpm)}
   else if(c=='swing'){SQ.swing=+a[2];$('sqswing').value=Math.round(SQ.swing*100)}
   else if(c=='gate'){SQ.gate=+a[2];$('sqgate').value=Math.round(SQ.gate*100)}
   else if(c=='len'||c=='base'){SQ[c=='len'?'length':'base']=+a[2];sqRender()}
 }
+function sqXset(x,c,v){const s=sqSt(c);v=Math.max(0,Math.min(SQX[x].max,Math.round(v)));if(x=='p'&&v>=100)v=0;
+  SQ.steps[s][SQX[x].k]=v;sqRenderCol(c);sendNow(`seq ${SQCMD[x]} ${s} ${v}`)}
 let sqPaint=null;
-$('sqgrid').addEventListener('pointerdown',e=>{const t=e.target;if(!t.dataset)return;
-  if(t.dataset.f){const s=+t.dataset.s,on=!t.classList.contains('on');t.classList.toggle('on',on);sendNow(`seq flag ${s} ${t.dataset.f} ${on?1:0}`);return}
+const sqPaintActive=()=>sqPaint!==null;
+$('sqgrid').addEventListener('pointerdown',e=>{const t=e.target;if(!t.dataset||!SQ)return;
+  if(t.dataset.x){const x=t.dataset.x,c=+t.dataset.s,cur=SQ.steps[sqSt(c)][SQX[x].k]||0,cy=SQX[x].cyc;let i=cy.indexOf(cur);sqXset(x,c,cy[(i+1)%cy.length]);return}
+  if(t.dataset.f){const s=sqSt(+t.dataset.s),bit=t.dataset.f=='a'?1:2,on=!t.classList.contains('on');t.classList.toggle('on',on);SQ.steps[s][1]=on?SQ.steps[s][1]|bit:SQ.steps[s][1]&~bit;sendNow(`seq flag ${s} ${t.dataset.f} ${on?1:0}`);return}
   if(t.dataset.r===undefined||t.dataset.s===undefined||!t.classList.contains('sqc'))return;
   $('sqgrid').setPointerCapture(e.pointerId);sqPaint=!t.classList.contains('on');sqToggle(t)});
 $('sqgrid').addEventListener('pointermove',e=>{if(sqPaint===null)return;const t=document.elementFromPoint(e.clientX,e.clientY);if(t&&t.classList&&t.classList.contains('sqc')&&t.classList.contains('on')!==sqPaint)sqToggle(t)});
 ['pointerup','pointercancel'].forEach(ev=>$('sqgrid').addEventListener(ev,()=>sqPaint=null));
-function sqToggle(t){const s=+t.dataset.s,r=+t.dataset.r;t.classList.toggle('on',sqPaint);sendNow(`seq cell ${s} ${r} ${sqPaint?1:0}`);
+$('sqgrid').addEventListener('wheel',e=>{const t=e.target;if(!t.dataset||!t.dataset.x||!SQ)return;e.preventDefault();const x=t.dataset.x,c=+t.dataset.s;
+  let v=SQ.steps[sqSt(c)][SQX[x].k]||0;if(x=='v'&&!v)v=92;if(x=='p'&&!v)v=100;if(x=='r'&&!v)v=1;sqXset(x,c,v-Math.sign(e.deltaY)*SQX[x].fine)},{passive:false});
+$('sqgrid').addEventListener('dblclick',e=>{const t=e.target;if(t.dataset&&t.dataset.x)sqXset(t.dataset.x,+t.dataset.s,0)});
+[...$('sqpage').children].forEach(b=>b.onclick=()=>sqPageSet(+b.dataset.p));
+$('sqchain').onchange=()=>{const v=+$('sqchain').value;$('sqreps').disabled=v<0;sendNow(`seq chain ${v} ${$('sqreps').value}`)};
+$('sqreps').onchange=()=>sendNow(`seq chain ${$('sqchain').value} ${$('sqreps').value}`);
+function sqToggle(t){const s=sqSt(+t.dataset.s),r=+t.dataset.r;t.classList.toggle('on',sqPaint);sendNow(`seq cell ${s} ${r} ${sqPaint?1:0}`);
   if(SQ)SQ.steps[s][0]=sqPaint?SQ.steps[s][0]|(1<<r):SQ.steps[s][0]&~(1<<r);
   if(sqPaint&&!(SQ&&SQ.playing))sendNow(`n ${SQ.base+r} 90`),setTimeout(()=>sendNow(`n ${SQ.base+r} 0`),180)}
 $('sqplay').onclick=()=>sendNow(SQ&&SQ.playing?'seq stop':'seq play');
@@ -888,13 +1081,96 @@ $('sqswing').oninput=e=>pending.set('sw',()=>`seq swing ${e.target.value/100}`);
 $('sqgate').oninput=e=>pending.set('gt',()=>`seq gate ${e.target.value/100}`);
 $('sqlen').onchange=e=>sendNow(`seq len ${e.target.value}`);
 $('sqbase').onchange=e=>sendNow(`seq base ${e.target.value}`);
-$('sqpat').onchange=e=>sendNow(`seq load ${e.target.value}${$('sqsound').checked?'':' nosound'}`);
+$('sqpat').onchange=e=>sendNow(`seq ${SQ&&SQ.playing&&$('sqqueue').checked?'queue':'load'} ${e.target.value}${$('sqsound').checked?'':' nosound'}`);
 $('sqclear').onclick=()=>{if(confirm('Alle Töne im Pattern löschen?'))sendNow('seq clear')};
 $('sqsave').onclick=()=>{const PB=SQ?SQ.pbank??0:0,PS=SQ?SQ.pbs??128:128;$('patSlot').value=SQ&&Math.floor(SQ.slot/PS)==PB?SQ.slot:PB*PS;$('patName').value=SQ?SQ.name:'';$('dlgPat').showModal()};
 $('patSlot').onchange=e=>$('patName').value=SQ&&SQ.patterns[e.target.value%(SQ.pbs??128)]||'';
 $('patCancel').onclick=()=>$('dlgPat').close();
 $('patOk').onclick=()=>{const n=$('patName').value.replace(/[\n\t"\\]/g,'').trim();sendNow(`seq save ${$('patSlot').value} ${n}`);$('dlgPat').close()};
 addEventListener('keydown',e=>{if(e.code=='Space'&&!document.querySelector('dialog[open]')&&!['INPUT','SELECT','BUTTON'].includes(e.target.tagName)){e.preventDefault();$('sqplay').click()}});
+
+/* ---------- Preset-Browser, Favoriten, Zufall und Variation ---------- */
+const CATS=[['Bass',/bass|sub\b|reese|808|wub|bottom|low\b/i],['Lead',/lead|solo|sync|scream|whistle|hero/i],['Pad',/pad|field|cloud|haze|aurora|drift|ether|swell|warm field/i],
+  ['Keys',/keys|piano|\bep\b|e-piano|clav|harpsi|celesta|suitcase|tine|rhodes|wurl/i],['Pluck',/pluck|pizz|harp|guitar|koto|banjo|mandolin|sitar|lute|oud|ukulele|zither|shamisen|bouzouki|guzheng|dulcimer|string\b|steel/i],
+  ['Bell & Mallet',/bell|chime|glock|marimba|vibe|vibraphone|xylo|kalimba|mbira|gamelan|crotale|balafon|mallet|tubular|gong|bowl/i],
+  ['Strings & Brass',/strings?|violin|viola|cello|ensemble|orchestra|brass|horn|trumpet|trombone|tuba|fanfare|sax|reed/i],
+  ['Organ',/organ|drawbar|church|principal|diapason|plenum|mixture|calliope|rotary/i],['Chord',/chord|stab|stack/i],['Arp & Seq',/arp|seq|gate|pulse|groove/i],
+  ['Drums',/kit|kick|snare|hat|tom|clap|perc|drum|conga|bongo|cowbell|rim|shaker|break/i],['FX & Exp',/^exp |fx|noise|laser|zap|siren|alien|ufo|glitch|chaos|wind|rain|storm|explosion|sci-fi|robot/i],
+  ['Ambient',/ambient|drone|space|shimmer|nebula|galaxy|infinite|endless|gen\b|generat/i]];
+const ENGCAT={5:'Drums',10:'Organ',12:'Ambient'};
+let FAV=new Set(),brCat='',brAll=null;try{FAV=new Set(JSON.parse(localStorage.getItem('mesFav')||'[]'))}catch(e){}
+const favSave=()=>{try{localStorage.setItem('mesFav',JSON.stringify([...FAV]))}catch(e){}};
+function catsOf(name,b){const c=CATS.filter(([_,r])=>r.test(name)).map(x=>x[0]);if(ENGCAT[b]&&!c.includes(ENGCAT[b]))c.push(ENGCAT[b]);return c}
+function favBtn(){const on=cur>=0&&FAV.has(cur);$('fav').textContent=on?'★':'☆';$('fav').classList.toggle('on',on)}
+$('fav').onclick=()=>{if(cur<0)return;FAV.has(cur)?FAV.delete(cur):FAV.add(cur);favSave();favBtn()};
+async function brOpen(){$('dlgBrowse').showModal();$('brInfo').textContent='Lade Presets …';
+  if(!NAMES)await namesLoad();brAll=[];(NAMES||[]).forEach((bk,b)=>bk.forEach((n,i)=>{if(n!=null)brAll.push({i:b*BS+i,b,n,c:catsOf(n,b)})}));
+  const cs=$('brCats');cs.innerHTML='';[['','Alle'],['fav','★ Favoriten'],...CATS.map(c=>[c[0],c[0]])].forEach(([k,l])=>{const bt=document.createElement('button');bt.textContent=l;bt.dataset.k=k;
+    bt.onclick=()=>{brCat=k;brRender()};cs.appendChild(bt)});brRender();$('brQ').focus()}
+function brRender(){if(!brAll)return;const q=$('brQ').value.trim().toLowerCase(),bankOnly=$('brScope').value=='bank',en=engNames();
+  [...$('brCats').children].forEach(b=>b.classList.toggle('on',b.dataset.k==brCat));
+  const list=brAll.filter(p=>(!bankOnly||p.b==bank)&&(!q||p.n.toLowerCase().includes(q)||(en[p.b]||'').toLowerCase().includes(q))&&
+    (!brCat||(brCat=='fav'?FAV.has(p.i):p.c.includes(brCat))));
+  const L=$('brList');L.innerHTML='';const frag=document.createDocumentFragment();
+  for(const p of list.slice(0,400)){const r=document.createElement('div');r.className='br'+(p.i==cur?' cur':'');
+    r.innerHTML=`<button class="st${FAV.has(p.i)?' on':''}">${FAV.has(p.i)?'★':'☆'}</button><span></span><span class="e"></span>`;
+    r.children[1].textContent=p.n;r.children[2].textContent=`${en[p.b]||''} · ${p.i%BS+1}`;
+    r.children[0].onclick=e=>{e.stopPropagation();FAV.has(p.i)?FAV.delete(p.i):FAV.add(p.i);favSave();brRender();favBtn()};
+    r.onclick=()=>{sendNow('load '+p.i);cur=p.i;brRender()};frag.appendChild(r)}
+  L.appendChild(frag);$('brInfo').textContent=`${list.length} Presets`+(list.length>400?' (die ersten 400 – Suche eingrenzen)':'')}
+$('browse').onclick=brOpen;$('brClose').onclick=()=>$('dlgBrowse').close();
+$('brQ').oninput=brRender;$('brScope').onchange=brRender;
+/* Zufall/Variation: nur die Klangregler der Engine; Pegel bleiben in einem hörbaren Bereich */
+function soundParams(){return P.filter(p=>p.id>=EBASE&&p.name&&els[p.id])}
+const LEVELISH=/lvl|level|vol|gain|mix|amp|sustain|_s$|drone|out/i;
+$('rnd').onclick=()=>{for(const p of soundParams()){let v;
+    if(p.curve==2){v=p.min+Math.floor(Math.random()*(p.max-p.min+1))}
+    else{let n=Math.random();if(LEVELISH.test(p.name))n=0.35+0.6*n;v=n2v(p,n)}
+    setFromUser(p,v)}
+  logEvent('Zufallsklang');toast('Zufallsklang – gefällt er, mit „Speichern“ sichern')};
+$('mut').onclick=()=>{for(const p of soundParams()){if(p.curve==2)continue;
+    const n=clamp01(v2n(p,p.val)+(Math.random()*2-1)*0.12);setFromUser(p,n2v(p,n))}
+  logEvent('Variation');toast('Variation erzeugt')};
+
+/* ---------- Spielhilfen: Arpeggiator, Layer/Split, MIDI-Learn ---------- */
+let PF=null,NAMES=null,LEARN=false;
+async function perfLoad(){try{PF=await getJSON('/api/perf');perfRender()}catch(e){}}
+function perfRender(){if(!PF)return;
+  $('arpOn').classList.toggle('on',!!PF.arp);$('arpMode').value=PF.arpmode;$('arpRate').value=PF.arprate;$('arpOct').value=PF.arpoct;
+  $('arpGate').value=Math.round(PF.arpgate*100);$('arpLatch').classList.toggle('on',!!PF.arplatch);
+  $('layMode').value=PF.layer;$('laySplit').value=PF.split;$('layOct').value=PF.layeroct;$('layLvl').value=Math.round(PF.layerlvl*100);
+  $('laySplitL').style.display=PF.layer==2?'':'none';
+  const lb=$('layB');if(![...lb.options].some(o=>+o.value==PF.layerb))lb.add(new Option(PF.layerbname||('Preset '+PF.layerb),PF.layerb));lb.value=PF.layerb;
+  const bEng=PF.layerb>=0?Math.floor(PF.layerb/BS):-1;
+  $('layWarn').textContent=PF.layer&&PF.layerb<0?'Sound B wählen':PF.layer&&bEng==engine?'Sound B nutzt dieselbe Engine wie A – B ist stumm':'';
+  $('midiOut').checked=!!PF.midiout;
+  const ll=$('learnList');ll.innerHTML='';
+  for(const [cc,pid] of PF.learn){const c=document.createElement('span');c.className='chip';const pp=P[pid];
+    c.innerHTML=`CC ${cc} → ${pp&&pp.label?pp.label:'#'+pid}<button title="Zuordnung löschen">✕</button>`;c.querySelector('button').onclick=()=>sendNow(`unlearn ${pid}`);ll.appendChild(c)}
+  document.querySelectorAll('[data-pid].armed').forEach(e=>e.classList.remove('armed'));
+  if(PF.learnarm>=0)document.querySelectorAll(`[data-pid="${PF.learnarm}"]`).forEach(e=>e.classList.add('armed'));
+}
+async function namesLoad(){if(NAMES)return;try{NAMES=await getJSON('/api/names')}catch(e){return}
+  const lb=$('layB'),cur=lb.value;lb.innerHTML='';lb.add(new Option('– keiner –',-1));
+  NAMES.forEach((bank,b)=>{const g=document.createElement('optgroup');g.label=engNames()[b]||('Bank '+(b+1));
+    bank.forEach((n,i)=>{if(n!=null)g.appendChild(new Option(n,b*BS+i))});if(g.children.length)lb.appendChild(g)});
+  lb.value=cur}
+const perfSet=(k,v)=>sendNow(`perf ${k} ${v}`);
+$('arpOn').onclick=()=>perfSet('arp',PF&&PF.arp?0:1);
+$('arpLatch').onclick=()=>perfSet('arplatch',PF&&PF.arplatch?0:1);
+$('arpMode').onchange=e=>perfSet('arpmode',e.target.value);$('arpRate').onchange=e=>perfSet('arprate',e.target.value);$('arpOct').onchange=e=>perfSet('arpoct',e.target.value);
+$('arpGate').oninput=e=>pending.set('ag',()=>`perf arpgate ${e.target.value/100}`);
+$('layMode').onchange=e=>{perfSet('layer',e.target.value);if(+e.target.value)namesLoad()};
+$('layB').onfocus=$('layB').onpointerdown=()=>namesLoad();
+$('layB').onchange=e=>perfSet('layerb',e.target.value);
+$('laySplit').onchange=e=>perfSet('split',e.target.value);$('layOct').onchange=e=>perfSet('layeroct',e.target.value);
+$('layLvl').oninput=e=>pending.set('ll',()=>`perf layerlvl ${e.target.value/100}`);
+$('midiOut').onchange=e=>perfSet('midiout',e.target.checked?1:0);
+for(let n=24;n<=96;n++)$('laySplit').add(new Option(noteName(n),n));
+$('learnBtn').onclick=()=>{LEARN=!LEARN;$('learnBtn').classList.toggle('on',LEARN);document.body.classList.toggle('learning',LEARN);
+  if(!LEARN&&PF&&PF.learnarm>=0)sendNow('learn -1');if(LEARN)toast('Regler anklicken, dann am Controller bewegen')};
+document.addEventListener('pointerdown',e=>{if(!LEARN)return;const t=e.target.closest&&e.target.closest('[data-pid]');if(!t)return;
+  e.preventDefault();e.stopPropagation();sendNow(`learn ${t.dataset.pid}`)},true);
 sqBuild();
 buildKb();connect();
 </script>

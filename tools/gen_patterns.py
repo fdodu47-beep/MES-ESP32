@@ -22,6 +22,7 @@ PER_BANK = 128
 ENG = ['ENG_VA', 'ENG_MONO', 'ENG_ACID', 'ENG_DCO', 'ENG_FM', 'ENG_DRUM', 'ENG_STR', 'ENG_WT', 'ENG_MACRO',
        'ENG_PLUCK', 'ENG_ORGAN', 'ENG_CHIP', 'ENG_AMB']
 R = random.Random(20261204)
+R2 = random.Random(20261205)   # nur für Velocity/Wahrscheinlichkeit/Ratchet und 32-Schritt-Varianten (ändert R nicht)
 
 
 def ch(*xs):
@@ -298,6 +299,43 @@ def p_drums(e, genre):
     return steps, 36, 0.5, R.uniform(*bpm), swing
 
 
+def humanize_drums(steps, genre):
+    """Ab 0.11: Hi-Hat-Dynamik, Ghost-Notes mit Wahrscheinlichkeit, Ratchets (Trap-Hats, Wirbel)."""
+    out = []
+    for i, st in enumerate(steps):
+        if st == '-':
+            # Ghost-Snare: leise und nur manchmal
+            if genre not in ('Ambient', 'Dub', 'Minimal') and i % 2 == 1 and R2.random() < 0.12:
+                st = f'2v{R2.randrange(36, 52)}p{R2.choice((35, 50, 60))}'
+            out.append(st)
+            continue
+        rows = [int(x) for x in re.findall(r'\d+', st.split('a')[0].split('t')[0])]
+        hat_only = rows and all(r in (6, 10) for r in rows)
+        if hat_only:
+            st += f'v{(100 if i % 4 == 0 else 78 if i % 2 == 0 else 58) + R2.randrange(-6, 7)}'
+            if genre == 'Trap' and R2.random() < 0.3:
+                st += f'r{R2.choice((2, 3, 3, 4))}'
+            elif genre in ('Techno', 'House', 'Garage', 'Breakbeat') and i % 2 == 1 and R2.random() < 0.18:
+                st += 'p70'
+            elif R2.random() < 0.05:
+                st += 'r2'
+        out.append(st)
+    return out
+
+
+def variant32(steps, drums=False):
+    """Zweiter Takt als Variation: Frage-Antwort bzw. Fill am Ende."""
+    b = list(steps)
+    if drums:
+        b[12:16] = ['2v70', '2v80r2', '2v96r3', '0,2,13a']
+    else:
+        src = [x for x in steps[4:8]]
+        b[12:16] = src
+        if b[0] != '-' and 'a' not in b[0]:
+            b[0] += 'a'
+    return list(steps) + b
+
+
 # ---------------------------------------------------------------- Zusammenstellung je Engine
 def bank_plan(e):
     """Liste (Gewicht, Name, Funktion, Stichwörter für den Klang, Tempo-Bereich, Swing)."""
@@ -384,6 +422,9 @@ def main():
                     bpm = R.uniform(*tempo)
                     sw = swing if swing is not None else ch(0, 0, 0.06, 0.12)
                 slot = pick(e, *keys, exp=label.startswith('Exp'))
+                if e == 5:
+                    steps = humanize_drums(steps, label)
+                long32 = len(steps) == 16 and R2.random() < (0.25 if e == 5 else 0.15 if label in ('Melody', 'Bass', 'Arp', 'Ostinato', 'Acid') else 0)
                 name = f'{label} {k + 1}' if label in ('Exp', 'Exp Acid', 'Exp Ambient') else f'{label} {DESCR[k % len(DESCR)]}'
                 if k >= len(DESCR):
                     name += f' {k // len(DESCR) + 1}'
@@ -391,6 +432,8 @@ def main():
                 while name in used:
                     name = name[:16] + f' {R.randrange(10, 99)}'
                 used.add(name)
+                if long32:
+                    steps = variant32(steps, drums=(e == 5))
                 st = ', '.join(f'"{s}"' for s in steps)
                 lines.append(f'    {{ "{name}", {round(bpm)}, {sw:.2f}f, {gate:.2f}f, {base}, PRESET_INDEX({ENG[e]}, {slot}),')
                 lines.append(f'      {{ {st} }} }},')

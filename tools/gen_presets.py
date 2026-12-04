@@ -492,7 +492,7 @@ def bank_fm(b):
               'Classic EP', 'Mellow EP', 'Suitcase', 'Pop EP'], epiano),
         (16, ['Solid Bass', 'FM Sub', 'Eighties Bass', 'Wood Bass', 'Pick Bass', 'Synth FM Bass', 'Punch FM', 'Funk FM',
               'Rubber FM', 'Thump'], bass),
-        (16, ['FM Bell', 'Tubular', 'Crystal FM', 'Chime FM', 'Glocken FM', 'Ice Bell', 'Temple', 'Gamelan', 'Bell Tree',
+        (16, ['FM Bell', 'Tubular', 'Crystal FM', 'Chime FM', 'FM Bells', 'Ice Bell', 'Temple', 'Gamelan', 'Bell Tree',
               'Celesta FM'], bell),
         (16, ['FM Pad', 'Warm FM Pad', 'Digi Pad', 'Air FM', 'Choir FM', 'Glass Choir', 'Soft FM', 'Wave FM',
               'Dream FM', 'Shimmer FM'], pad),

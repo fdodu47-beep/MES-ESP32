@@ -54,6 +54,10 @@ int audio_engine_pct(void);
 /* intern (usb_descriptors.c) */
 void usb_desc_init_serial(void);
 
+/* MIDI an den Rechner senden (Noten vom Sequencer/Arpeggiator). Nur aus EINER Task aufrufen
+ * (Audio-Task); wird gepuffert und von der MIDI-Task verschickt. */
+void usb_midi_send(uint8_t status, uint8_t d1, uint8_t d2);
+
 #ifdef __cplusplus
 }
 #endif

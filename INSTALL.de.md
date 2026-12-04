@@ -51,6 +51,7 @@ Ab Version 0.10.0 brauchst du für Updates kein Kabel mehr: **⚙ Einstellungen 
 - **Nach Update suchen** fragt bei GitHub nach einer neueren Version und spielt sie auf Wunsch direkt ein (der Rechner braucht dafür Internet).
 - Oder **Datei wählen** und `esp32_usb_synth.bin` bzw. `esp32-usb-synth-komplett.bin` auswählen, dann **Installieren**.
 - Presets, Patterns und WLAN bleiben erhalten. Klappt etwas nicht, startet die bisherige Firmware.
+- Die Firmware wird mit SHA-256 geprüft, vorher wird eine Komplettsicherung heruntergeladen. Ab 0.11 läuft neue Firmware zuerst auf Probe; startet sie nicht stabil, kehrt der Synth von selbst zur bisherigen zurück (dafür 0.11 einmal per Kabel flashen).
 
 Flashen per Kabel (Schritt 1) löscht dagegen immer den ganzen Speicher. Vorher unter **Bänke → Komplettsicherung herunterladen** sichern.
 

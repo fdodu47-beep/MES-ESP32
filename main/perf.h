@@ -1,0 +1,16 @@
+#pragma once
+/*
+ * Spielhilfen-Einstellungen (global, unabhängig vom Preset): Arpeggiator, Layer/Split,
+ * MIDI-Ausgang und MIDI-Learn. Werden im NVS (Namensraum "perf") gespeichert.
+ */
+#include <stddef.h>
+#include <stdbool.h>
+
+void   perf_init(void);                               /* laden und anwenden (nach synth_init/presets) */
+bool   perf_set(const char *key, float value);        /* z. B. "arp" 1, "arprate" 3, "layerb" 517 */
+size_t perf_json(char *buf, size_t cap);              /* {"arp":..,"learn":[[cc,param],..]} */
+bool   perf_midi_out(void);
+/* Regelmäßig aus einer Task aufrufen: speichert verzögert, meldet gelernte CCs.
+ * Liefert eine Meldung für die Weboberfläche (oder NULL). */
+const char *perf_poll(void);
+void   perf_learn_clear(int param);                   /* Zuordnung(en) eines Parameters löschen, -1 = alle */

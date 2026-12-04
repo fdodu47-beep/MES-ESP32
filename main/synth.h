@@ -222,6 +222,41 @@ uint32_t synth_take_engine_us(void);
 /* Statistik */
 int synth_active_voices(void);
 
+/* ------------------------------------------------------------------------ */
+/* Spielhilfen: Arpeggiator, Layer/Split, MIDI-Learn (global, nicht im Preset) */
+/* ------------------------------------------------------------------------ */
+enum { ARP_UP, ARP_DOWN, ARP_UPDOWN, ARP_RANDOM, ARP_ORDER, ARP_CHORD, ARP_MODES };
+enum { ARP_R4, ARP_R8, ARP_R8T, ARP_R16, ARP_R16T, ARP_R32, ARP_RATES };
+enum { LAYER_OFF, LAYER_LAYER, LAYER_SPLIT };
+
+typedef struct {
+    uint8_t arp_on, arp_mode, arp_rate, arp_oct, arp_latch;   /* arp_oct 1..4 */
+    float   arp_gate;                                         /* 0.05..1 */
+    uint8_t layer_mode, split;                                /* split: erste Note von Sound A */
+    int8_t  layer_oct;                                        /* Transponierung von Sound B in Oktaven */
+    float   layer_level;                                      /* 0..1.5 */
+} synth_perf_t;
+
+void synth_perf_defaults(synth_perf_t *p);
+void synth_set_perf(const synth_perf_t *p);         /* Thread-sicher, wirkt ab dem nächsten Block */
+void synth_get_perf(synth_perf_t *p);
+/* Sound B für Layer/Split: komplette Parameter eines Presets (Index 0 = Engine). NULL = kein Sound B. */
+void synth_set_layer_params(const float *values);
+/* -1 = Sound B aus (keiner gewählt oder gleiche Engine wie Sound A), sonst Engine von B */
+int  synth_layer_engine(void);
+/* Tempo für den Arpeggiator (BPM), z. B. vom Sequencer oder der MIDI-Clock */
+void synth_set_tempo(float bpm);
+/* Vom Arpeggiator erzeugte Noten zusätzlich melden (z. B. als MIDI an den Rechner). Läuft im Audio-Task. */
+void synth_set_note_out(void (*fn)(uint8_t status, uint8_t note, uint8_t vel));
+
+/* MIDI-Learn: CC → Parameter (gilt für Sound A). -1 = keine Zuordnung. */
+void synth_learn_arm(int param);                    /* nächster eingehender CC wird diesem Parameter zugeordnet; -1 = abbrechen */
+int  synth_learn_armed(void);
+void synth_learn_set(uint8_t cc, int param);
+int  synth_learn_get(uint8_t cc);
+/* Liefert eine neue Zuordnung (cc | param << 8) aus dem Audio-Task, sonst -1 */
+int  synth_learn_take_event(void);
+
 #ifdef __cplusplus
 }
 #endif

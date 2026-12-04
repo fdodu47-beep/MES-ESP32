@@ -46,9 +46,11 @@ int main(void)
             int i = SEQ_INDEX(b, k);
             if (!seq_factory_get(i, &p)) continue;
             printf("%s{\"index\":%d,\"name\":", firstp ? "" : ",", i); str(p.name);
-            printf(",\"bpm\":%g,\"swing\":%g,\"gate\":%g,\"length\":%d,\"base\":%d,\"preset\":%d,\"steps\":[",
-                   p.bpm, p.swing, p.gate, p.length, p.base_note, p.preset);
-            for (int s = 0; s < SEQ_STEPS; s++) printf("%s[%u,%u]", s ? "," : "", (unsigned)p.steps[s].notes, (unsigned)p.steps[s].flags);
+            printf(",\"bpm\":%g,\"swing\":%g,\"gate\":%g,\"length\":%d,\"base\":%d,\"preset\":%d,\"chain\":%d,\"repeats\":%d,\"steps\":[",
+                   p.bpm, p.swing, p.gate, p.length, p.base_note, p.preset, p.chain, p.repeats ? p.repeats : 1);
+            for (int s = 0; s < SEQ_STEPS; s++)
+                printf("%s[%u,%u,%u,%u,%u]", s ? "," : "", (unsigned)p.steps[s].notes, (unsigned)p.steps[s].flags,
+                       (unsigned)p.steps[s].vel, (unsigned)p.steps[s].prob, (unsigned)p.steps[s].ratchet);
             printf("]}");
             firstp = 0;
         }

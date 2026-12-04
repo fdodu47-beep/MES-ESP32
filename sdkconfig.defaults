@@ -33,3 +33,8 @@ CONFIG_HTTPD_MAX_REQ_HDR_LEN=1024
 
 # WLAN-Tasks auf Kern 0 (Audio/USB laufen auf Kern 1)
 CONFIG_ESP_WIFI_TASK_PINNED_TO_CORE_0=y
+
+# Absicherung beim Update über WLAN: neue Firmware läuft erst auf Probe und wird nach
+# stabilem Start bestätigt, sonst setzt der Bootloader auf die vorherige zurück.
+# Wirkt ab dem nächsten Flashen per Kabel (der Bootloader wird per WLAN nicht ersetzt).
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y

@@ -2,7 +2,8 @@
  * Beispiel-Patterns für den Sequencer.
  *
  * Schreibweise je Schritt: Zeilen (0 = Grundton, 12 = Oktave höher)
- * durch Komma getrennt, dahinter optional 'a' (Accent) und/oder 't' (Tie).
+ * durch Komma getrennt, dahinter optional 'a' (Accent) und/oder 't' (Tie),
+ * 'v<n>' Velocity, 'p<n>' Wahrscheinlichkeit in %, 'r<n>' Ratchet (2-4).
  * "-" = Pause.  Beispiel: "0,7,12a" = Akkord mit Accent.
  * Tie auf einen anderen Ton = Slide (Mono-Engines gleiten legato hinüber).
  *
@@ -121,6 +122,14 @@ static void parse_step(const char *s, seq_step_t *st)
             long row = strtol(s, &end, 10);
             if (row >= 0 && row < SEQ_ROWS) st->notes |= 1u << row;
             s = end;
+        } else if ((*s == 'v' || *s == 'p' || *s == 'r') && s[1] >= '0' && s[1] <= '9') {
+            char k = *s;
+            char *end;
+            long v = strtol(s + 1, &end, 10);
+            if (k == 'v') st->vel = (uint8_t)(v < 1 ? 1 : v > 127 ? 127 : v);
+            else if (k == 'p') st->prob = (uint8_t)(v <= 0 || v >= 100 ? 0 : v);
+            else st->ratchet = (uint8_t)(v <= 1 ? 0 : v > 4 ? 4 : v);
+            s = end;
         } else {
             if (*s == 'a') st->flags |= SEQ_F_ACCENT;
             if (*s == 't') st->flags |= SEQ_F_TIE;
@@ -142,7 +151,11 @@ bool seq_factory_get(int index, seq_pattern_t *out)
     out->bpm = f->bpm;
     out->swing = f->swing;
     out->gate = f->gate;
-    out->length = SEQ_STEPS;
+    int len = 0;
+    while (len < SEQ_STEPS && f->steps[len]) len++;
+    out->length = (uint8_t)(len ? len : 16);
+    out->chain = -1;
+    out->repeats = 1;
     out->base_note = f->base;
     out->preset = f->preset;
     for (int i = 0; i < SEQ_STEPS; i++) parse_step(f->steps[i], &out->steps[i]);

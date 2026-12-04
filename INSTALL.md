@@ -50,6 +50,7 @@ From version 0.10.0 on you no longer need a cable for updates: **⚙ Settings �
 - **Check for updates** asks GitHub for a newer version and installs it directly if you want (the computer needs internet access for this).
 - Or **Choose file**, select `esp32_usb_synth.bin` or `esp32-usb-synth-komplett.bin`, then **Install**.
 - Presets, patterns and Wi-Fi settings are kept. If something goes wrong, the previous firmware keeps running.
+- The firmware is checked with SHA-256 and a full backup is downloaded beforehand. From 0.11 on, new firmware first runs on trial and the synth returns to the previous one by itself if it does not start stably (flash 0.11 once by cable for this).
 
 Flashing by cable (step 1), however, always erases the entire memory. Back up first with **Banks → Download full backup**.
 

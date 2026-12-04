@@ -2,7 +2,7 @@
 
 **Deutsch** · [English](README.md)
 
-Version **0.10.2** (siehe `VERSION`) · Funktionen: `FEATURES.de.md` · Änderungen: `CHANGELOG.de.md` · Pläne: `ROADMAP.de.md` · Installation: `INSTALL.de.md` · Firmware-Download: [Releases](https://github.com/fdodu47-beep/MES-ESP32/releases/latest) · Hörprobe: `docs/MES-demo-sounds.mp3` (je Engine 4 Werks-Patterns mit ihrem Sound, erzeugt mit `test/demo_sounds.c`)
+Version **0.11.0** (siehe `VERSION`) · Funktionen: `FEATURES.de.md` · Änderungen: `CHANGELOG.de.md` · Pläne: `ROADMAP.de.md` · Installation: `INSTALL.de.md` · Firmware-Download: [Releases](https://github.com/fdodu47-beep/MES-ESP32/releases/latest) · Hörprobe: `docs/MES-demo-sounds.mp3` (je Engine 4 Werks-Patterns mit ihrem Sound, erzeugt mit `test/demo_sounds.c`)
 
 **MES** ist ein Synthesizer mit **dreizehn umschaltbaren Klangerzeugungen** für den **ESP32-S3**:
 
@@ -11,7 +11,8 @@ Version **0.10.2** (siehe `VERSION`) · Funktionen: `FEATURES.de.md` · Änderun
 
 - **Audio über USB:** Der Synth meldet sich als USB-Soundkarte (UAC2, 48 kHz, 16 Bit, Stereo) an und erscheint in der DAW als Aufnahmequelle „MES“.
 - **MIDI über USB:** treiberloses USB-MIDI-Gerät (Noten, Velocity, Pitchbend, Modwheel, Sustain, CCs, Bank Select, Program Change).
-- **Step-Sequencer im Gerät:** 16 Schritte, Akkorde, Accent und Tie (bei Mono-Engines = Slide), Swing, synchron zur DAW per MIDI-Clock. **Je Engine 128 eigene Patterns**, alle mit Werks-Patterns belegt, die zum Klang der Engine passen (Basslinien, Arpeggios, Akkorde, Flächen, Melodien, Drum-Grooves, Drones …). Drum-Ansicht mit Instrumentnamen.
+- **Step-Sequencer im Gerät:** bis 32 Schritte, Akkorde, Accent und Tie (bei Mono-Engines = Slide), Velocity, Wahrscheinlichkeit und Ratchets je Schritt, Pattern-Ketten, Swing, synchron zur DAW per MIDI-Clock. **Je Engine 128 eigene Patterns**, alle mit Werks-Patterns belegt, die zum Klang der Engine passen (Basslinien, Arpeggios, Akkorde, Flächen, Melodien, Drum-Grooves, Drones …). Drum-Ansicht mit Instrumentnamen.
+- **Spielhilfen:** Arpeggiator für alle Engines, Layer/Split mit zweiter Engine, MIDI-Learn, Noten von Sequencer/Arpeggiator als MIDI an die DAW, Preset-Browser mit Kategorien und Favoriten, Zufallsklang und Variation.
 - **Weboberfläche über WLAN:** pro Engine ein eigenes Bedienfeld, Preset- und Pattern-Bänke, Sequencer-Raster, Klaviatur, WLAN-Einstellungen, Lastanzeige und Leistungsprotokoll, **Englisch (Standard) oder Deutsch** (⚙ → Language / Sprache). Eine **Vorschau ohne Gerät** mit dem echten Klang gibt es als HTML-Datei (siehe unten).
 - **Firmware-Update über WLAN:** neue Firmware direkt in der Weboberfläche einspielen, mit Updateprüfung bei GitHub. Presets, Patterns und WLAN bleiben erhalten.
 - Kein Treiber nötig unter Windows 10/11, macOS und Linux.
@@ -53,9 +54,9 @@ Die Engine-Namen sind bewusst neutral gehalten; die Vorbilder sind eingetragene 
 
 | Eigenschaft | Details |
 |---|---|
-| Raster | 16 Schritte × 25 Töne (2 Oktaven ab frei wählbarem Grundton), mehrere Töne pro Schritt = Akkorde |
-| Pro Schritt | Accent (Velocity 127 statt 92), Tie (gleicher Ton hält in den nächsten Schritt; ein anderer Ton wird angeschlagen, bevor der alte endet, Mono-Engines gleiten dann hinüber = Slide) |
-| Pattern | Tempo 40–240 BPM, Swing 0–50 %, Gate (Tonlänge), Länge 1–16 Schritte |
+| Raster | bis 32 Schritte (zwei Seiten à 16) × 25 Töne (2 Oktaven ab frei wählbarem Grundton), mehrere Töne pro Schritt = Akkorde |
+| Pro Schritt | Accent (Velocity 127 statt 92), Tie (gleicher Ton hält in den nächsten Schritt; ein anderer Ton wird angeschlagen, bevor der alte endet, Mono-Engines gleiten dann hinüber = Slide), Velocity (1–127), Wahrscheinlichkeit (%), Ratchet (2–4 Wiederholungen im Schritt) |
+| Pattern | Tempo 40–240 BPM, Swing 0–50 %, Gate (Tonlänge), Länge 1–32 Schritte; Kette: nächstes Pattern und Zahl der Durchläufe; Patternwechsel am Ende des Durchlaufs |
 | Speicher | **Je Engine eine Bank mit 128 Patterns** (13 × 128 = 1664). Die Pattern-Auswahl zeigt immer die Bank der aktiven Engine. Alle Plätze haben Werks-Patterns: zuerst die handgeschriebenen Beispiele unten, dann erzeugt von `tools/gen_patterns.py` passend zur Engine (z. B. Acid: Acid-Linien; Drums: Grooves von Techno bis Latin; Orgel: Comping; Ambient: Drones und generative Flächen; dazu je Engine einige experimentelle „Exp …“). Jedes Pattern bringt einen passenden Werksklang derselben Engine mit, der beim Laden auf Wunsch („mit Sound“) mitgeladen wird. Eigene Patterns überschreiben den Werks-Platz. |
 | Sync | Folgt automatisch der MIDI-Clock der DAW (24 ppqn); MIDI Start/Stop/Continue steuern den Sequencer. Ohne Clock läuft er mit eigenem Tempo. |
 
@@ -193,6 +194,11 @@ Ab Version 0.10.0 lässt sich neue Firmware ohne Kabelwechsel einspielen: **⚙ 
 - **Nach Update suchen** fragt bei GitHub die neueste Version ab (Branch `firmware`, Datei `VERSION.txt`) und lädt sie auf Wunsch herunter und spielt sie ein. Dafür braucht der Rechner Internet, im Access-Point-Modus des Synths geht das also nicht.
 - **Datei wählen** nimmt eine heruntergeladene Firmware: `esp32_usb_synth.bin` (nur die App) oder `esp32-usb-synth-komplett.bin` (die Oberfläche schneidet die App selbst heraus). Vor dem Einspielen zeigt sie die Version der Datei.
 - Die neue Firmware landet im zweiten App-Bereich (`partitions.csv`: `ota_0`/`ota_1` à 3 MB). Erst wenn sie vollständig und gültig ist, startet der Synth damit; sonst läuft die bisherige weiter. **Presets, Patterns und WLAN bleiben erhalten.**
+- **Absicherungen (ab 0.11.0):**
+  - SHA-256: Jeder Build veröffentlicht `SHA256SUMS.txt` (auch in `VERSION.txt` und im Release). Downloads von GitHub werden damit geprüft. Bei einer gewählten Datei zeigt die Oberfläche die Prüfsumme und vergleicht sie mit einer eingefügten. Der Synth rechnet beim Empfang selbst SHA-256 und aktiviert die Firmware nur, wenn sie zum Wert der Oberfläche passt.
+  - Angenommen wird nur MES-Firmware für den ESP32-S3 mit eingebauter Prüfsumme; bei älteren Versionen kommt eine Warnung.
+  - Vorher wird eine Komplettsicherung heruntergeladen (abschaltbar).
+  - Neue Firmware läuft auf Probe und wird nach 20 s stabilem Betrieb bestätigt (Audio läuft, Webserver läuft, genug Speicher). Stürzt sie ab oder hängt, kehrt der Bootloader zur vorherigen zurück. Dafür braucht es den Bootloader ab 0.11.0, also 0.11 einmal per Kabel flashen.
 - **Einmalig:** Die Version 0.10.0 selbst muss noch per Kabel geflasht werden (neue Partitionstabelle). Flashen per Kabel löscht immer den gesamten Speicher, also vorher „Bänke → Komplettsicherung herunterladen“ und danach wiederherstellen.
 
 ## Ohne Installation: Firmware aus der Cloud, Flashen im Browser

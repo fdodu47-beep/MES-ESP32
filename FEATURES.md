@@ -2,7 +2,7 @@
 
 [Deutsch](FEATURES.de.md) · **English**
 
-As of: 2026-12-04 · Version 0.10.2
+As of: 2026-12-04 · Version 0.11.0
 
 Synthesizer on the ESP32-S3 with thirteen switchable sound engines, USB audio, USB MIDI and a web interface over Wi-Fi.
 What changed when is in `CHANGELOG.md`; what is planned is in `ROADMAP.md`. Technical details of each engine are
@@ -16,14 +16,17 @@ in `README.md`.
 | **Effects** | Drive, chorus (I / II / I+II), stereo ping-pong delay up to 0.75 s, reverb (Freeverb principle); shared by all engines. |
 | **Ambient & drone** | Self-moving soundscapes (drift, filter motion, texture, comb filter, shimmer, hold) and a generative part that plays its own notes of a scale around the held note. |
 | **Playing aids** | Velocity sensitivity, pitch bend range, mod wheel, sustain pedal, glide/slide in the mono engines, arpeggio in Chiptune. |
+| **Arpeggiator** | For all engines: up, down, up/down, random, as played, chord; 1/4–1/32 with triplets, 1–4 octaves, gate, latch; follows the sequencer tempo or MIDI clock. |
+| **Layer & split** | Second sound from any preset of another engine, stacked or below a split point, with its own octave and level. |
 
 ## Presets and patterns
 
 | Feature | Description |
 |---|---|
-| **Preset banks** | One bank with 128 slots per engine (1664 in total), all filled with factory sounds, including experimental sounds per engine ("Exp …"); loudness-matched. |
+| **Preset banks** | One bank with 128 slots per engine (1664 in total), all filled with factory sounds, including experimental sounds per engine ("Exp …"); loudness-matched; English names. |
+| **Preset browser** | All presets with search, categories and favourites; random sound and variation for the active engine. |
 | **Banks dialog** | Export and import a bank as a file, full backup of all banks and patterns, restore. |
-| **Step sequencer** | 16 steps, chords, accent, tie/slide, swing, gate, length, drum view, follows the DAW's MIDI clock. |
+| **Step sequencer** | Up to 32 steps, chords, accent, tie/slide, velocity, probability and ratchets per step, swing, gate, length, drum view, pattern chains with repeats, pattern change at the end of the cycle, follows the DAW's MIDI clock. |
 | **Pattern banks** | 128 patterns per engine (1664 in total), all filled with factory patterns that suit the engine, each with a matching factory sound; your own patterns overwrite the slot. |
 
 ## Connections and operation
@@ -31,9 +34,9 @@ in `README.md`.
 | Feature | Description |
 |---|---|
 | **USB audio** | UAC2 sound card (48 kHz, 16 bit, stereo), appears as recording source "MES"; driverless on Windows, macOS and Linux. |
-| **USB MIDI** | Notes, velocity, pitch bend, mod wheel, sustain, CCs for all controls, Bank Select (CC 0) + Program Change, MIDI clock/start/stop. |
+| **USB MIDI** | Notes, velocity, pitch bend, mod wheel, sustain, CCs for all controls, MIDI learn, Bank Select (CC 0) + Program Change, MIDI clock/start/stop; sequencer and arpeggiator notes can be sent to the computer. |
 | **Web interface** | Over Wi-Fi (own access point "MES-Synth" or home network, http://mes.local): a panel per engine, presets, sequencer, keyboard (also via computer keyboard). English (default) or German (⚙). |
-| **Firmware update over Wi-Fi** | Update check on GitHub and installation directly from the web interface or from a file; two app partitions, if anything fails the previous firmware keeps running; presets, patterns and Wi-Fi are kept. |
+| **Firmware update over Wi-Fi** | Update check on GitHub and installation directly from the web interface or from a file; two app partitions, if anything fails the previous firmware keeps running; SHA-256 check, only MES firmware for the ESP32-S3, automatic backup beforehand, trial run with automatic rollback; presets, patterns and Wi-Fi are kept. |
 | **Control panel (optional)** | M5Stack 8Encoder and 1.3" ST7789 display, detected automatically at start-up. |
 | **Preview without device** | `docs/webinterface-vorschau.html` plays the real sound engine in the browser (WebAssembly). |
 

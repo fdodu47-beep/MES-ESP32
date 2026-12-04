@@ -15,7 +15,8 @@ T = os.path.dirname(os.path.abspath(__file__))
 SRCS = ['synth.c'] + sorted(f for f in os.listdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'main')) if f.startswith('eng_') and f.endswith('.c')) + ['seq.c', 'seq_factory.c', 'presets_factory.c']
 EXPORTS = ['synth_midi', 'synth_set_param', 'synth_get_param', 'synth_active_voices', 'preset_factory_apply',
            'seq_play', 'seq_set_cell', 'seq_set_flag', 'seq_set_bpm', 'seq_set_swing', 'seq_set_gate',
-           'seq_set_length', 'seq_set_base', 'seq_current_step', 'seq_clear']
+           'seq_set_length', 'seq_set_base', 'seq_current_step', 'seq_clear',
+           'seq_set_vel', 'seq_set_prob', 'seq_set_ratchet']
 
 
 def run(cmd):
@@ -55,14 +56,19 @@ HOSTCLASS = r'''class{
     else if(m.t=='all')m.v.forEach((v,i)=>x.synth_set_param(i,v));
     else if(m.t=='midi')x.synth_midi(m.a,m.b,m.c);
     else if(m.t=='call')x[m.f](...m.a);
-    else if(m.t=='seqsync'){const s=m.s;x.seq_clear();x.seq_set_bpm(s.bpm);x.seq_set_swing(s.swing);x.seq_set_gate(s.gate);
+    else if(m.t=='layer'){if(m.v){new Float32Array(x.memory.buffer,x.layer_ptr(),64).set(m.v);x.layer_apply(1)}else x.layer_apply(0)}
+    else if(m.t=='next')this.next=m.s;   /* Pattern-Wechsel am Ende des Durchlaufs */
+    else if(m.t=='seqsync'){this.sync(m.s)}}
+  sync(s){const x=this.x;{x.seq_clear();x.seq_set_bpm(s.bpm);x.seq_set_swing(s.swing);x.seq_set_gate(s.gate);
       x.seq_set_length(s.length);x.seq_set_base(s.base);
-      s.steps.forEach((st,i)=>{for(let r=0;r<25;r++)if(st[0]&(1<<r))x.seq_set_cell(i,r,1);if(st[1]&1)x.seq_set_flag(i,1,1);if(st[1]&2)x.seq_set_flag(i,2,1)});
+      s.steps.forEach((st,i)=>{for(let r=0;r<25;r++)if(st[0]&(1<<r))x.seq_set_cell(i,r,1);if(st[1]&1)x.seq_set_flag(i,1,1);if(st[1]&2)x.seq_set_flag(i,2,1);
+        if(st[2])x.seq_set_vel(i,st[2]);if(st[3])x.seq_set_prob(i,st[3]);if(st[4])x.seq_set_ratchet(i,st[4])});
       x.seq_play(s.playing?1:0)}}
   run(L,R){const x=this.x;for(let o=0;o<L.length;o+=128){const n=Math.min(128,L.length-o);x.render(n);
       const b=new Int16Array(x.memory.buffer,x.out_ptr(),n*2);
       for(let k=0;k<n;k++){L[o+k]=b[2*k]/32768;if(R)R[o+k]=b[2*k+1]/32768}}
-    const s=x.seq_current_step();if(s!=this.last){this.last=s;this.send({t:'step',s})}
+    const s=x.seq_current_step();if(s!=this.last){if(s==0&&this.last>0){if(this.next){const nx=this.next;this.next=null;this.sync(nx);this.send({t:'switched',slot:nx.slot})}else this.send({t:'wrap'})}
+      this.last=s;this.send({t:'step',s})}
     if(++this.n%120==0)this.send({t:'voices',n:x.synth_active_voices()})}
 }'''
 
@@ -72,7 +78,7 @@ class SynthProc extends AudioWorkletProcessor{
   constructor(){super();this.host=null;this.q=[];
     this.port.onmessage=e=>{const m=e.data;
       if(m.t=='init'){WebAssembly.instantiate(m.bytes,{env:{exp:Math.exp,pow:Math.pow,log:Math.log,sin:Math.sin,cos:Math.cos,tan:Math.tan}})
-        .then(r=>{const x=r.instance.exports;x.init();this.host=new Host(x,m=>this.port.postMessage(m));for(const q of this.q)this.host.h(q);this.q=[]})}
+        .then(r=>{const x=r.instance.exports;x.init();x.perf_init();this.host=new Host(x,m=>this.port.postMessage(m));for(const q of this.q)this.host.h(q);this.q=[]})}
       else if(this.host)this.host.h(m);else this.q.push(m)}}
   process(inp,out){if(this.host)this.host.run(out[0][0],out[0][1]);return true}}
 registerProcessor('esp32-synth',SynthProc);
@@ -103,13 +109,25 @@ window.fetch=(u,o)=>{u=String(u);
   const q=k=>+(new URL(u,location.href).searchParams.get(k)||0);
   if(u.includes('/api/defs'))return Promise.resolve(new Response(JSON.stringify({engine:q('e'),params:defs(q('e')).map(d=>({name:d.name,def:d.def}))})));
   if(u.includes('/api/bank'))return Promise.resolve(new Response(JSON.stringify(bankJSON(q('b')))));
+  if(u.includes('/api/perf'))return Promise.resolve(new Response(JSON.stringify(PF)));
+  if(u.includes('/api/names'))return Promise.resolve(new Response(JSON.stringify(Array.from({length:NE},(_,b)=>bankList(b)))));
   if(u.includes('/api/patterns'))return Promise.resolve(new Response(JSON.stringify(Object.values(PAT).filter(p=>p.user))));
   return realFetch(u,o)};
 
 /* --- Audio: AudioWorklet mit der Klangerzeugung, sonst ScriptProcessor (z. B. bei file://) --- */
 let ac=null,node=null,starting=null,direct=null;
 function post(m){if(node)node.port.postMessage(m);else if(direct)direct.h(m)}
-function onMsg(m){if(m.t=='step'){if(SQ.playing||m.s<0)emit('seqstep '+m.s)}else if(m.t=='voices')voices=m.n}
+let LOOPS=0;
+function onMsg(m){if(m.t=='step'){if(SQ.playing||m.s<0)emit('seqstep '+m.s);
+    /* Kette: im letzten Durchlauf das nächste Pattern vormerken */
+    if(SQ.playing&&m.s==Math.max(0,SQ.length-2)&&!QUEUED&&SQ.chain>=0&&PAT[SQ.chain]&&LOOPS+1>=(SQ.repeats||1))queueNext(SQ.chain)}
+  else if(m.t=='wrap')LOOPS++;
+  else if(m.t=='switched'){LOOPS=0;const i=m.slot;QUEUED=null;Object.assign(SQ,JSON.parse(JSON.stringify(PAT[i])),{slot:i});emit('seqreload')}
+  else if(m.t=='voices')voices=m.n}
+let QUEUED=null;
+function queueNext(i){QUEUED=i;post({t:'next',s:Object.assign(JSON.parse(JSON.stringify(PAT[i])),{slot:i})});emit('seqqueued '+i)}
+const PF={arp:0,arpmode:0,arprate:3,arpoct:1,arpgate:0.5,arplatch:0,layer:0,split:60,layeroct:0,layerlvl:1,layerb:-1,layerbname:'',layereng:-1,midiout:0,learnarm:-1,learn:[]};
+const PFK=['arp','arpmode','arprate','arpoct','arpgate','arplatch','layer','split','layeroct','layerlvl'];
 const IMPORTS={env:{exp:Math.exp,pow:Math.pow,log:Math.log,sin:Math.sin,cos:Math.cos,tan:Math.tan}};
 const wasmBytes=()=>Uint8Array.from(atob(WASM),c=>c.charCodeAt(0));
 async function viaWorklet(){
@@ -120,7 +138,7 @@ async function viaWorklet(){
   const bytes=wasmBytes();node.port.postMessage({t:'init',bytes:bytes.buffer},[bytes.buffer]);
   node.port.onmessage=e=>onMsg(e.data)}
 async function viaScriptProcessor(){
-  const {instance}=await WebAssembly.instantiate(wasmBytes(),IMPORTS);const x=instance.exports;x.init();
+  const {instance}=await WebAssembly.instantiate(wasmBytes(),IMPORTS);const x=instance.exports;x.init();x.perf_init();
   const H=new Function('return '+HOSTCLASS)();direct=new H(x,onMsg);
   const sp=ac.createScriptProcessor(1024,0,2);sp.onaudioprocess=e=>direct.run(e.outputBuffer.getChannelData(0),e.outputBuffer.getChannelData(1));
   sp.connect(ac.destination)}
@@ -152,20 +170,30 @@ class FakeWS{
     else if(a[0]=='pput'){const [head,name]=line.split('\t'),f=head.split(' ').slice(1).map(Number),sl=f[0];
       if(sl>=0&&sl<13*128&&f.length>=7+32){PAT[sl]={slot:sl,user:1,name:name||'Import',bpm:f[1],swing:f[2],gate:f[3],length:f[4],base:f[5],preset:f[6],
         steps:Array.from({length:16},(_,i)=>[f[7+2*i],f[8+2*i]])};emit('pok')}else emit('err Pattern-Import fehlgeschlagen')}
+    else if(a[0]=='pput2'){const [head,name]=line.split('\t'),f=head.split(' ').slice(1).map(Number),sl=f[0],N=f[9];
+      if(sl>=0&&sl<13*128&&N>0&&N<=32&&f.length>=10+5*N){const st=Array.from({length:32},(_,i)=>i<N?f.slice(10+5*i,15+5*i):[0,0,0,0,0]);
+        PAT[sl]={slot:sl,user:1,name:name||'Import',bpm:f[1],swing:f[2],gate:f[3],length:f[4],base:f[5],preset:f[6],chain:f[7],repeats:f[8],steps:st};emit('pok')}else emit('err Pattern-Import fehlgeschlagen')}
+    else if(a[0]=='perf'){const k=a[1],v=+a[2];if(k in PF){PF[k]=v;const i=PFK.indexOf(k);if(i>=0)post({t:'call',f:'perf_set',a:[i,v]});
+        if(k=='layerb'){const pr=PR[v];PF.layerbname=pr?pr.name:'';post({t:'layer',v:pr?Object.assign(pr.vals.slice(),{0:Math.floor(v/BS)}):null})}emit('perf')}}
+    else if(a[0]=='learn'){if(+a[1]>=0)emit('msg Vorschau: MIDI-Learn braucht einen Controller am Gerät')}
+    else if(a[0]=='unlearn'){emit('perf')}
     else if(a[0]=='panic'){SQ.playing=false;post({t:'call',f:'seq_play',a:[0]});post({t:'midi',a:0xB0,b:120,c:0});emit('seq stop')}
     else if(a[0]=='seq'){const c=a[1];
-      if(c=='play'||c=='stop'){audio();SQ.playing=c=='play';post({t:'call',f:'seq_play',a:[SQ.playing?1:0]});emit(line)}
+      if(c=='play'||c=='stop'){audio();SQ.playing=c=='play';LOOPS=0;post({t:'call',f:'seq_play',a:[SQ.playing?1:0]});emit(line)}
       else if(c=='bpm'||c=='swing'||c=='gate'){SQ[c]=+a[2];post({t:'call',f:'seq_set_'+c,a:[+a[2]]});emit(line)}
       else if(c=='len'){SQ.length=+a[2];post({t:'call',f:'seq_set_length',a:[+a[2]]});emit(line)}
       else if(c=='base'){SQ.base=+a[2];post({t:'call',f:'seq_set_base',a:[+a[2]]});emit(line)}
       else if(c=='cell'){const s=+a[2],r=+a[3],on=+a[4];SQ.steps[s][0]=on?SQ.steps[s][0]|(1<<r):SQ.steps[s][0]&~(1<<r);post({t:'call',f:'seq_set_cell',a:[s,r,on]});emit(line)}
       else if(c=='flag'){const s=+a[2],b=a[3]=='a'?1:2,on=+a[4];SQ.steps[s][1]=on?SQ.steps[s][1]|b:SQ.steps[s][1]&~b;post({t:'call',f:'seq_set_flag',a:[s,b,on]});emit(line)}
-      else if(c=='clear'){SQ.steps.forEach(s=>{s[0]=0;s[1]=0});post({t:'call',f:'seq_clear',a:[]});emit('seqreload')}
+      else if(c=='vel'||c=='prob'||c=='rat'){const s=+a[2],v=+a[3],k={vel:2,prob:3,rat:4}[c];SQ.steps[s][k]=v;post({t:'call',f:{vel:'seq_set_vel',prob:'seq_set_prob',rat:'seq_set_ratchet'}[c],a:[s,v]});emit(line)}
+      else if(c=='chain'){SQ.chain=+a[2];SQ.repeats=+a[3]||1;emit(line)}
+      else if(c=='queue'){const i=+a[2];if(!PAT[i]){emit('err Pattern-Platz ist leer');continue}if(SQ.playing)queueNext(i);else{Object.assign(SQ,JSON.parse(JSON.stringify(PAT[i])),{slot:i});post({t:'seqsync',s:SQ});emit('seqreload')}}
+      else if(c=='clear'){SQ.steps.forEach(s=>{s.fill(0)});post({t:'call',f:'seq_clear',a:[]});emit('seqreload')}
       else if(c=='load'){const i=+a[2];if(!PAT[i]){emit('err Pattern-Platz ist leer');continue}
         Object.assign(SQ,JSON.parse(JSON.stringify(PAT[i])),{slot:i});let out='seqreload';if(!line.includes('nosound')&&PAT[i].preset>=0)out+='\n'+(loadPreset(PAT[i].preset)||'');
         post({t:'seqsync',s:SQ});emit(out)}
       else if(c=='save'){const i=+a[2],nm=a.slice(3).join(' ')||('Pattern '+(i%128+1));SQ.slot=i;
-        PAT[i]={slot:i,user:1,name:nm,bpm:SQ.bpm,swing:SQ.swing,gate:SQ.gate,length:SQ.length,base:SQ.base,preset:ST.cur,steps:JSON.parse(JSON.stringify(SQ.steps))};emit(`seqreload\nmsg Pattern auf Platz ${i%128+1} gespeichert (nur in der Vorschau)`)}
+        PAT[i]={slot:i,user:1,name:nm,bpm:SQ.bpm,swing:SQ.swing,gate:SQ.gate,length:SQ.length,base:SQ.base,preset:ST.cur,chain:SQ.chain??-1,repeats:SQ.repeats||1,steps:JSON.parse(JSON.stringify(SQ.steps))};emit(`seqreload\nmsg Pattern auf Platz ${i%128+1} gespeichert (nur in der Vorschau)`)}
     }
     else if(a[0]=='wifi'||a[0]=='wififorget')emit('msg Vorschau: WLAN wird nur am Gerät geändert');
   }}

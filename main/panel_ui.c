@@ -364,10 +364,12 @@ uint32_t panel_render(gfx_t *g)
     snprintf(buf, sizeof(buf), "%02d %s", pr + 1, name);
     gfx_text(g, &font_small, 6, 31, buf, fg, ALIGN_LEFT);
     int step = seq_current_step(), len = seq_get()->length;
-    for (int i = 0; i < SEQ_STEPS; i++) {
-        int x = g->w - 6 - (SEQ_STEPS - i) * 6;
+    /* Schrittanzeige: 16 Felder; bei längeren Patterns 32 schmale (gleiche Gesamtbreite) */
+    int nshow = len > 16 ? SEQ_STEPS : 16, pitch = nshow > 16 ? 3 : 6;
+    for (int i = 0; i < nshow; i++) {
+        int x = g->w - 6 - (nshow - i) * pitch;
         uint16_t c = (i >= len) ? bg : (i == step ? accent : (step >= 0 ? line : RGB565(30, 33, 39)));
-        gfx_rect(g, x, 36, 5, 7, c);
+        gfx_rect(g, x, 36, pitch - 1, 7, c);
     }
 
     /* 8 Regler */

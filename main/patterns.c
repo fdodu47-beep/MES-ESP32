@@ -106,6 +106,31 @@ esp_err_t pattern_erase(int slot)
 
 int pattern_current(void) { return s_current; }
 
+/* Kette: nächstes Pattern vorbereiten; es übernimmt am Ende des laufenden Durchlaufs */
+static int s_queued = -1;
+static uint32_t s_seen_serial;
+esp_err_t pattern_queue(int slot)
+{
+    if (!valid(slot)) return ESP_ERR_INVALID_ARG;
+    seq_pattern_t p;
+    lock();
+    bool ok = get_slot(slot, &p);
+    unlock();
+    if (!ok) return ESP_ERR_NOT_FOUND;
+    seq_load_next(&p);
+    s_queued = slot;
+    return ESP_OK;
+}
+
+bool pattern_poll_switch(void)
+{
+    uint32_t sr = seq_serial();
+    if (sr == s_seen_serial) return false;
+    s_seen_serial = sr;
+    if (s_queued >= 0) { s_current = s_queued; s_queued = -1; }
+    return true;
+}
+
 bool pattern_get(int slot, seq_pattern_t *p)
 {
     if (!valid(slot)) return false;
@@ -179,13 +204,15 @@ size_t pattern_state_json(char *buf, size_t cap)
     json_safe(name);
     size_t n = snprintf(buf, cap,
                         "{\"name\":\"%s\",\"bpm\":%g,\"swing\":%g,\"gate\":%g,\"length\":%d,\"base\":%d,"
-                        "\"preset\":%d,\"playing\":%s,\"ext\":%s,\"slot\":%d,\"pbank\":%d,\"pbs\":%d,\"steps\":[",
+                        "\"preset\":%d,\"playing\":%s,\"ext\":%s,\"slot\":%d,\"pbank\":%d,\"pbs\":%d,\"chain\":%d,\"repeats\":%d,"
+                        "\"maxlen\":%d,\"steps\":[",
                         name, p->bpm, p->swing, p->gate, p->length, p->base_note, p->preset,
                         seq_is_playing() ? "true" : "false", seq_external_clock() ? "true" : "false", s_current,
-                        bank, PATTERN_SLOTS);
+                        bank, PATTERN_SLOTS, p->chain, p->repeats ? p->repeats : 1, SEQ_STEPS);
     for (int i = 0; i < SEQ_STEPS && n < cap; i++)
-        n += snprintf(buf + n, cap - n, "%s[%lu,%u]", i ? "," : "",
-                      (unsigned long)p->steps[i].notes, (unsigned)p->steps[i].flags);
+        n += snprintf(buf + n, cap - n, "%s[%lu,%u,%u,%u,%u]", i ? "," : "",
+                      (unsigned long)p->steps[i].notes, (unsigned)p->steps[i].flags, (unsigned)p->steps[i].vel,
+                      (unsigned)p->steps[i].prob, (unsigned)p->steps[i].ratchet);
     if (n < cap) n += snprintf(buf + n, cap - n, "],\"patterns\":");
     if (n < cap) n += pattern_list_json(bank, buf + n, cap - n);
     if (n < cap) n += snprintf(buf + n, cap - n, "}");

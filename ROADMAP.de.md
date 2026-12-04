@@ -2,7 +2,7 @@
 
 **Deutsch** · [English](ROADMAP.md)
 
-Stand: 04.12.2026 · aktuelle Version: 0.10.2
+Stand: 04.12.2026 · aktuelle Version: 0.11.0
 
 Geplante Funktionen, gruppiert nach Nutzen. Die Reihenfolge innerhalb der Prioritäten ist ein Vorschlag.
 Erledigte Punkte werden abgehakt und mit der Version vermerkt, in der sie umgesetzt wurden.
@@ -21,19 +21,23 @@ Punkte in Priorität 2 und 3 sind Vorschläge.
 - [ ] **Gehäuse aufbauen** (Teko 363.8)
   Ausschnitte, Montage und Verkabelung nach README; danach Version 1.0.
 
-## Priorität 2 – Bedienung im Alltag
+## Priorität 2 – nächstes großes Vorhaben
 
-- [ ] **MIDI-Learn**
-  Regler in der Oberfläche anklicken und einen Hardware-Regler bewegen, um ihn zuzuordnen.
-- [ ] **Layer und Split**
-  Zwei Engines gleichzeitig, übereinander oder auf Tastaturzonen verteilt (nur soweit die Rechenleistung reicht).
-
-## Priorität 3 – Sequencer
-
-- [ ] **Sequencer-Noten auch als MIDI an die DAW senden**
-- [ ] **32 Schritte und Pattern-Ketten**
+- [ ] **Modular-Engine**
+  Neue Engine aus Modulen, die in der Weboberfläche mit Kabeln verbunden werden:
+  - Module: Oszillatoren, Filter, Hüllkurven, LFOs, VCA, Mixer, Sample & Hold, Quantizer, Clock-Teiler, Slew,
+    Delay, Wavefolder.
+  - Ein Patch ist reine Daten: als Preset speichern, exportieren und teilen, ohne Neustart.
+  - Neue Modultypen kommen per Firmware-Update; später eventuell ein abgeschottetes „Formel“-Modul für eigene
+    DSP-Ausdrücke.
+  - Die Oberfläche zeigt die geschätzte Last je Modul.
+- [ ] **Hardware-Ausgänge (optional)**
+  I2S-DAC (z. B. PCM5102A) für Line-/Kopfhörer-Ausgang zusätzlich zu USB, MIDI-DIN In/Out über UART,
+  Bluetooth-LE-MIDI.
 
 ## Erledigt
+
+- [x] Sequencer mit 32 Schritten, Velocity/Wahrscheinlichkeit/Ratchets je Schritt und Pattern-Ketten; Arpeggiator für alle Engines; Layer/Split; MIDI-Learn; Noten als MIDI an die DAW; Preset-Browser, Zufall/Variation; englische Werksklang-Namen; SHA-256-Prüfung, Probelauf und Rückkehr beim Update über WLAN (0.11.0)
 
 - [x] Firmware-Update über WLAN mit Updateprüfung, Pattern-Bänke je Engine (128 Werks-Patterns), englische Oberfläche und Dokumente (0.10.0)
 

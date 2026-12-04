@@ -48,6 +48,8 @@
 #include "esp_timer.h"
 #include "esp_app_desc.h"
 #include "esp_ota_ops.h"
+#include "esp_app_format.h"
+#include "mbedtls/sha256.h"
 #include "synth.h"
 #include "presets.h"
 #include "seq.h"
@@ -55,6 +57,7 @@
 #include "wifi.h"
 #include "usb_audio_midi.h"
 #include "web_server.h"
+#include "perf.h"
 
 static const char *TAG = "web";
 
@@ -123,6 +126,10 @@ static void handle_seq(httpd_req_t *req, char *args)
     else if (!strcmp(cmd, "len")   && sscanf(rest, "%d", &a) == 1) seq_set_length(a);
     else if (!strcmp(cmd, "base")  && sscanf(rest, "%d", &a) == 1) seq_set_base(a);
     else if (!strcmp(cmd, "cell")  && sscanf(rest, "%d %d %d", &a, &b, &c) == 3) seq_set_cell(a, b, c != 0);
+    else if (!strcmp(cmd, "vel")   && sscanf(rest, "%d %d", &a, &b) == 2) seq_set_vel(a, b);
+    else if (!strcmp(cmd, "prob")  && sscanf(rest, "%d %d", &a, &b) == 2) seq_set_prob(a, b);
+    else if (!strcmp(cmd, "rat")   && sscanf(rest, "%d %d", &a, &b) == 2) seq_set_ratchet(a, b);
+    else if (!strcmp(cmd, "chain") && sscanf(rest, "%d %d", &a, &b) == 2) seq_set_chain(a, b);
     else if (!strcmp(cmd, "flag")) {
         char fl[4] = {0};
         if (sscanf(rest, "%d %3s %d", &a, fl, &c) != 3) return;
@@ -150,6 +157,20 @@ static void handle_seq(httpd_req_t *req, char *args)
             ws_reply(req, "err Pattern konnte nicht gespeichert werden");
         }
         echo = false;
+    } else if (!strcmp(cmd, "queue") && sscanf(rest, "%d", &a) == 1) {
+        /* Pattern am Ende des laufenden Durchlaufs wechseln (läuft der Sequencer nicht: sofort) */
+        if (!seq_is_playing()) {
+            if (pattern_load(a, strstr(rest, "nosound") == NULL) == ESP_OK) {
+                snprintf(out, sizeof(out), "seqreload\npreset %d", preset_current());
+                web_broadcast(out);
+            }
+        } else if (pattern_queue(a) == ESP_OK) {
+            snprintf(out, sizeof(out), "seqqueued %d", a);
+            web_broadcast(out);
+        } else {
+            ws_reply(req, "err Pattern-Platz ist leer");
+        }
+        echo = false;
     } else if (!strcmp(cmd, "erase") && sscanf(rest, "%d", &a) == 1) {
         if (pattern_erase(a) == ESP_OK) web_broadcast("seqreload");
         echo = false;
@@ -165,6 +186,22 @@ static void handle_seq(httpd_req_t *req, char *args)
 static void handle_line(httpd_req_t *req, char *line)
 {
     char out[96];
+    if (!strncmp(line, "perf ", 5)) {
+        char key[12] = {0};
+        float v;
+        if (sscanf(line + 5, "%11s %f", key, &v) == 2 && isfinite(v) && perf_set(key, v)) web_broadcast("perf");
+        return;
+    }
+    if (!strncmp(line, "learn ", 6)) {          /* learn <param> | learn -1 (abbrechen) */
+        int prm;
+        if (sscanf(line + 6, "%d", &prm) == 1) { synth_learn_arm(prm); web_broadcast("perf"); }
+        return;
+    }
+    if (!strncmp(line, "unlearn ", 8)) {        /* unlearn <param> | unlearn -1 (alle) */
+        int prm;
+        if (sscanf(line + 8, "%d", &prm) == 1) { perf_learn_clear(prm); web_broadcast("perf"); }
+        return;
+    }
     if (line[0] == 'p' && line[1] == ' ') {
         int id; float v;
         if (sscanf(line + 2, "%d %f", &id, &v) == 2 && isfinite(v)) synth_set_param(id, v);
@@ -213,23 +250,35 @@ static void handle_line(httpd_req_t *req, char *line)
         }
         if (n == NUM_PARAMS && preset_put(index, name, v) == ESP_OK) ws_reply(req, "bok");
         else ws_reply(req, "err Preset-Import fehlgeschlagen");
-    } else if (!strncmp(line, "pput ", 5)) {
+    } else if (!strncmp(line, "pput ", 5) || !strncmp(line, "pput2 ", 6)) {
+        /* pput:  Sicherungen bis 0.10 – 16 Schritte mit (Töne, Flags)
+         * pput2: ab 0.11 – Kette, Wiederholungen, Schrittzahl, je Schritt (Töne, Flags, Velocity, Wahrsch., Ratchet) */
+        bool v2 = line[4] == '2';
         char *name = strchr(line, '\t');
         if (name) *name++ = 0;
         seq_pattern_t p;
         memset(&p, 0, sizeof(p));
-        int slot, len, base, preset, used = 0;
-        char *s = line + 5;
+        int slot, len, base, preset, chain = -1, reps = 1, nsteps = 16, used = 0;
+        char *s = line + (v2 ? 6 : 5);
         bool ok = sscanf(s, "%d %f %f %f %d %d %d%n", &slot, &p.bpm, &p.swing, &p.gate, &len, &base, &preset, &used) == 7;
         s += used;
-        for (int i = 0; ok && i < SEQ_STEPS; i++) {
-            unsigned long notes; unsigned fl;
-            ok = sscanf(s, " %lu %u%n", &notes, &fl, &used) == 2;
+        if (ok && v2) { ok = sscanf(s, " %d %d %d%n", &chain, &reps, &nsteps, &used) == 3; s += used; }
+        if (nsteps < 1 || nsteps > SEQ_STEPS) ok = false;
+        for (int i = 0; ok && i < nsteps; i++) {
+            unsigned long notes; unsigned fl, ve = 0, pr = 0, ra = 0;
+            if (v2) ok = sscanf(s, " %lu %u %u %u %u%n", &notes, &fl, &ve, &pr, &ra, &used) == 5;
+            else    ok = sscanf(s, " %lu %u%n", &notes, &fl, &used) == 2;
             s += used;
             p.steps[i].notes = (uint32_t)notes;
             p.steps[i].flags = (uint8_t)fl;
+            p.steps[i].vel = (uint8_t)(ve > 127 ? 127 : ve);
+            p.steps[i].prob = (uint8_t)(pr >= 100 ? 0 : pr);
+            p.steps[i].ratchet = (uint8_t)(ra > 4 ? 4 : ra);
         }
-        p.length = (uint8_t)len; p.base_note = (uint8_t)base; p.preset = (int16_t)preset;
+        p.length = (uint8_t)(len < 1 ? 1 : len > SEQ_STEPS ? SEQ_STEPS : len);
+        p.base_note = (uint8_t)base; p.preset = (int16_t)preset;
+        p.chain = (int16_t)(chain < 0 || chain >= PATTERN_TOTAL ? -1 : chain);
+        p.repeats = (uint8_t)(reps < 1 ? 1 : reps > 16 ? 16 : reps);
         strlcpy(p.name, name ? name : "Import", sizeof(p.name));
         if (ok && pattern_put(slot, &p) == ESP_OK) ws_reply(req, "pok");
         else ws_reply(req, "err Pattern-Import fehlgeschlagen");
@@ -305,6 +354,16 @@ static esp_err_t state_handler(httpd_req_t *req)
     if (n < cap) n += preset_list_json(bank, b + n, cap - n);
     if (n < cap) n += snprintf(b + n, cap - n, ",\"preset\":%d,\"wifi\":", preset_current());
     if (n < cap) n += wifi_status_json(b + n, cap - n);
+    {
+        /* Update-Status: läuft die Firmware noch auf Probe, wurde eine fehlerhafte zurückgesetzt? */
+        const esp_partition_t *run = esp_ota_get_running_partition(), *bad = esp_ota_get_last_invalid_partition();
+        esp_ota_img_states_t st = ESP_OTA_IMG_UNDEFINED;
+        bool trial = run && esp_ota_get_state_partition(run, &st) == ESP_OK && st == ESP_OTA_IMG_PENDING_VERIFY;
+        esp_app_desc_t bd;
+        const char *badv = bad && esp_ota_get_partition_description(bad, &bd) == ESP_OK ? bd.version : "";
+        if (n < cap) n += snprintf(b + n, cap - n, ",\"ota\":{\"part\":\"%s\",\"trial\":%s,\"rolledback\":\"%s\"}",
+                                   run ? run->label : "", trial ? "true" : "false", badv);
+    }
     if (n < cap) n += snprintf(b + n, cap - n, ",\"version\":\"%s\",\"built\":\"%s %s\"}",
                                esp_app_get_description()->version, esp_app_get_description()->date,
                                esp_app_get_description()->time);
@@ -391,7 +450,7 @@ static esp_err_t bank_handler(httpd_req_t *req)
 /* Selbst gespeicherte Patterns aller Bänke (für die Komplettsicherung; Werks-Patterns sind ohnehin im Gerät) */
 static esp_err_t patterns_handler(httpd_req_t *req)
 {
-    char *b = malloc(1024);
+    char *b = malloc(2048);
     if (!b) return httpd_resp_send_500(req);
     httpd_resp_set_type(req, "application/json; charset=utf-8");
     httpd_resp_send_chunk(req, "[", 1);
@@ -402,17 +461,52 @@ static esp_err_t patterns_handler(httpd_req_t *req)
         char safe[SEQ_NAME_LEN];
         p.name[SEQ_NAME_LEN - 1] = 0;
         json_str(safe, sizeof(safe), p.name);
-        int n = snprintf(b, 1024, "%s{\"slot\":%d,\"name\":\"%s\",\"bpm\":%g,\"swing\":%g,\"gate\":%g,\"length\":%d,\"base\":%d,\"preset\":%d,\"steps\":[",
-                         first ? "" : ",", slot, safe, p.bpm, p.swing, p.gate, p.length, p.base_note, p.preset);
+        int n = snprintf(b, 2048, "%s{\"slot\":%d,\"name\":\"%s\",\"bpm\":%g,\"swing\":%g,\"gate\":%g,\"length\":%d,\"base\":%d,\"preset\":%d,"
+                         "\"chain\":%d,\"repeats\":%d,\"steps\":[",
+                         first ? "" : ",", slot, safe, p.bpm, p.swing, p.gate, p.length, p.base_note, p.preset, p.chain, p.repeats ? p.repeats : 1);
         for (int i = 0; i < SEQ_STEPS; i++)
-            n += snprintf(b + n, 1024 - n, "%s[%lu,%u]", i ? "," : "", (unsigned long)p.steps[i].notes, (unsigned)p.steps[i].flags);
-        n += snprintf(b + n, 1024 - n, "]}");
+            n += snprintf(b + n, 2048 - n, "%s[%lu,%u,%u,%u,%u]", i ? "," : "", (unsigned long)p.steps[i].notes, (unsigned)p.steps[i].flags,
+                          (unsigned)p.steps[i].vel, (unsigned)p.steps[i].prob, (unsigned)p.steps[i].ratchet);
+        n += snprintf(b + n, 2048 - n, "]}");
         httpd_resp_send_chunk(req, b, n);
         first = false;
     }
     httpd_resp_send_chunk(req, "]", 1);
     free(b);
     return httpd_resp_send_chunk(req, NULL, 0);
+}
+
+/* Alle Preset-Namen aller Bänke (Preset-Browser, Auswahl von Sound B): [[Bank 0],[Bank 1],…] */
+static esp_err_t names_handler(httpd_req_t *req)
+{
+    char *b = malloc(4096);
+    if (!b) return httpd_resp_send_500(req);
+    httpd_resp_set_type(req, "application/json; charset=utf-8");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+    httpd_resp_send_chunk(req, "[", 1);
+    for (int bank = 0; bank < PRESET_BANKS; bank++) {
+        if (bank) httpd_resp_send_chunk(req, ",", 1);
+        size_t n = preset_list_json(bank, b, 4096);
+        if (n >= 4096) n = 0;
+        if (n) httpd_resp_send_chunk(req, b, n); else httpd_resp_send_chunk(req, "[]", 2);
+    }
+    free(b);
+    httpd_resp_send_chunk(req, "]", 1);
+    return httpd_resp_send_chunk(req, NULL, 0);
+}
+
+static esp_err_t perf_handler(httpd_req_t *req)
+{
+    const size_t cap = 2048;
+    char *b = malloc(cap);
+    if (!b) return httpd_resp_send_500(req);
+    size_t n = perf_json(b, cap);
+    if (n >= cap) { free(b); return httpd_resp_send_500(req); }
+    httpd_resp_set_type(req, "application/json; charset=utf-8");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+    esp_err_t r = httpd_resp_send(req, b, n);
+    free(b);
+    return r;
 }
 
 /* Firmware-Update über WLAN (OTA): POST /api/ota mit der App-Datei (esp32_usb_synth.bin) als Rumpf.
@@ -429,36 +523,85 @@ static esp_err_t ota_handler(httpd_req_t *req)
         httpd_resp_set_status(req, "400 Bad Request");
         return httpd_resp_sendstr(req, "Datei hat eine unpassende Größe");
     }
+    /* Optional erwartete SHA-256-Prüfsumme der Datei (64 Hex-Zeichen), z. B. aus SHA256SUMS.txt von GitHub */
+    char want_sha[65] = "";
+    if (httpd_req_get_hdr_value_str(req, "X-SHA256", want_sha, sizeof(want_sha)) != ESP_OK) want_sha[0] = 0;
+    for (char *c = want_sha; *c; c++) if (*c >= 'A' && *c <= 'F') *c += 32;
+    if (want_sha[0] && strlen(want_sha) != 64) {
+        httpd_resp_set_status(req, "400 Bad Request");
+        return httpd_resp_sendstr(req, "Prüfsumme muss 64 Hex-Zeichen lang sein");
+    }
     s_ota_busy = true;
-    ESP_LOGI(TAG, "OTA: %d Bytes nach %s", total, part->label);
+    ESP_LOGI(TAG, "OTA: %d Bytes nach %s%s", total, part->label, want_sha[0] ? " (mit SHA-256-Prüfung)" : "");
+    mbedtls_sha256_context sha;
+    mbedtls_sha256_init(&sha);
+    mbedtls_sha256_starts(&sha, 0);
     synth_panic();
     esp_ota_handle_t h = 0;
     esp_err_t err = esp_ota_begin(part, OTA_WITH_SEQUENTIAL_WRITES, &h);
     char *buf = malloc(4096);
     int done = 0, retries = 0;
     while (err == ESP_OK && buf && done < total) {
-        int want = total - done < 4096 ? total - done : 4096;
-        int r = httpd_req_recv(req, buf, want);
-        if (r == HTTPD_SOCK_ERR_TIMEOUT && ++retries < 5) continue;
-        if (r <= 0) { err = ESP_FAIL; break; }
-        retries = 0;
-        if (done == 0 && (r < 1 || (uint8_t)buf[0] != 0xE9)) { err = ESP_ERR_INVALID_VERSION; break; }   /* keine App-Datei */
-        err = esp_ota_write(h, buf, r);
-        done += r;
+        /* Block vollständig füllen, damit der erste Block den ganzen Dateikopf enthält */
+        int want = total - done < 4096 ? total - done : 4096, got = 0;
+        while (got < want) {
+            int r = httpd_req_recv(req, buf + got, want - got);
+            if (r == HTTPD_SOCK_ERR_TIMEOUT && ++retries < 5) continue;
+            if (r <= 0) { err = ESP_FAIL; break; }
+            retries = 0;
+            got += r;
+        }
+        if (err != ESP_OK) break;
+        if (done == 0) {
+            /* Absicherung: nur eine App-Datei für den ESP32-S3 und von diesem Projekt annehmen */
+            const esp_image_header_t *ih = (const esp_image_header_t *)buf;
+            const size_t ad = sizeof(esp_image_header_t) + sizeof(esp_image_segment_header_t);
+            const esp_app_desc_t *nd = (const esp_app_desc_t *)(buf + ad);
+            if (got < (int)(ad + sizeof(esp_app_desc_t)) || ih->magic != ESP_IMAGE_HEADER_MAGIC ||
+                nd->magic_word != ESP_APP_DESC_MAGIC_WORD) { err = ESP_ERR_INVALID_VERSION; break; }
+            if (ih->chip_id != ESP_CHIP_ID_ESP32S3) { err = ESP_ERR_NOT_SUPPORTED; break; }
+            if (!ih->hash_appended) { err = ESP_ERR_INVALID_VERSION; break; }   /* ohne eingebaute Prüfsumme nicht annehmen */
+            if (strncmp(nd->project_name, esp_app_get_description()->project_name, sizeof(nd->project_name))) {
+                err = ESP_ERR_INVALID_ARG; break;
+            }
+            ESP_LOGI(TAG, "OTA: Version %s (bisher %s)", nd->version, esp_app_get_description()->version);
+        }
+        mbedtls_sha256_update(&sha, (const unsigned char *)buf, got);
+        err = esp_ota_write(h, buf, got);
+        done += got;
     }
+    if (!buf) err = ESP_ERR_NO_MEM;
+    /* SHA-256 der empfangenen Datei: mit der erwarteten vergleichen, bevor sie aktiviert wird */
+    unsigned char dig[32];
+    char got_sha[65];
+    mbedtls_sha256_finish(&sha, dig);
+    mbedtls_sha256_free(&sha);
+    for (int i = 0; i < 32; i++) snprintf(got_sha + 2 * i, 3, "%02x", dig[i]);
+    bool sha_bad = false;
+    if (err == ESP_OK && want_sha[0] && strcmp(want_sha, got_sha)) { err = ESP_ERR_INVALID_CRC; sha_bad = true; }
+    if (err == ESP_OK) ESP_LOGI(TAG, "OTA: SHA-256 %s%s", got_sha, want_sha[0] ? " stimmt" : "");
     free(buf);
-    if (err == ESP_OK) err = esp_ota_end(h);       /* prüft die Datei (Prüfsumme, Format) */
+    if (err == ESP_OK) err = esp_ota_end(h);       /* prüft die eingebaute Prüfsumme und das Format */
     else if (h) esp_ota_abort(h);
+    if (sha_bad) err = ESP_ERR_INVALID_CRC;
     if (err == ESP_OK) err = esp_ota_set_boot_partition(part);
     s_ota_busy = false;
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "OTA fehlgeschlagen: %s", esp_err_to_name(err));
         httpd_resp_set_status(req, "400 Bad Request");
-        char msg[96];
-        snprintf(msg, sizeof(msg), "Update fehlgeschlagen (%s) – die bisherige Firmware bleibt aktiv", esp_err_to_name(err));
+        char msg[160];
+        const char *why = err == ESP_ERR_INVALID_VERSION ? "keine gültige Firmware-Datei"
+                        : err == ESP_ERR_NOT_SUPPORTED   ? "Firmware für einen anderen Chip"
+                        : err == ESP_ERR_INVALID_ARG     ? "Firmware eines anderen Projekts"
+                        : err == ESP_ERR_INVALID_CRC     ? "SHA-256-Prüfsumme stimmt nicht – Datei beschädigt oder verändert"
+                        : err == ESP_ERR_OTA_VALIDATE_FAILED ? "Datei beschädigt (interne Prüfsumme falsch)"
+                        : esp_err_to_name(err);
+        snprintf(msg, sizeof(msg), "Update fehlgeschlagen (%s) – die bisherige Firmware bleibt aktiv", why);
         return httpd_resp_sendstr(req, msg);
     }
-    httpd_resp_sendstr(req, "ok");
+    char okmsg[80];
+    snprintf(okmsg, sizeof(okmsg), "ok %s", got_sha);
+    httpd_resp_sendstr(req, okmsg);
     web_broadcast("msg Firmware-Update erfolgreich – der Synth startet neu …");
     xTaskCreate(restart_task, "restart", 2048, NULL, 5, NULL);
     return ESP_OK;
@@ -513,6 +656,8 @@ static void push_task(void *arg)
     }
 }
 
+bool web_server_running(void) { return s_server != NULL; }
+
 void web_server_start(void)
 {
     httpd_config_t cfg = HTTPD_DEFAULT_CONFIG();
@@ -534,6 +679,8 @@ void web_server_start(void)
         { .uri = "/api/bank",  .method = HTTP_GET, .handler = bank_handler },
         { .uri = "/api/patterns", .method = HTTP_GET, .handler = patterns_handler },
         { .uri = "/api/ota",   .method = HTTP_POST, .handler = ota_handler },
+        { .uri = "/api/names", .method = HTTP_GET, .handler = names_handler },
+        { .uri = "/api/perf",  .method = HTTP_GET, .handler = perf_handler },
         { .uri = "/ws",        .method = HTTP_GET, .handler = ws_handler, .is_websocket = true },
     };
     for (size_t i = 0; i < sizeof(uris) / sizeof(uris[0]); i++) httpd_register_uri_handler(s_server, &uris[i]);

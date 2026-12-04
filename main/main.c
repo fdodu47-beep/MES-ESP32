@@ -29,10 +29,12 @@
 #include "usb_audio_midi.h"
 #include "esp_timer.h"
 #include "esp_app_desc.h"
+#include "esp_ota_ops.h"
 #include "presets.h"
 #include "wifi.h"
 #include "web_server.h"
 #include "panel_task.h"
+#include "perf.h"
 
 static const char *TAG = "main";
 
@@ -69,10 +71,26 @@ int audio_engine_pct(void)
     return s_eng_pct;
 }
 
+/* Noten vom Sequencer an den Rechner (wenn eingeschaltet). Läuft der Arpeggiator, sendet er stattdessen
+ * seine eigenen Noten – sonst kämen beide doppelt an. Beide Rückrufe laufen im Audio-Task. */
+static void seq_note_out(uint8_t st, uint8_t n, uint8_t v)
+{
+    synth_perf_t p;
+    if (!perf_midi_out()) return;
+    synth_get_perf(&p);
+    if (!p.arp_on) usb_midi_send(st, n, v);
+}
+static void arp_note_out(uint8_t st, uint8_t n, uint8_t v) { if (perf_midi_out()) usb_midi_send(st, n, v); }
+
+/* Pattern-Kette: der Sequencer fordert kurz vor Ende das nächste Pattern an; geladen wird in der UI-Task */
+static volatile int s_chain_req = -1;
+static void seq_chain_req(int idx) { s_chain_req = idx; }
+
 static inline void render_block(int16_t *blk)
 {
     uint32_t t0 = (uint32_t)esp_timer_get_time();
     seq_process(AUDIO_BLOCK);
+    synth_set_tempo(seq_tempo());
     synth_render(blk, AUDIO_BLOCK);
     uint32_t dt = (uint32_t)esp_timer_get_time() - t0;
     s_busy_us += dt;
@@ -92,12 +110,15 @@ static inline void render_block(int16_t *blk)
     }
 }
 
+static volatile uint32_t s_audio_loops;   /* Lebenszeichen der Audio-Task (für die Update-Bestätigung) */
+
 static void audio_task(void *arg)
 {
     (void)arg;
     static int16_t blk[AUDIO_BLOCK * 2];
     s_win_start_us = (uint32_t)esp_timer_get_time();
     for (;;) {
+        s_audio_loops++;
         if (usb_audio_is_streaming()) {
             if (!s_was_streaming) { s_was_streaming = true; s_stream_start_us = (uint32_t)esp_timer_get_time(); }
             /* Wecken durch den USB-Interrupt (jede ms), spätestens nach 2 ms */
@@ -208,6 +229,13 @@ static void ui_task(void *arg)
             pressed_ms = 0;
         }
 
+        /* Pattern-Kette und Spielhilfen */
+        int cr = __atomic_exchange_n(&s_chain_req, -1, __ATOMIC_ACQ_REL);
+        if (cr >= 0) pattern_queue(cr);
+        if (pattern_poll_switch()) web_broadcast("seqreload");
+        const char *pm = perf_poll();
+        if (pm) web_broadcast(pm);
+
         /* LED (gedimmt) */
         if (!leds[0] && !leds[1]) continue;
         uint8_t r = 0, g = 0, b = 0;
@@ -242,17 +270,50 @@ void app_main(void)
     seq_init();
     preset_load(0);
     pattern_load(PATTERN_INDEX((int)synth_get_param(P_ENGINE), 0), false);
+    perf_init();
+    seq_set_hooks(seq_note_out, seq_chain_req);
+    synth_set_note_out(arp_note_out);
 
     xTaskCreatePinnedToCore(audio_task, "audio", 4096, NULL, configMAX_PRIORITIES - 4, &s_audio_task, 1);
     usb_audio_midi_init(on_midi, s_audio_task);
-    xTaskCreatePinnedToCore(ui_task, "ui", 3072, NULL, 3, NULL, 0);
+    xTaskCreatePinnedToCore(ui_task, "ui", 4096, NULL, 3, NULL, 0);
 
     wifi_start();
     web_server_start();
     panel_task_start();
 
+    /* Absicherung beim Update über WLAN: Eine neu installierte Firmware startet zunächst „auf Probe“.
+     * Erst wenn sie 20 s stabil läuft (Audio-Task lebt, Webserver läuft, Speicher reicht), wird sie
+     * bestätigt. Stürzt sie vorher ab oder hängt, setzt der Bootloader beim nächsten Neustart
+     * automatisch auf die vorherige Firmware zurück. */
+    const esp_partition_t *running = esp_ota_get_running_partition();
+    esp_ota_img_states_t st = ESP_OTA_IMG_UNDEFINED;
+    bool on_trial = running && esp_ota_get_state_partition(running, &st) == ESP_OK && st == ESP_OTA_IMG_PENDING_VERIFY;
+    if (on_trial) ESP_LOGW(TAG, "Neue Firmware läuft auf Probe – Bestätigung nach 20 s stabilem Betrieb");
+    const esp_partition_t *bad = esp_ota_get_last_invalid_partition();
+    if (bad) {
+        esp_app_desc_t d;
+        if (esp_ota_get_partition_description(bad, &d) == ESP_OK)
+            ESP_LOGW(TAG, "Firmware %s in %s war fehlerhaft und wurde zurückgesetzt", d.version, bad->label);
+    }
+    uint32_t loops0 = s_audio_loops;
+    int64_t t0 = esp_timer_get_time();
+
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(2000));
+        if (on_trial && esp_timer_get_time() - t0 > 20000000) {
+            bool healthy = s_audio_loops - loops0 > 1000 && web_server_running() &&
+                           heap_caps_get_free_size(MALLOC_CAP_INTERNAL) > 16 * 1024;
+            if (healthy) {
+                esp_ota_mark_app_valid_cancel_rollback();
+                on_trial = false;
+                ESP_LOGI(TAG, "Neue Firmware bestätigt");
+                web_broadcast("otaok");
+            } else if (esp_timer_get_time() - t0 > 60000000) {
+                ESP_LOGE(TAG, "Neue Firmware läuft nicht stabil – zurück zur vorherigen");
+                esp_ota_mark_app_invalid_rollback_and_reboot();
+            }
+        }
         ESP_LOGI(TAG, "USB %s, Audio %s, Stimmen %d, CPU %u %% (Spitze %u %%), Reserve %.1f ms, Aussetzer %" PRIu32 ", freier RAM %u KB (PSRAM %u KB)",
                  usb_is_mounted() ? "verbunden" : "getrennt",
                  usb_audio_is_streaming() ? "läuft" : "aus",

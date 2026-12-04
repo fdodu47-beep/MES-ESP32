@@ -8,6 +8,42 @@ The current version number is in the file `VERSION`. It is built into the firmwa
 Scheme: **major.minor.patch**. New features increase the middle number, pure bug fixes the last one.
 The major number stays 0 until the hardware (panel, enclosure) is fully built and tested.
 
+## 0.11.0 – 2026-12-04
+**Musical**
+- **Sequencer with 32 steps:** length 1–32, the grid shows steps 1–16 or 17–32 and follows the playhead.
+- **Per-step velocity, probability and ratchets:** three new rows under Accent/Tie. Click cycles through values,
+  mouse wheel fine-tunes, double-click resets. Ratchets repeat the step 2–4 times; probability lets a step play only
+  sometimes.
+- **Pattern chains:** "Then" picks the next pattern and "×" the number of repeats; the change happens exactly at the
+  end of the cycle. "Switch at the end" also queues a manually chosen pattern while the sequencer runs.
+- **Arpeggiator for all engines:** up, down, up/down, random, as played, chord; 1/4 to 1/32 including triplets;
+  1–4 octaves, gate, latch. Follows the sequencer tempo or the MIDI clock and also arpeggiates sequencer chords.
+- **Layer and split:** a second sound (any preset of another engine) stacked on top or on the left of a split
+  point, with its own octave and level. Needs roughly twice the processing time.
+- **MIDI learn:** switch on, click a control, move a knob on your controller. Assignments are stored and shown as a
+  list in the Play aids card, where you can remove them.
+- **Notes as MIDI to the computer:** sequencer and arpeggiator notes can be sent over USB MIDI to record them in
+  the DAW.
+- Factory drum patterns now have hi-hat dynamics, ghost notes and ratchets (trap hats, fills); some patterns
+  are 32 steps long with a variation in the second bar.
+
+**Ease of use**
+- **Preset browser** (☰): all 1664 presets with search, categories (bass, lead, pad, keys, pluck, bells, strings
+  & brass, organ, chords, drums, FX, ambient…) and favourites (★, stored in the browser).
+- **Random sound (🎲) and variation (≈)** for the active engine; effects and master stay unchanged.
+- German factory sound names are now English (e.g. "Kirchenglocke" → "Church Bell", "Orgel" → "Organ").
+
+**Safety for updates over Wi-Fi**
+- **SHA-256 checksum:** GitHub publishes `SHA256SUMS.txt`, and the checksum is also in `VERSION.txt`. The web interface
+  checks downloads against it, shows the checksum of a chosen file and can compare it with one you paste in.
+  The synth computes SHA-256 while receiving and only activates the firmware if it matches.
+- Only MES firmware for the ESP32-S3 with a built-in checksum is accepted; a warning is shown for older versions.
+- A full backup is downloaded automatically before the update (can be switched off).
+- **Trial run with automatic rollback:** new firmware first runs on trial and is confirmed after 20 s of stable
+  operation; if it crashes or hangs, the synth returns to the previous firmware by itself. Active after flashing 0.11
+  once by cable (the bootloader is not replaced over Wi-Fi).
+- Update over Wi-Fi confirmed working on the hardware.
+
 ## 0.10.2 – 2026-12-04
 - The quick start guides are now called `INSTALL.md` (English) and `INSTALL.de.md` (German).
 - **Firmware downloads on GitHub under Releases:** every build creates a release `vX.Y.Z` with
