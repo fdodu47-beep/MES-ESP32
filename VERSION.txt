@@ -1,0 +1,7 @@
+MES Firmware 0.12.0
+Commit: 31ee8335254db07d164c8f8e27b7476e3c4cf7ed
+Built: 2026-12-04 12:08 UTC
+Cable: esp32-usb-synth-komplett.bin at address 0x0 (see INSTALL.md)
+Wi-Fi update: esp32_usb_synth.bin under Settings -> Firmware update
+SHA256 esp32_usb_synth.bin: f25b2b80d821fed122cbc819c30115362083c7c8c0478ec34ac92ebc54a6ab8e
+SHA256 esp32-usb-synth-komplett.bin: b898991af1fd36d9008dd25165ff8cc770c183872b5a9a936a603851115539e5
