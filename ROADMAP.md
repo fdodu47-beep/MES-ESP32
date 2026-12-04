@@ -2,7 +2,7 @@
 
 [Deutsch](ROADMAP.de.md) · **English**
 
-As of: 2026-12-04 · current version: 0.10.1
+As of: 2026-12-04 · current version: 0.10.2
 
 Planned features, grouped by benefit. The order within each priority is a suggestion.
 Finished items are ticked and marked with the version in which they were implemented.
@@ -39,5 +39,5 @@ Items in priorities 2 and 3 are suggestions.
 - [x] Factory sounds on all 128 slots per engine, experimental sounds, Ambient & Drone engine with a generative part, version in the header (0.9.0)
 - [x] FM engine (0.6.0), glide/slide for acid lines (0.5.0), arpeggio (Chiptune, 0.7.0)
 - [x] 12 engines, preset banks, bank export/import, full backup, Bank Select (0.7.0)
-- [x] Quick start guide, firmware on branch `firmware` (0.7.1)
+- [x] Quick start guide (today `INSTALL.md`), firmware on branch `firmware` (0.7.1)
 - [x] Versioning, changelog, feature list, roadmap (0.8.0)

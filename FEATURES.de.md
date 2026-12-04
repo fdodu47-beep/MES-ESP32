@@ -2,7 +2,7 @@
 
 **Deutsch** · [English](FEATURES.md)
 
-Stand: 04.12.2026 · Version 0.10.1
+Stand: 04.12.2026 · Version 0.10.2
 
 Synthesizer auf dem ESP32-S3 mit dreizehn umschaltbaren Klangerzeugungen, USB-Audio, USB-MIDI und Weboberfläche über WLAN.
 Was sich wann geändert hat, steht im `CHANGELOG.de.md`; was noch geplant ist, in der `ROADMAP.de.md`. Technische Details
@@ -51,6 +51,6 @@ zu jeder Engine stehen im `README.de.md`.
 | Funktion | Kurzbeschreibung |
 |---|---|
 | **Build in der Cloud** | GitHub Actions baut Firmware, PC-Tests und Web-Vorschau; die fertige Firmware liegt im Branch `firmware`. |
-| **Flashen im Browser** | Eine Datei an Adresse 0x0, ohne Installation (Chrome/Edge); Anleitung in `LOSLEGEN.md`. Danach Updates über WLAN. |
+| **Flashen im Browser** | Eine Datei an Adresse 0x0, ohne Installation (Chrome/Edge); Anleitung in `INSTALL.de.md`; Download unter Releases. Danach Updates über WLAN. |
 | **Hörprobe** | `docs/MES-demo-sounds.mp3`: je Engine vier Werks-Patterns mit ihrem Sound. |
 | **Gehäuse** | Konzept für Teko 363.8 mit Ausschnitten, Montage und Verkabelung im README und in `docs/gehaeuse-konzept.xlsx`. |

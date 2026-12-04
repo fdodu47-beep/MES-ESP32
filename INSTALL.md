@@ -1,6 +1,6 @@
-# MES – Quick start with the ESP32-S3 DevKitC-1 N16R8
+# MES – Installation (ESP32-S3 DevKitC-1 N16R8)
 
-[Deutsch](LOSLEGEN.md) · **English**
+[Deutsch](INSTALL.de.md) · **English**
 
 For a first test you only need the board and a USB-C **data cable** (charge-only cables do not work). The rotary encoders and the display can be added later; the firmware detects them at start-up.
 
@@ -8,9 +8,9 @@ For a first test you only need the board and a USB-C **data cable** (charge-only
 
 | File | Purpose |
 |---|---|
-| `firmware/esp32-usb-synth-komplett.bin` | The complete firmware (bootloader, partition table, program) in one file, flashed at address **0x0**. After every build the latest version is in the GitHub repository on branch **`firmware`**. |
-| `firmware/esp32_usb_synth.bin` | The program only, for the **update over Wi-Fi** (see below) |
-| `firmware/VERSION.txt` | Which version the firmware is |
+| `esp32-usb-synth-komplett.bin` | The complete firmware (bootloader, partition table, program) in one file, flashed at address **0x0**. Download: on GitHub under **[Releases](https://github.com/fdodu47-beep/MES-ESP32/releases/latest)** (latest version) or on branch **`firmware`**. |
+| `esp32_usb_synth.bin` | The program only, for the **update over Wi-Fi** (see below); also under Releases |
+| `VERSION.txt` (branch `firmware`) | Which version the firmware is |
 | `docs/webinterface-vorschau.html` | The web interface to try out in the browser, without a board |
 | `README.md` | Everything in detail: engines, presets, sequencer, panel, enclosure, troubleshooting |
 

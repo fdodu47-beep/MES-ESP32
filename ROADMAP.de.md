@@ -2,7 +2,7 @@
 
 **Deutsch** · [English](ROADMAP.md)
 
-Stand: 04.12.2026 · aktuelle Version: 0.10.1
+Stand: 04.12.2026 · aktuelle Version: 0.10.2
 
 Geplante Funktionen, gruppiert nach Nutzen. Die Reihenfolge innerhalb der Prioritäten ist ein Vorschlag.
 Erledigte Punkte werden abgehakt und mit der Version vermerkt, in der sie umgesetzt wurden.
@@ -41,5 +41,5 @@ Punkte in Priorität 2 und 3 sind Vorschläge.
 
 - [x] FM-Engine (0.6.0), Glide/Slide für Acid-Lines (0.5.0), Arpeggio (Chiptune, 0.7.0)
 - [x] 12 Engines, Preset-Bänke, Bank-Export/-Import, Komplettsicherung, Bank Select (0.7.0)
-- [x] Kurzanleitung `LOSLEGEN.md`, Firmware im Branch `firmware` (0.7.1)
+- [x] Kurzanleitung (heute `INSTALL.de.md`), Firmware im Branch `firmware` (0.7.1)
 - [x] Versionierung, Änderungsprotokoll, Funktionsliste, Roadmap (0.8.0)

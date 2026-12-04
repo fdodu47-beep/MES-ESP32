@@ -2,7 +2,7 @@
 
 [Deutsch](FEATURES.de.md) · **English**
 
-As of: 2026-12-04 · Version 0.10.1
+As of: 2026-12-04 · Version 0.10.2
 
 Synthesizer on the ESP32-S3 with thirteen switchable sound engines, USB audio, USB MIDI and a web interface over Wi-Fi.
 What changed when is in `CHANGELOG.md`; what is planned is in `ROADMAP.md`. Technical details of each engine are
@@ -51,6 +51,6 @@ in `README.md`.
 | Feature | Description |
 |---|---|
 | **Build in the cloud** | GitHub Actions builds firmware, PC tests and web preview; the finished firmware is on branch `firmware`. |
-| **Flashing in the browser** | One file at address 0x0, no installation (Chrome/Edge); instructions in `QUICKSTART.md`. Afterwards updates over Wi-Fi. |
+| **Flashing in the browser** | One file at address 0x0, no installation (Chrome/Edge); instructions in `INSTALL.md`; downloads under Releases. Afterwards updates over Wi-Fi. |
 | **Audio demo** | `docs/MES-demo-sounds.mp3`: four factory patterns with their sound per engine. |
 | **Enclosure** | Concept for the Teko 363.8 with cut-outs, assembly and wiring in the README and in `docs/gehaeuse-konzept.xlsx`. |

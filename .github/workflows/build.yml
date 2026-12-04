@@ -81,9 +81,23 @@ jobs:
           mkdir -p /tmp/fw && cd /tmp/fw
           sudo cp "$GITHUB_WORKSPACE/build/esp32-usb-synth-komplett.bin" "$GITHUB_WORKSPACE/build/esp32_usb_synth.bin" .
           sudo chown "$(id -u)" esp32-usb-synth-komplett.bin esp32_usb_synth.bin
-          printf 'MES Firmware %s\nCommit: %s\nBuilt: %s UTC\nCable: esp32-usb-synth-komplett.bin at address 0x0 (see QUICKSTART.md)\nWi-Fi update: esp32_usb_synth.bin under Settings -> Firmware update\n' "$(cat "$GITHUB_WORKSPACE/VERSION")" "$GITHUB_SHA" "$(date -u '+%Y-%m-%d %H:%M')" > VERSION.txt
+          printf 'MES Firmware %s\nCommit: %s\nBuilt: %s UTC\nCable: esp32-usb-synth-komplett.bin at address 0x0 (see INSTALL.md)\nWi-Fi update: esp32_usb_synth.bin under Settings -> Firmware update\n' "$(cat "$GITHUB_WORKSPACE/VERSION")" "$GITHUB_SHA" "$(date -u '+%Y-%m-%d %H:%M')" > VERSION.txt
           git init -q -b firmware
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           git add . && git commit -qm "Firmware ${GITHUB_SHA::7}"
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" firmware
+      - name: Release auf GitHub anlegen bzw. aktualisieren
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          V="$(cat VERSION)"
+          awk -v v="## $V " 'index($0,v)==1{f=1;next} /^## /{if(f)exit} f' CHANGELOG.md > /tmp/notes.md
+          printf '\n---\n**Install:** flash `esp32-usb-synth-komplett.bin` at address 0x0 (see INSTALL.md), or update over Wi-Fi with `esp32_usb_synth.bin` (Settings -> Firmware update).\n' >> /tmp/notes.md
+          if gh release view "v$V" -R "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload "v$V" /tmp/fw/esp32-usb-synth-komplett.bin /tmp/fw/esp32_usb_synth.bin --clobber -R "${{ github.repository }}"
+          else
+            gh release create "v$V" /tmp/fw/esp32-usb-synth-komplett.bin /tmp/fw/esp32_usb_synth.bin \
+              --title "MES $V" --notes-file /tmp/notes.md --target "$GITHUB_SHA" -R "${{ github.repository }}"
+          fi

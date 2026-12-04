@@ -8,11 +8,16 @@ The current version number is in the file `VERSION`. It is built into the firmwa
 Scheme: **major.minor.patch**. New features increase the middle number, pure bug fixes the last one.
 The major number stays 0 until the hardware (panel, enclosure) is fully built and tested.
 
+## 0.10.2 – 2026-12-04
+- The quick start guides are now called `INSTALL.md` (English) and `INSTALL.de.md` (German).
+- **Firmware downloads on GitHub under Releases:** every build creates a release `vX.Y.Z` with
+  `esp32-usb-synth-komplett.bin` (cable) and `esp32_usb_synth.bin` (update over Wi-Fi) and the changes of that version.
+
 ## 0.10.1 – 2026-12-04
 - **English is now the default language** of the web interface; German can be selected under ⚙ Settings →
   Language / Sprache (the choice is remembered by the browser).
 - The documents are now English by default (`README.md`, `FEATURES.md`, `ROADMAP.md`, `CHANGELOG.md`,
-  `QUICKSTART.md`); the German versions are `*.de.md` and `LOSLEGEN.md`.
+  `QUICKSTART.md`, today `INSTALL.md`); the German versions are `*.de.md`.
 - `firmware/VERSION.txt` is written in English.
 
 ## 0.10.0 – 2026-12-04
@@ -30,7 +35,7 @@ The major number stays 0 until the hardware (panel, enclosure) is fully built an
   Wi-Fi are kept. **Once**, this version has to be flashed by cable (new partition table).
 - **English interface:** language selection under ⚙ (default follows the browser language); all texts, control names,
   switches and messages are translated. English documents: `README.md`, `FEATURES.md`, `ROADMAP.md`,
-  `CHANGELOG.md`, `QUICKSTART.md`.
+  `CHANGELOG.md`, `QUICKSTART.md` (today `INSTALL.md`).
 - **Audio demo** `docs/MES-demo-sounds.mp3` renewed: four factory patterns with their sound per engine.
 - The build additionally puts `esp32_usb_synth.bin` (for the update over Wi-Fi) on branch `firmware`.
 

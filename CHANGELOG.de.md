@@ -8,11 +8,16 @@ Weboberfläche (Kopfzeile und ⚙ Einstellungen), im Startprotokoll über die CO
 Schema: **Haupt.Neben.Korrektur**. Neue Funktionen erhöhen die mittlere Zahl, reine Fehlerbehebungen die letzte.
 Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die Hauptnummer 0.
 
+## 0.10.2 – 04.12.2026
+- Die Kurzanleitungen heißen jetzt `INSTALL.de.md` (Deutsch) und `INSTALL.md` (Englisch).
+- **Firmware-Download auf GitHub unter Releases:** jeder Build legt ein Release `vX.Y.Z` mit
+  `esp32-usb-synth-komplett.bin` (Kabel) und `esp32_usb_synth.bin` (Update über WLAN) und den Änderungen der Version an.
+
 ## 0.10.1 – 04.12.2026
 - **Englisch ist jetzt die Standardsprache** der Weboberfläche; Deutsch lässt sich unter ⚙ Einstellungen →
   Language / Sprache wählen (die Wahl merkt sich der Browser).
 - Die Dokumente sind jetzt standardmäßig englisch (`README.md`, `FEATURES.md`, `ROADMAP.md`, `CHANGELOG.md`,
-  `QUICKSTART.md`); die deutschen Fassungen heißen `*.de.md` bzw. `LOSLEGEN.md`.
+  `QUICKSTART.md`, heute `INSTALL.md`); die deutschen Fassungen heißen `*.de.md`.
 - `firmware/VERSION.txt` ist englisch.
 
 ## 0.10.0 – 04.12.2026
@@ -30,7 +35,7 @@ Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die 
   bleiben erhalten. **Einmalig** muss diese Version per Kabel geflasht werden (neue Partitionstabelle).
 - **Englische Oberfläche:** Sprachwahl unter ⚙ (voreingestellt nach Browsersprache); übersetzt werden alle Texte,
   Reglernamen, Schalter und Meldungen. Englische Dokumente: `README.md`, `FEATURES.md`, `ROADMAP.md`,
-  `CHANGELOG.md`, `QUICKSTART.md` (Englisch ist seit 0.10.1 die Hauptsprache, die deutschen Fassungen heißen `*.de.md`).
+  `CHANGELOG.md`, `QUICKSTART.md` (heute `INSTALL.md`; Englisch ist seit 0.10.1 die Hauptsprache, die deutschen Fassungen heißen `*.de.md`).
 - **Hörprobe** `docs/MES-demo-sounds.mp3` neu: je Engine vier Werks-Patterns mit ihrem Sound.
 - Der Build legt zusätzlich `esp32_usb_synth.bin` (für das Update über WLAN) im Branch `firmware` ab.
 
@@ -84,7 +89,7 @@ Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die 
 - **Neue Lastanzeige** in der Kopfzeile (CPU, Spitze, Aussetzer); Startprotokoll alle 2 s mit denselben Werten.
 
 ## 0.7.1 – 03.12.2026
-- `LOSLEGEN.md`: Kurzanleitung für das ESP32-S3 DevKitC-1 N16R8 (Flashen, erster Start, WLAN, MIDI, Fehlersuche).
+- `LOSLEGEN.md` (heute `INSTALL.de.md`): Kurzanleitung für das ESP32-S3 DevKitC-1 N16R8 (Flashen, erster Start, WLAN, MIDI, Fehlersuche).
 - Der Build legt die fertige Firmware zusätzlich im Branch `firmware` ab.
 
 ## 0.7.0 – 02.12.2026

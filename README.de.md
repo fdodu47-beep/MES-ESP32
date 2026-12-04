@@ -2,7 +2,7 @@
 
 **Deutsch** · [English](README.md)
 
-Version **0.10.1** (siehe `VERSION`) · Funktionen: `FEATURES.de.md` · Änderungen: `CHANGELOG.de.md` · Pläne: `ROADMAP.de.md` · Schnellstart: `LOSLEGEN.md` · Hörprobe: `docs/MES-demo-sounds.mp3` (je Engine 4 Werks-Patterns mit ihrem Sound, erzeugt mit `test/demo_sounds.c`)
+Version **0.10.2** (siehe `VERSION`) · Funktionen: `FEATURES.de.md` · Änderungen: `CHANGELOG.de.md` · Pläne: `ROADMAP.de.md` · Installation: `INSTALL.de.md` · Firmware-Download: [Releases](https://github.com/fdodu47-beep/MES-ESP32/releases/latest) · Hörprobe: `docs/MES-demo-sounds.mp3` (je Engine 4 Werks-Patterns mit ihrem Sound, erzeugt mit `test/demo_sounds.c`)
 
 **MES** ist ein Synthesizer mit **dreizehn umschaltbaren Klangerzeugungen** für den **ESP32-S3**:
 
@@ -197,11 +197,11 @@ Ab Version 0.10.0 lässt sich neue Firmware ohne Kabelwechsel einspielen: **⚙ 
 
 ## Ohne Installation: Firmware aus der Cloud, Flashen im Browser
 
-Kurzfassung für den Start: **`LOSLEGEN.md`**. Die neueste fertige Firmware liegt nach jedem Build außerdem im Branch **`firmware`**: `esp32-usb-synth-komplett.bin` (Kabel, Adresse 0x0) und `esp32_usb_synth.bin` (Update über WLAN).
+Kurzfassung für den Start: **`INSTALL.de.md`**. Die fertige Firmware jeder Version liegt unter **[Releases](https://github.com/fdodu47-beep/MES-ESP32/releases/latest)**, nach jedem Build außerdem im Branch **`firmware`**: `esp32-usb-synth-komplett.bin` (Kabel, Adresse 0x0) und `esp32_usb_synth.bin` (Update über WLAN).
 
 Jeder Push baut die Firmware automatisch mit GitHub Actions (siehe `.github/workflows/build.yml`).
 
-1. Im Repository auf **Actions** gehen, den neuesten grünen Lauf „Build“ öffnen und unten bei **Artifacts** `firmware-esp32s3` herunterladen und entpacken.
+1. `esp32-usb-synth-komplett.bin` aus dem neuesten [Release](https://github.com/fdodu47-beep/MES-ESP32/releases/latest) herunterladen (oder aus dem Branch `firmware`).
 2. Board in den **Download-Modus** bringen: **BOOT** gedrückt halten, kurz **RESET** drücken, **BOOT** loslassen. Dann die **USB**-Buchse (native USB) mit dem Rechner verbinden. So brauchst du keinen Treiber.
 3. In **Chrome oder Edge** den offiziellen Espressif-Flasher öffnen: <https://espressif.github.io/esptool-js/>
 4. Baudrate 921600, **Connect** klicken und den Port „USB JTAG/serial debug unit“ (oder ähnlich) wählen.
