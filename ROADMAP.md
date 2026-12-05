@@ -21,6 +21,23 @@ Items in priorities 2 and 3 are suggestions.
 - [ ] **Build the enclosure** (Teko 363.8)
   Cut-outs, assembly and wiring as described in the README; then version 1.0.
 
+## New platform – ESP32-P4 with 4.3" touch display (planned)
+
+- [ ] **Port to the Waveshare ESP32-P4-WIFI6-Touch-LCD-4.3** – the ESP32-S3 stays supported (one code base, two
+  firmware files).
+  - Why: dual-core RISC-V at 400 MHz instead of 240 MHz (headroom for heavy engines and the modular engine), 480 × 800
+    IPS touch display, 32 MB PSRAM, 32 MB flash, USB 2.0 high speed, onboard audio codec (ES8311) with microphones.
+  - Checked: one of the two USB-C ports is wired to the ESP32-P4's USB OTG 2.0 high-speed interface; the other one is
+    USB-to-UART for flashing. Device mode (USB audio/MIDI to the computer) still has to be verified on the board.
+  - Wi-Fi runs through the ESP32-C6 co-processor (SDIO) – web interface and update over Wi-Fi have to be adapted.
+  - New on-device interface for the touch screen in landscape: engine panel, modular rack with cables, sequencer
+    grid, preset browser, play aids. The 8Encoder can still be connected via I²C (40-pin header, GPIO 7/8) for
+    hands-on knobs.
+  - Audio: the board only has a speaker header, no headphone/line jack. Analogue output therefore stays an extension
+    (DAC/codec board); USB audio remains the main output.
+- [ ] **Re-evaluate the hardware extensions for the P4 version**: separate SPI display and codec board are probably
+  no longer needed; MIDI, CV/gate and audio input are planned on the free pins of the 40-pin header.
+
 ## Priority 2 – next big feature
 
 - [ ] **Modular engine – next steps**

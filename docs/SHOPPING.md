@@ -70,7 +70,18 @@ Note: the A1 is an open-frame printer – ideal for PLA and PETG. In the Black F
 
 Guide value for the desktop case: FDM approx. €30–80, MJF (nylon, very clean surface) approx. €80–200.
 
-## 7. Extensions (later)
+## 7. New platform (planned)
+
+| Part | Purpose | Source | Price |
+|---|---|---|---|
+| Waveshare ESP32-P4-WIFI6-Touch-LCD-4.3 (standard version, no camera) | faster CPU, 4.3" touch display 480 × 800, audio codec, Wi-Fi via ESP32-C6 | [Waveshare](https://www.waveshare.com/esp32-p4-wifi6-touch-lcd-4.3.htm?sku=33874) | $33.99 (plus shipping/import duties) |
+| Pin header 2 × 20, 2.54 mm (male) | access to the 40-pin header (8Encoder, MIDI etc.) | Berrybase, Reichelt | approx. €1 |
+
+With this board the 1.54" display from section 2 and the codec board from section 8 are probably no longer needed.
+The 8Encoder stays useful (I²C on GPIO 7/8). Before buying: confirm that the "USB OTG" USB-C port works in device
+mode (USB audio to the computer).
+
+## 8. Extensions (later)
 
 | Part | Purpose | Source | Price |
 |---|---|---|---|

@@ -69,7 +69,18 @@ Hinweis: Der A1 ist ein offener Drucker – ideal für PLA und PETG. Im Black-Fr
 
 Richtwert für das Pultgehäuse: FDM ca. 30–80 €, MJF (Nylon, sehr saubere Oberfläche) ca. 80–200 €.
 
-## 7. Erweiterungen (später)
+## 7. Neue Plattform (geplant)
+
+| Teil | Wofür | Bezugsquelle | Preis |
+|---|---|---|---|
+| Waveshare ESP32-P4-WIFI6-Touch-LCD-4.3 (Standardversion, ohne Kamera) | schnellere CPU, 4,3"-Touchdisplay 480 × 800, Audio-Codec, WLAN über ESP32-C6 | [Waveshare](https://www.waveshare.com/esp32-p4-wifi6-touch-lcd-4.3.htm?sku=33874) | 33,99 $ (zzgl. Versand/Zoll) |
+| Stiftleiste 2 × 20, 2,54 mm (Stecker) | Zugang zur 40-poligen Stiftleiste (8Encoder, MIDI usw.) | Berrybase, Reichelt | ca. 1 € |
+
+Mit diesem Board entfallen voraussichtlich das 1,54"-Display aus Abschnitt 2 und das Codec-Board aus Abschnitt 8.
+Der 8Encoder bleibt sinnvoll (I²C an GPIO 7/8). Vor dem Kauf: bestätigen lassen bzw. prüfen, dass der USB-C-Anschluss
+„USB OTG“ im Device-Modus läuft (USB-Audio zum Rechner).
+
+## 8. Erweiterungen (später)
 
 | Teil | Wofür | Bezugsquelle | Preis |
 |---|---|---|---|
