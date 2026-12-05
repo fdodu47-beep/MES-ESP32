@@ -77,6 +77,7 @@ Guide value for the desktop case: FDM approx. €30–80, MJF (nylon, very clean
 | PCM5102A I2S DAC module with 3.5 mm jack | analogue line/headphone output (GPIO 4/5/6) | e.g. eBay | approx. €5–10 |
 | 5-pin DIN socket, 2 resistors (33 Ω, 10 Ω) | MIDI out (UART1, GPIO 17) | Reichelt, Berrybase | approx. €2 |
 | Optocoupler 6N138 or H11L1, 220 Ω, diode 1N4148, DIN socket | MIDI in (GPIO 18) | Reichelt, Berrybase | approx. €3 |
+| Codec board WM8960 or ES8388 (instead of PCM5102A) | analogue input **and** output with headphone amp (planned) | e.g. eBay, AliExpress | approx. €6–10 |
 | Waveshare ESP32-P4-WIFI6-DEV-KIT | more powerful platform | [Waveshare](https://www.waveshare.com/esp32-p4-wifi6-dev-kit.htm?sku=32054) | $18.99 (plus shipping/import duties) |
 
 ## Overview

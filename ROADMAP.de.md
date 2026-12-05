@@ -25,6 +25,12 @@ Punkte in Priorität 2 und 3 sind Vorschläge.
 
 - [ ] **Modular-Engine – nächste Schritte**
   Abgeschottetes „Formel“-Modul für eigene DSP-Ausdrücke, weitere Modultypen (Delay, Hüllkurvenfolger, Sequencer-Modul), Kabel direkt im Rack ziehen.
+- [ ] **Audio-Eingang**
+  1. USB-Audio-Eingang (der Synth meldet sich zusätzlich als Lautsprecher): DAW-Spuren durch die Effekte des Synths
+     und eine Quelle „Audio In“ in der Modular-Engine, dazu ein Hüllkurvenfolger-Modul. Braucht eine Nachregelung
+     der Taktraten zwischen Rechner und Synth.
+  2. Analoger Ein- und Ausgang mit einem Codec-Board (WM8960 oder ES8388) statt getrennter DAC- und ADC-Module.
+  3. Später: Vocoder (8–12 Bänder) und Sampler (Aufnahmen im PSRAM als Oszillator oder Granular-Quelle).
 - [ ] **Hardware-Ausgänge (optional)**
   I2S-DAC (z. B. PCM5102A) für Line-/Kopfhörer-Ausgang zusätzlich zu USB, MIDI-DIN In/Out über UART,
   Bluetooth-LE-MIDI.

@@ -76,6 +76,7 @@ Richtwert für das Pultgehäuse: FDM ca. 30–80 €, MJF (Nylon, sehr saubere O
 | PCM5102A-I2S-DAC-Modul mit 3,5-mm-Buchse | analoger Line-/Kopfhörerausgang (GPIO 4/5/6) | z. B. eBay | ca. 5–10 € |
 | DIN-Buchse 5-polig, 2 Widerstände (33 Ω, 10 Ω) | MIDI-Out (UART1, GPIO 17) | Reichelt, Berrybase | ca. 2 € |
 | Optokoppler 6N138 oder H11L1, 220 Ω, Diode 1N4148, DIN-Buchse | MIDI-In (GPIO 18) | Reichelt, Berrybase | ca. 3 € |
+| Codec-Board WM8960 oder ES8388 (statt PCM5102A) | analoger Ein- **und** Ausgang mit Kopfhörerverstärker (geplant) | z. B. eBay, AliExpress | ca. 6–10 € |
 | Waveshare ESP32-P4-WIFI6-DEV-KIT | leistungsstärkere Plattform | [Waveshare](https://www.waveshare.com/esp32-p4-wifi6-dev-kit.htm?sku=32054) | 18,99 $ (zzgl. Versand/Zoll) |
 
 ## Übersicht

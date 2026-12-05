@@ -25,6 +25,12 @@ Items in priorities 2 and 3 are suggestions.
 
 - [ ] **Modular engine – next steps**
   Sandboxed "formula" module for your own DSP expressions, more module types (delay, envelope follower, sequencer module), drag cables directly in the rack.
+- [ ] **Audio input**
+  1. USB audio input (the synth also appears as a speaker): DAW tracks through the synth's effects and an "Audio In"
+     source in the modular engine, plus an envelope follower module. Needs clock-drift compensation between computer
+     and synth.
+  2. Analogue in/out with a codec board (WM8960 or ES8388) instead of separate DAC and ADC modules.
+  3. Later: vocoder (8–12 bands) and a sampler (recordings in PSRAM as oscillator or granular source).
 - [ ] **Hardware outputs (optional)**
   I2S DAC (e.g. PCM5102A) for a line/headphone output alongside USB, MIDI DIN in/out via UART, Bluetooth LE MIDI.
 
