@@ -33,6 +33,14 @@ Items in priorities 2 and 3 are suggestions.
   3. Later: vocoder (8–12 bands) and a sampler (recordings in PSRAM as oscillator or granular source).
 - [ ] **MIDI in/out via UART1** (GPIO 17/18, 31 250 baud), as 5-pin DIN or 3.5 mm TRS type A – same circuit, choice of
   socket only. Incoming notes like USB MIDI; outgoing sequencer/arpeggiator notes; optional software thru.
+- [ ] **CV/gate (optional, for analogue gear and Eurorack)**
+  - Simple first stage: clock/gate in and out (GPIO via transistor/voltage divider), so the sequencer can follow or
+    drive external gear.
+  - Full stage: 2 × CV out (pitch 1 V/oct, modulation) with an MCP4728 DAC and an op-amp, ±12 V via a small DC/DC
+    converter, one-time calibration; 2 × CV in with an ADS1115 ADC and input protection (±10 V to 0–3.3 V).
+  - Firmware: CV/gate as sources and destinations in the modular engine, sequencer and arpeggiator on the CV/gate
+    outputs, external clock for the sequencer.
+  - 3.5 mm mono jacks (Eurorack standard), clearly labelled to avoid confusion with TRS MIDI jacks.
 - [ ] **Hardware outputs (optional)**
   I2S DAC (e.g. PCM5102A) for a line/headphone output alongside USB, MIDI DIN in/out via UART, Bluetooth LE MIDI.
 

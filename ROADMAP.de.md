@@ -34,6 +34,16 @@ Punkte in Priorität 2 und 3 sind Vorschläge.
 - [ ] **MIDI-In/Out über UART1** (GPIO 17/18, 31 250 Baud), als 5-polige DIN-Buchse oder 3,5-mm-Klinke TRS Typ A –
   gleiche Schaltung, nur andere Buchse. Eingehende Noten wie USB-MIDI; ausgehend Sequencer- und Arp-Noten; optional
   Software-Thru.
+- [ ] **CV/Gate (optional, für analoge Geräte und Eurorack)**
+  - Einfache erste Stufe: Clock/Gate ein und aus (GPIO über Transistor bzw. Spannungsteiler), damit der Sequencer
+    externen Geräten folgen oder sie antreiben kann.
+  - Vollausbau: 2 × CV-Ausgang (Tonhöhe 1 V/Oktave, Modulation) mit DAC MCP4728 und Operationsverstärker, ±12 V über
+    einen kleinen DC/DC-Wandler, einmaliger Abgleich; 2 × CV-Eingang mit ADC ADS1115 und Schutzschaltung (±10 V auf
+    0–3,3 V).
+  - Firmware: CV/Gate als Quellen und Ziele in der Modular-Engine, Sequencer und Arpeggiator auf den CV/Gate-Ausgängen,
+    externer Takt für den Sequencer.
+  - 3,5-mm-Mono-Klinken (Eurorack-Standard), deutlich beschriftet, damit sie nicht mit TRS-MIDI-Buchsen verwechselt
+    werden.
 - [ ] **Hardware-Ausgänge (optional)**
   I2S-DAC (z. B. PCM5102A) für Line-/Kopfhörer-Ausgang zusätzlich zu USB, MIDI-DIN In/Out über UART,
   Bluetooth-LE-MIDI.
