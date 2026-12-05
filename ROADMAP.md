@@ -31,6 +31,8 @@ Items in priorities 2 and 3 are suggestions.
      and synth.
   2. Analogue in/out with a codec board (WM8960 or ES8388) instead of separate DAC and ADC modules.
   3. Later: vocoder (8–12 bands) and a sampler (recordings in PSRAM as oscillator or granular source).
+- [ ] **MIDI in/out via UART1** (GPIO 17/18, 31 250 baud), as 5-pin DIN or 3.5 mm TRS type A – same circuit, choice of
+  socket only. Incoming notes like USB MIDI; outgoing sequencer/arpeggiator notes; optional software thru.
 - [ ] **Hardware outputs (optional)**
   I2S DAC (e.g. PCM5102A) for a line/headphone output alongside USB, MIDI DIN in/out via UART, Bluetooth LE MIDI.
 

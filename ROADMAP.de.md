@@ -31,6 +31,9 @@ Punkte in Priorität 2 und 3 sind Vorschläge.
      der Taktraten zwischen Rechner und Synth.
   2. Analoger Ein- und Ausgang mit einem Codec-Board (WM8960 oder ES8388) statt getrennter DAC- und ADC-Module.
   3. Später: Vocoder (8–12 Bänder) und Sampler (Aufnahmen im PSRAM als Oszillator oder Granular-Quelle).
+- [ ] **MIDI-In/Out über UART1** (GPIO 17/18, 31 250 Baud), als 5-polige DIN-Buchse oder 3,5-mm-Klinke TRS Typ A –
+  gleiche Schaltung, nur andere Buchse. Eingehende Noten wie USB-MIDI; ausgehend Sequencer- und Arp-Noten; optional
+  Software-Thru.
 - [ ] **Hardware-Ausgänge (optional)**
   I2S-DAC (z. B. PCM5102A) für Line-/Kopfhörer-Ausgang zusätzlich zu USB, MIDI-DIN In/Out über UART,
   Bluetooth-LE-MIDI.

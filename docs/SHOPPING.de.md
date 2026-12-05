@@ -74,8 +74,14 @@ Richtwert für das Pultgehäuse: FDM ca. 30–80 €, MJF (Nylon, sehr saubere O
 | Teil | Wofür | Bezugsquelle | Preis |
 |---|---|---|---|
 | PCM5102A-I2S-DAC-Modul mit 3,5-mm-Buchse | analoger Line-/Kopfhörerausgang (GPIO 4/5/6) | z. B. eBay | ca. 5–10 € |
-| DIN-Buchse 5-polig, 2 Widerstände (33 Ω, 10 Ω) | MIDI-Out (UART1, GPIO 17) | Reichelt, Berrybase | ca. 2 € |
-| Optokoppler 6N138 oder H11L1, 220 Ω, Diode 1N4148, DIN-Buchse | MIDI-In (GPIO 18) | Reichelt, Berrybase | ca. 3 € |
+| **MIDI, Variante A: DIN (klassisch)** | | | |
+| 2 × DIN-Einbaubuchse 5-polig (180°) | MIDI-In und MIDI-Out an der Rückwand | Reichelt, Berrybase | ca. 1–2 € je Stück |
+| **MIDI, Variante B: 3,5-mm-Klinke (TRS Typ A)** | | | |
+| 2 × Klinkenbuchse 3,5 mm stereo, Einbau mit Mutter | MIDI-In und MIDI-Out, platzsparend | Reichelt, Berrybase | ca. 0,50–1 € je Stück |
+| 2 × Adapterkabel TRS Typ A auf DIN (auf „Typ A“ achten) | Anschluss klassischer DIN-Geräte | Musikhandel, Amazon | ca. 5–10 € je Stück |
+| **MIDI, für beide Varianten** | | | |
+| Widerstände 10 Ω und 33 Ω | MIDI-Out (UART1-TX, GPIO 17) | Reichelt, Berrybase | ca. 0,20 € |
+| Optokoppler H11L1 oder PC900V (3,3-V-tauglich), 220 Ω, Diode 1N4148, Pull-up 1–4,7 kΩ | MIDI-In (UART1-RX, GPIO 18) | Reichelt, Berrybase | ca. 2–3 € |
 | Codec-Board WM8960 oder ES8388 (statt PCM5102A) | analoger Ein- **und** Ausgang mit Kopfhörerverstärker (geplant) | z. B. eBay, AliExpress | ca. 6–10 € |
 | Waveshare ESP32-P4-WIFI6-DEV-KIT | leistungsstärkere Plattform | [Waveshare](https://www.waveshare.com/esp32-p4-wifi6-dev-kit.htm?sku=32054) | 18,99 $ (zzgl. Versand/Zoll) |
 

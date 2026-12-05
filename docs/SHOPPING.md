@@ -75,8 +75,14 @@ Guide value for the desktop case: FDM approx. €30–80, MJF (nylon, very clean
 | Part | Purpose | Source | Price |
 |---|---|---|---|
 | PCM5102A I2S DAC module with 3.5 mm jack | analogue line/headphone output (GPIO 4/5/6) | e.g. eBay | approx. €5–10 |
-| 5-pin DIN socket, 2 resistors (33 Ω, 10 Ω) | MIDI out (UART1, GPIO 17) | Reichelt, Berrybase | approx. €2 |
-| Optocoupler 6N138 or H11L1, 220 Ω, diode 1N4148, DIN socket | MIDI in (GPIO 18) | Reichelt, Berrybase | approx. €3 |
+| **MIDI, option A: DIN (classic)** | | | |
+| 2 × panel DIN socket 5-pin (180°) | MIDI in and MIDI out on the rear panel | Reichelt, Berrybase | approx. €1–2 each |
+| **MIDI, option B: 3.5 mm jack (TRS type A)** | | | |
+| 2 × 3.5 mm stereo panel jack with nut | MIDI in and MIDI out, space-saving | Reichelt, Berrybase | approx. €0.50–1 each |
+| 2 × adapter cable TRS type A to DIN (check for "type A") | connect classic DIN devices | music shop, Amazon | approx. €5–10 each |
+| **MIDI, both options** | | | |
+| Resistors 10 Ω and 33 Ω | MIDI out (UART1 TX, GPIO 17) | Reichelt, Berrybase | approx. €0.20 |
+| Optocoupler H11L1 or PC900V (3.3 V capable), 220 Ω, diode 1N4148, pull-up 1–4.7 kΩ | MIDI in (UART1 RX, GPIO 18) | Reichelt, Berrybase | approx. €2–3 |
 | Codec board WM8960 or ES8388 (instead of PCM5102A) | analogue input **and** output with headphone amp (planned) | e.g. eBay, AliExpress | approx. €6–10 |
 | Waveshare ESP32-P4-WIFI6-DEV-KIT | more powerful platform | [Waveshare](https://www.waveshare.com/esp32-p4-wifi6-dev-kit.htm?sku=32054) | $18.99 (plus shipping/import duties) |
 
