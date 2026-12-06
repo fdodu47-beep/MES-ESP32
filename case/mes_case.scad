@@ -1,4 +1,4 @@
-// MES – 3D-printed console case (FUlabs)
+// MES – 3D-printed case (FUlabs), flat top by default (set ang > 0 for a sloped console)
 // Parts: part = "tray" | "panel" | "holders" | "all" (all parts on one 256 mm build plate) | "assembly"
 // Rendered to STL by .github/workflows/case.yml (OpenSCAD).
 // All sizes in mm. Measure your modules and adjust the parameters if needed.
@@ -8,8 +8,8 @@ part = "assembly";
 /* [Case] */
 W   = 156;     // width (8Encoder + room for its cable at the ends)
 D   = 94;      // depth
-Hf  = 32;      // front height (top of panel)
-ang = 12;      // panel slope in degrees
+Hf  = 36;      // height at the front (top of panel); with ang = 0 the case is 36 mm high everywhere
+ang = 0;       // panel slope in degrees (0 = flat; 12 = console, then Hf = 32 is enough)
 t   = 2.4;     // wall thickness
 f   = 2.4;     // floor thickness
 T   = 3;       // panel thickness
