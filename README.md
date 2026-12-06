@@ -157,9 +157,8 @@ firmware build).
 
 | File | Part | Printing |
 |---|---|---|
-| `MES-case-tray.stl` | bottom 180 × 130 mm, front 29 / back 57 mm, 12° | upright, no supports |
-| `MES-case-panel.stl` | top panel without buttons | face down, no supports |
-| `MES-case-panel_buttons.stl` | top panel with 5 holes Ø 12.3 mm for buttons | as above |
+| `MES-case-tray.stl` | bottom 156 × 94 mm, height with panel front 32 / back 52 mm, 12° | upright, no supports |
+| `MES-case-panel.stl` | top panel with display window and 8Encoder cut-out | face down, no supports |
 | `MES-case-holders.stl` | holder bars: 2 × 8Encoder, 1 × display | flat |
 
 Material PETG or PLA (ASA on an enclosed printer), 0.2 mm layers, 3–4 walls, 15–20 % infill. The engraving "MES"
@@ -174,12 +173,15 @@ afterwards makes it stand out.
   holder bars across it onto the four posts with 1–2 mm foam in between (the posts are sized for a 22.7 mm unit).
 - **Display:** the module sits in a rail and can slide lengthwise until the picture is centred in the window. Then
   screw the holder bar over it with a foam pad.
-- **Perfboard 50 × 68 mm** (half a 100 × 70 board) with socket strips for the DevKitC: drill four 3.2 mm holes to
-  match the posts (43 × 61 mm spacing), USB ports to the back towards the opening in the rear wall.
+- **Perfboard 76 × 28 mm** (cut from a 100 × 70 board) with socket strips for the DevKitC: drill four 3.2 mm holes
+  to match the posts (69 × 21 mm spacing). The DevKitC lies crosswise, its USB ports face the opening in the left
+  side wall. Screw the board in first, then plug in the DevKitC.
 - **Top panel:** fasten it to the corner pillars with four countersunk screws.
 
-The hole for the heat-set inserts is set to 4.2 mm (typical for M3 inserts with approx. 5 mm outer diameter). For
-other inserts change `ins_d`; test with a small print first.
+The holes are sized for M3 heat-set inserts with 4 mm outer diameter (hole 3.5 mm, 6.5 mm deep). For other
+inserts change `ins_d`; test with a small print first.
+
+The 8Encoder has approx. 10 mm room at each end for the Grove plug.
 
 ### Component dimensions
 

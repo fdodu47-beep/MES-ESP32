@@ -10,7 +10,7 @@ The major number stays 0 until the hardware (panel, enclosure) is fully built an
 
 ## Unreleased
 - **3D-printed case:** parametric console case (`case/mes_case.scad`) with ready-to-print STL files in
-  `case/stl/` (bottom, top panel with/without buttons, holder bars); STL files are rendered automatically on GitHub.
+  `case/stl/` (bottom 156 × 94 mm, top panel, holder bars; display, 8Encoder and USB on the left side); STL files are rendered automatically on GitHub.
 
 ## 0.12.0 – 2026-12-04
 - **New engine 14: Modular.** A small modular system with 8 module slots. Each slot has a module type, two inputs

@@ -156,9 +156,8 @@ die Maße in der `.scad`-Datei, rendert GitHub die STL-Dateien automatisch neu (
 
 | Datei | Teil | Druck |
 |---|---|---|
-| `MES-case-tray.stl` | Unterteil 180 × 130 mm, vorn 29 / hinten 57 mm, 12° | aufrecht, ohne Stützen |
-| `MES-case-panel.stl` | Deckplatte ohne Taster | mit der Sichtseite nach unten, ohne Stützen |
-| `MES-case-panel_buttons.stl` | Deckplatte mit 5 Löchern Ø 12,3 mm für Taster | wie oben |
+| `MES-case-tray.stl` | Unterteil 156 × 94 mm, Höhe mit Deckplatte vorn 32 / hinten 52 mm, 12° | aufrecht, ohne Stützen |
+| `MES-case-panel.stl` | Deckplatte mit Display-Fenster und 8Encoder-Ausschnitt | mit der Sichtseite nach unten, ohne Stützen |
 | `MES-case-holders.stl` | Halteleisten: 2 × 8Encoder, 1 × Display | flach |
 
 Material PETG oder PLA (ASA mit geschlossenem Drucker), 0,2 mm Schicht, 3–4 Wandlinien, 15–20 % Füllung. Die
@@ -174,12 +173,15 @@ nachträglich mit Farbe ausgelegt wird sie kontrastreich.
   22,7 mm hohe Einheit ausgelegt).
 - **Display:** Das Modul liegt in einer Schiene und lässt sich längs verschieben, bis das Bild genau im Fenster sitzt.
   Dann die Halteleiste mit Moosgummi darüber schrauben.
-- **Lochraster 50 × 68 mm** (halbe 100 × 70-Platte) mit Buchsenleisten für den DevKitC: vier 3,2-mm-Löcher passend
-  zu den Zapfen bohren (43 × 61 mm Abstand), USB-Buchsen nach hinten zur Öffnung in der Rückwand.
+- **Lochraster 76 × 28 mm** (aus einer 100 × 70-Platte) mit Buchsenleisten für den DevKitC: vier 3,2-mm-Löcher
+  passend zu den Zapfen bohren (69 × 21 mm Abstand). Der DevKitC liegt quer, die USB-Buchsen zeigen zur Öffnung
+  in der linken Seitenwand. Erst die Platte anschrauben, dann den DevKitC aufstecken.
 - **Deckplatte** mit vier Senkkopfschrauben auf die Eckpfeiler schrauben.
 
-Die Bohrung für die Gewindeeinsätze ist auf 4,2 mm eingestellt (typisch für M3-Einsätze mit ca. 5 mm
-Außendurchmesser). Bei anderen Einsätzen den Wert `ins_d` anpassen; vorher mit einem Probedruck testen.
+Die Bohrungen sind für M3-Gewindeeinsätze mit 4 mm Außendurchmesser ausgelegt (Bohrung 3,5 mm, 6,5 mm tief).
+Bei anderen Einsätzen den Wert `ins_d` anpassen; vorher mit einem Probedruck testen.
+
+Die 8Encoder-Einheit hat an den Enden je ca. 10 mm Platz für den Grove-Stecker.
 
 ### Maße der Bauteile
 
