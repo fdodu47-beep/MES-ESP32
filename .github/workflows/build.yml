@@ -2,6 +2,9 @@ name: Build
 
 on:
   push:
+    paths-ignore:
+      - 'case/**'
+      - '.github/workflows/case.yml'
   workflow_dispatch:
 
 permissions:

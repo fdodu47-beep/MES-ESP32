@@ -1,0 +1,35 @@
+name: Case STL
+
+on:
+  push:
+    paths:
+      - 'case/*.scad'
+      - '.github/workflows/case.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  stl:
+    name: Gehäuse-STL rendern
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: OpenSCAD installieren
+        run: sudo apt-get update && sudo apt-get install -y openscad fonts-liberation
+      - name: STL rendern
+        run: |
+          mkdir -p case/stl
+          for p in tray panel panel_buttons holders; do
+            openscad -D "part=\"$p\"" -o "case/stl/MES-case-$p.stl" case/mes_case.scad 2>&1 | tee "case/stl/$p.log"
+            test -s "case/stl/MES-case-$p.stl"
+          done
+          rm -f case/stl/*.log
+      - name: STL einchecken
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add case/stl
+          git diff --cached --quiet || git commit -m "case: STL aus mes_case.scad gerendert [skip ci]"
+          git push
