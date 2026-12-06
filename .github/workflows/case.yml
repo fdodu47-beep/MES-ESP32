@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'case/*.scad'
+      - 'docs/fulabs-logo.png'
       - '.github/workflows/case.yml'
   workflow_dispatch:
 
@@ -24,6 +25,10 @@ jobs:
           for p in tray panel holders all; do
             openscad -D "part=\"$p\"" -o "case/stl/MES-case-$p.stl" case/mes_case.scad 2>&1 | tee "case/stl/$p.log"
             test -s "case/stl/MES-case-$p.stl"
+          done
+          for p in base lid all; do
+            openscad -D "part=\"$p\"" -o "case/stl/MES-mini-$p.stl" case/mes_mini.scad 2>&1 | tee "case/stl/mini-$p.log"
+            test -s "case/stl/MES-mini-$p.stl"
           done
           rm -f case/stl/*.log
       - name: STL einchecken

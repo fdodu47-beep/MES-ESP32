@@ -42,6 +42,8 @@ pb_hole_in = 3.5;      // hole distance from the edges
 pb_post_h = 5;
 usb_w = 28; usb_h = 10; usb_z = 20.7;
 
+include <fulabs_logo.scad>
+
 $fn = 48;
 a  = ang;
 L  = D / cos(a);                 // panel length along the slope
@@ -126,8 +128,8 @@ module panel() {
     }
     // engraved labels (0.6 mm)
     translate([0, 0, T - 0.6]) linear_extrude(1) {
-      translate([40, 60]) text("MES", size = 9, font = "Liberation Sans:style=Bold");
-      translate([40.5, 52]) text("FUlabs", size = 3.6, font = "Liberation Sans:style=Bold");
+      translate([-20, dsp_u - 6]) text("MES", size = 12, font = "Liberation Sans:style=Bold", halign = "right");
+      translate([20, dsp_u - 48 * fulabs_logo_ratio / 2]) fulabs_logo(48);
     }
   }
 }
