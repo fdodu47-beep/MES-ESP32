@@ -159,6 +159,7 @@ die Maße in der `.scad`-Datei, rendert GitHub die STL-Dateien automatisch neu (
 | `MES-case-tray.stl` | Unterteil 156 × 94 mm, Höhe mit Deckplatte vorn 32 / hinten 52 mm, 12° | aufrecht, ohne Stützen |
 | `MES-case-panel.stl` | Deckplatte mit Display-Fenster und 8Encoder-Ausschnitt | mit der Sichtseite nach unten, ohne Stützen |
 | `MES-case-holders.stl` | Halteleisten: 2 × 8Encoder, 1 × Display | flach |
+| `MES-case-all.stl` | alle Teile zusammen, fertig angeordnet (156 × 252 mm) | eine Druckplatte (A1/P1S/P2S), PETG/PLA |
 
 Material PETG oder PLA (ASA mit geschlossenem Drucker), 0,2 mm Schicht, 3–4 Wandlinien, 15–20 % Füllung. Die
 Gravur „MES“ und „FUlabs“ (0,6 mm tief) liegt auf der Druckbettseite; mit Farbwechsel nach 0,6 mm oder

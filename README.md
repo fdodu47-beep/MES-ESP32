@@ -160,6 +160,7 @@ firmware build).
 | `MES-case-tray.stl` | bottom 156 × 94 mm, height with panel front 32 / back 52 mm, 12° | upright, no supports |
 | `MES-case-panel.stl` | top panel with display window and 8Encoder cut-out | face down, no supports |
 | `MES-case-holders.stl` | holder bars: 2 × 8Encoder, 1 × display | flat |
+| `MES-case-all.stl` | all parts together, laid out (156 × 252 mm) | one build plate (A1/P1S/P2S), PETG/PLA |
 
 Material PETG or PLA (ASA on an enclosed printer), 0.2 mm layers, 3–4 walls, 15–20 % infill. The engraving "MES"
 and "FUlabs" (0.6 mm deep) is on the build-plate side; a colour change after 0.6 mm or filling it with paint
