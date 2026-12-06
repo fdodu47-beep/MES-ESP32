@@ -21,7 +21,7 @@ jobs:
       - name: STL rendern
         run: |
           mkdir -p case/stl
-          for p in tray panel panel_buttons holders; do
+          for p in tray panel holders; do
             openscad -D "part=\"$p\"" -o "case/stl/MES-case-$p.stl" case/mes_case.scad 2>&1 | tee "case/stl/$p.log"
             test -s "case/stl/MES-case-$p.stl"
           done
