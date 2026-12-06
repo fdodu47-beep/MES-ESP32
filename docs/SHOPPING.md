@@ -50,6 +50,8 @@ approx. €30–80 (FDM), see section 6.
 |---|---|---|---|
 | Bambu Lab A1 (256 × 256 × 256 mm) | print the case yourself | [price comparison billiger.de](https://www.billiger.de/baseproducts/116934-bambu-lab-a1) | from €265.00 |
 | … or Bambu Lab A1 Combo (with AMS lite, 4 colours) | multi-colour labelling | [price comparison billiger.de](https://www.billiger.de/baseproducts/116934-bambu-lab-a1) | from €369.00 |
+| … or Bambu Lab P1S Combo (enclosed, with AMS, 4 colours) | ASA/ABS for heat-resistant cases, faster | [price comparison heise](https://preisvergleich.heise.de/bambu-lab-p1s-combo-a3013788.html) | approx. €470–530 |
+| … or Bambu Lab P2S Combo (P1S successor, with AMS 2 Pro) | like P1S, newer technology | [price comparison billiger.de](https://www.billiger.de/baseproducts/116935-bambu-lab-p2s) | from €699.00 |
 | Bambu PETG HF, 1 kg | case material | [Bambu Lab EU store](https://eu.store.bambulab.com/de/products/petg-hf) | €22.99 (4+ rolls €16.99–19.99) |
 | second roll in a contrast colour (e.g. white) | labelling via colour change | as above | €22.99 |
 | Digital caliper 0–150 mm (e.g. KS Tools 300.0532) | measure the modules | [price comparison check24](https://preisvergleich.check24.de/ul/messschieber/FA5Q11W18WA17-ks-tools-3000532-digital-messschieber-0-150-mm.html) | approx. €21–25 |
@@ -59,6 +61,9 @@ approx. €30–80 (FDM), see section 6.
 
 Note: the A1 is an open-frame printer – ideal for PLA and PETG. In the Black Friday sale until 1 Dec 2026 it cost
 €239; Bambu Lab runs such promotions regularly.
+
+P1S/P2S are worth it if the case should be ASA (heat- and UV-resistant, e.g. for stage or car use) – that needs an
+enclosed printer. With PLA and PETG the print quality is practically the same as on the A1.
 
 ## 6. Printing services (instead of your own printer)
 
@@ -106,4 +111,5 @@ mode (USB audio to the computer).
 | Case small parts (section 4) | €25–30 |
 | Have the case printed | €30–80 |
 | … or own A1 printer + 2 rolls of PETG + accessories | approx. €350–400 |
+| … or own P1S Combo printer + 2 rolls of ASA + accessories | approx. €600–650 |
 | Extensions DAC + MIDI | approx. €10–15 |

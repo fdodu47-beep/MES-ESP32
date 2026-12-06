@@ -49,6 +49,8 @@ lassen, ca. 30–80 € (FDM), siehe Abschnitt 6.
 |---|---|---|---|
 | Bambu Lab A1 (256 × 256 × 256 mm) | Gehäuse selbst drucken | [Preisvergleich billiger.de](https://www.billiger.de/baseproducts/116934-bambu-lab-a1) | ab 265,00 € |
 | … oder Bambu Lab A1 Combo (mit AMS lite, 4 Farben) | mehrfarbige Beschriftung | [Preisvergleich billiger.de](https://www.billiger.de/baseproducts/116934-bambu-lab-a1) | ab 369,00 € |
+| … oder Bambu Lab P1S Combo (geschlossen, mit AMS, 4 Farben) | ASA/ABS für hitzefeste Gehäuse, schneller | [Preisvergleich heise](https://preisvergleich.heise.de/bambu-lab-p1s-combo-a3013788.html) | ca. 470–530 € |
+| … oder Bambu Lab P2S Combo (Nachfolger des P1S, mit AMS 2 Pro) | wie P1S, neuere Technik | [Preisvergleich billiger.de](https://www.billiger.de/baseproducts/116935-bambu-lab-p2s) | ab 699,00 € |
 | Bambu PETG HF, 1 kg | Gehäusematerial | [Bambu Lab EU-Store](https://eu.store.bambulab.com/de/products/petg-hf) | 22,99 € (ab 4 Rollen 16,99–19,99 €) |
 | zweite Rolle in Kontrastfarbe (z. B. weiß) | Beschriftung per Farbwechsel | wie oben | 22,99 € |
 | Digitaler Messschieber 0–150 mm (z. B. KS Tools 300.0532) | Module ausmessen | [Preisvergleich check24](https://preisvergleich.check24.de/ul/messschieber/FA5Q11W18WA17-ks-tools-3000532-digital-messschieber-0-150-mm.html) | ca. 21–25 € |
@@ -58,6 +60,9 @@ lassen, ca. 30–80 € (FDM), siehe Abschnitt 6.
 
 Hinweis: Der A1 ist ein offener Drucker – ideal für PLA und PETG. Im Black-Friday-Sale bis 1.12.2026 kostete er
 239 €; solche Aktionen kommen bei Bambu Lab regelmäßig.
+
+P1S/P2S lohnen sich, wenn das Gehäuse aus ASA sein soll (hitze- und UV-fest, z. B. für Bühne oder Auto) – dafür
+braucht es einen geschlossenen Drucker. Bei PLA und PETG ist die Druckqualität praktisch gleich wie beim A1.
 
 ## 6. Druck als Dienstleistung (statt eigenem Drucker)
 
@@ -105,4 +110,5 @@ Der 8Encoder bleibt sinnvoll (I²C an GPIO 7/8). Vor dem Kauf: bestätigen lasse
 | Gehäusekleinteile (Abschnitt 4) | 25–30 € |
 | Gehäuse drucken lassen | 30–80 € |
 | … oder eigener Drucker A1 + 2 Rollen PETG + Zubehör | ca. 350–400 € |
+| … oder eigener Drucker P1S Combo + 2 Rollen ASA + Zubehör | ca. 600–650 € |
 | Erweiterungen DAC + MIDI | ca. 10–15 € |
