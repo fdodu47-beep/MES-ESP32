@@ -159,6 +159,7 @@ die Maße in der `.scad`-Datei, rendert GitHub die STL-Dateien automatisch neu (
 | `MES-case-tray.stl` | Unterteil 156 × 94 mm, flach, Höhe mit Deckplatte 36 mm | aufrecht, ohne Stützen |
 | `MES-case-panel.stl` | Deckplatte mit Display-Fenster und 8Encoder-Ausschnitt | mit der Sichtseite nach unten, ohne Stützen |
 | `MES-case-holders.stl` | Halteleisten: 2 × 8Encoder, 1 × Display | flach |
+| `MES-mini-base.stl`, `MES-mini-lid.stl`, `MES-mini-all.stl` | **Mini-Gehäuse** 31 × 69 × 19 mm nur für den DevKitC (ohne Display und Regler), Schiebedeckel ohne Schrauben | Unterteil aufrecht, Deckel flach |
 | `MES-case-all.stl` | alle Teile zusammen, fertig angeordnet (156 × 252 mm) | eine Druckplatte (A1/P1S/P2S), PETG/PLA |
 
 Material PETG oder PLA (ASA mit geschlossenem Drucker), 0,2 mm Schicht, 3–4 Wandlinien, 15–20 % Füllung. Die
@@ -178,6 +179,8 @@ nachträglich mit Farbe ausgelegt wird sie kontrastreich.
   passend zu den Zapfen bohren (69 × 21 mm Abstand). Der DevKitC liegt quer, die USB-Buchsen zeigen zur Öffnung
   in der linken Seitenwand. Erst die Platte anschrauben, dann den DevKitC aufstecken.
 - **Deckplatte** mit vier Senkkopfschrauben auf die Eckpfeiler schrauben.
+
+Gravur: das FUlabs-Logo (`case/fulabs_logo.scad`, aus `docs/fulabs-logo.png` mit `tools/gen_logo.py` erzeugt) und „MES“. Beim Mini-Gehäuse steht der DevKitC auf seinen Stiftleisten in zwei geschlitzten Schienen; der Deckel wird von der Antennenseite eingeschoben. RESET und BOOT erreicht man mit einer Büroklammer durch die USB-Öffnung.
 
 Wer lieber ein Pult mit schräger Deckplatte möchte: in `case/mes_case.scad` `ang = 12` und `Hf = 32` setzen.
 

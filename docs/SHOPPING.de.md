@@ -49,7 +49,7 @@ lassen, ca. 30–80 € (FDM), siehe Abschnitt 6.
 |---|---|---|---|
 | Bambu Lab A1 (256 × 256 × 256 mm) | Gehäuse selbst drucken | [Preisvergleich billiger.de](https://www.billiger.de/baseproducts/116934-bambu-lab-a1) | ab 265,00 € |
 | … oder Bambu Lab A1 Combo (mit AMS lite, 4 Farben) | mehrfarbige Beschriftung | [Preisvergleich billiger.de](https://www.billiger.de/baseproducts/116934-bambu-lab-a1) | ab 369,00 € |
-| … oder Bambu Lab P1S Combo (geschlossen, mit AMS, 4 Farben) | ASA/ABS für hitzefeste Gehäuse, schneller | [Preisvergleich heise](https://preisvergleich.heise.de/bambu-lab-p1s-combo-a3013788.html) | ca. 470–530 € |
+| **gewählt:** Bambu Lab P1S Combo (geschlossen, mit AMS, 4 Farben) | ASA/ABS für hitzefeste Gehäuse, schneller | [Preisvergleich heise](https://preisvergleich.heise.de/bambu-lab-p1s-combo-a3013788.html) | ca. 470–530 € |
 | … oder Bambu Lab P2S Combo (Nachfolger des P1S, mit AMS 2 Pro) | wie P1S, neuere Technik | [Preisvergleich billiger.de](https://www.billiger.de/baseproducts/116935-bambu-lab-p2s) | ab 699,00 € |
 | Bambu PETG HF, 1 kg | Gehäusematerial | [Bambu Lab EU-Store](https://eu.store.bambulab.com/de/products/petg-hf) | 22,99 € (ab 4 Rollen 16,99–19,99 €) |
 | zweite Rolle in Kontrastfarbe (z. B. weiß) | Beschriftung per Farbwechsel | wie oben | 22,99 € |

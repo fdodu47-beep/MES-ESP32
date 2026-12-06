@@ -160,6 +160,7 @@ firmware build).
 | `MES-case-tray.stl` | bottom 156 × 94 mm, flat, height with panel 36 mm | upright, no supports |
 | `MES-case-panel.stl` | top panel with display window and 8Encoder cut-out | face down, no supports |
 | `MES-case-holders.stl` | holder bars: 2 × 8Encoder, 1 × display | flat |
+| `MES-mini-base.stl`, `MES-mini-lid.stl`, `MES-mini-all.stl` | **mini case** 31 × 69 × 19 mm for the bare DevKitC (no display, no encoders), sliding lid without screws | bottom upright, lid flat |
 | `MES-case-all.stl` | all parts together, laid out (156 × 252 mm) | one build plate (A1/P1S/P2S), PETG/PLA |
 
 Material PETG or PLA (ASA on an enclosed printer), 0.2 mm layers, 3–4 walls, 15–20 % infill. The engraving "MES"
@@ -178,6 +179,8 @@ afterwards makes it stand out.
   to match the posts (69 × 21 mm spacing). The DevKitC lies crosswise, its USB ports face the opening in the left
   side wall. Screw the board in first, then plug in the DevKitC.
 - **Top panel:** fasten it to the corner pillars with four countersunk screws.
+
+Engraving: the FUlabs logo (`case/fulabs_logo.scad`, traced from `docs/fulabs-logo.png` by `tools/gen_logo.py`) and "MES". In the mini case the DevKitC stands on its pin headers in two slotted rails; the lid slides in from the antenna end. RESET and BOOT can be reached with a paper clip through the USB opening.
 
 For a console with a sloped top panel set `ang = 12` and `Hf = 32` in `case/mes_case.scad`.
 

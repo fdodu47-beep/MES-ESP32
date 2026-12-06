@@ -50,7 +50,7 @@ approx. €30–80 (FDM), see section 6.
 |---|---|---|---|
 | Bambu Lab A1 (256 × 256 × 256 mm) | print the case yourself | [price comparison billiger.de](https://www.billiger.de/baseproducts/116934-bambu-lab-a1) | from €265.00 |
 | … or Bambu Lab A1 Combo (with AMS lite, 4 colours) | multi-colour labelling | [price comparison billiger.de](https://www.billiger.de/baseproducts/116934-bambu-lab-a1) | from €369.00 |
-| … or Bambu Lab P1S Combo (enclosed, with AMS, 4 colours) | ASA/ABS for heat-resistant cases, faster | [price comparison heise](https://preisvergleich.heise.de/bambu-lab-p1s-combo-a3013788.html) | approx. €470–530 |
+| **chosen:** Bambu Lab P1S Combo (enclosed, with AMS, 4 colours) | ASA/ABS for heat-resistant cases, faster | [price comparison heise](https://preisvergleich.heise.de/bambu-lab-p1s-combo-a3013788.html) | approx. €470–530 |
 | … or Bambu Lab P2S Combo (P1S successor, with AMS 2 Pro) | like P1S, newer technology | [price comparison billiger.de](https://www.billiger.de/baseproducts/116935-bambu-lab-p2s) | from €699.00 |
 | Bambu PETG HF, 1 kg | case material | [Bambu Lab EU store](https://eu.store.bambulab.com/de/products/petg-hf) | €22.99 (4+ rolls €16.99–19.99) |
 | second roll in a contrast colour (e.g. white) | labelling via colour change | as above | €22.99 |
