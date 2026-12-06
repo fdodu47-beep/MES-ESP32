@@ -156,7 +156,7 @@ die Maße in der `.scad`-Datei, rendert GitHub die STL-Dateien automatisch neu (
 
 | Datei | Teil | Druck |
 |---|---|---|
-| `MES-case-tray.stl` | Unterteil 156 × 94 mm, Höhe mit Deckplatte vorn 32 / hinten 52 mm, 12° | aufrecht, ohne Stützen |
+| `MES-case-tray.stl` | Unterteil 156 × 94 mm, flach, Höhe mit Deckplatte 36 mm | aufrecht, ohne Stützen |
 | `MES-case-panel.stl` | Deckplatte mit Display-Fenster und 8Encoder-Ausschnitt | mit der Sichtseite nach unten, ohne Stützen |
 | `MES-case-holders.stl` | Halteleisten: 2 × 8Encoder, 1 × Display | flach |
 | `MES-case-all.stl` | alle Teile zusammen, fertig angeordnet (156 × 252 mm) | eine Druckplatte (A1/P1S/P2S), PETG/PLA |
@@ -178,6 +178,8 @@ nachträglich mit Farbe ausgelegt wird sie kontrastreich.
   passend zu den Zapfen bohren (69 × 21 mm Abstand). Der DevKitC liegt quer, die USB-Buchsen zeigen zur Öffnung
   in der linken Seitenwand. Erst die Platte anschrauben, dann den DevKitC aufstecken.
 - **Deckplatte** mit vier Senkkopfschrauben auf die Eckpfeiler schrauben.
+
+Wer lieber ein Pult mit schräger Deckplatte möchte: in `case/mes_case.scad` `ang = 12` und `Hf = 32` setzen.
 
 Die Bohrungen sind für M3-Gewindeeinsätze mit 4 mm Außendurchmesser ausgelegt (Bohrung 3,5 mm, 6,5 mm tief).
 Bei anderen Einsätzen den Wert `ins_d` anpassen; vorher mit einem Probedruck testen.

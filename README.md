@@ -157,7 +157,7 @@ firmware build).
 
 | File | Part | Printing |
 |---|---|---|
-| `MES-case-tray.stl` | bottom 156 × 94 mm, height with panel front 32 / back 52 mm, 12° | upright, no supports |
+| `MES-case-tray.stl` | bottom 156 × 94 mm, flat, height with panel 36 mm | upright, no supports |
 | `MES-case-panel.stl` | top panel with display window and 8Encoder cut-out | face down, no supports |
 | `MES-case-holders.stl` | holder bars: 2 × 8Encoder, 1 × display | flat |
 | `MES-case-all.stl` | all parts together, laid out (156 × 252 mm) | one build plate (A1/P1S/P2S), PETG/PLA |
@@ -178,6 +178,8 @@ afterwards makes it stand out.
   to match the posts (69 × 21 mm spacing). The DevKitC lies crosswise, its USB ports face the opening in the left
   side wall. Screw the board in first, then plug in the DevKitC.
 - **Top panel:** fasten it to the corner pillars with four countersunk screws.
+
+For a console with a sloped top panel set `ang = 12` and `Hf = 32` in `case/mes_case.scad`.
 
 The holes are sized for M3 heat-set inserts with 4 mm outer diameter (hole 3.5 mm, 6.5 mm deep). For other
 inserts change `ins_d`; test with a small print first.

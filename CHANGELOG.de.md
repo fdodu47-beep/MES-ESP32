@@ -9,8 +9,8 @@ Schema: **Haupt.Neben.Korrektur**. Neue Funktionen erhöhen die mittlere Zahl, r
 Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die Hauptnummer 0.
 
 ## Unveröffentlicht
-- **3D-Druck-Gehäuse:** parametrisches Pultgehäuse (`case/mes_case.scad`) mit fertigen STL-Dateien in
-  `case/stl/` (Unterteil 156 × 94 mm, Deckplatte, Halteleisten; Display, 8Encoder und USB seitlich links); die STL-Dateien rendert GitHub automatisch.
+- **3D-Druck-Gehäuse:** parametrisches flaches Gehäuse 156 × 94 × 36 mm (`case/mes_case.scad`, wahlweise geneigt) mit fertigen STL-Dateien in
+  `case/stl/` (Unterteil, Deckplatte, Halteleisten, alle Teile auf einer Platte; Display, 8Encoder und USB seitlich links); die STL-Dateien rendert GitHub automatisch.
 
 ## 0.12.0 – 04.12.2026
 - **Neue Engine 14: Modular.** Ein kleines Modularsystem mit 8 Modulplätzen. Jeder Platz hat einen Modultyp, zwei
