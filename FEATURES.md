@@ -57,4 +57,4 @@ in `README.md`.
 | **Build in the cloud** | GitHub Actions builds firmware, PC tests and web preview; the finished firmware is on branch `firmware`. |
 | **Flashing in the browser** | One file at address 0x0, no installation (Chrome/Edge); instructions in `INSTALL.md`; downloads under Releases. Afterwards updates over Wi-Fi. |
 | **Audio demo** | `docs/MES-demo-sounds.mp3`: four factory patterns with their sound per engine. |
-| **Enclosure** | Concept for the Teko 363.8 with cut-outs, assembly and wiring in the README and in `docs/gehaeuse-konzept.xlsx`. |
+| **Enclosure** | Concept for the Teko 363.8 with cut-outs, assembly and wiring in the README and in `docs/gehaeuse-konzept.xlsx`; 3D-printed case with STL files in `case/stl/` (parametric, `case/mes_case.scad`). |

@@ -8,6 +8,10 @@ The current version number is in the file `VERSION`. It is built into the firmwa
 Scheme: **major.minor.patch**. New features increase the middle number, pure bug fixes the last one.
 The major number stays 0 until the hardware (panel, enclosure) is fully built and tested.
 
+## Unreleased
+- **3D-printed case:** parametric console case (`case/mes_case.scad`) with ready-to-print STL files in
+  `case/stl/` (bottom, top panel with/without buttons, holder bars); STL files are rendered automatically on GitHub.
+
 ## 0.12.0 – 2026-12-04
 - **New engine 14: Modular.** A small modular system with 8 module slots. Each slot has a module type, two inputs
   and three controls.

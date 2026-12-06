@@ -149,6 +149,38 @@ Sources (Germany/Europe): Reichelt, Conrad/Völkner, Bürklin, TME, SOS electron
 
 Alternative: a **3D-printed console enclosure** of about 180 × 95 mm, 32 mm high at the front and 58 mm at the back, 12° slope. Print it yourself, at a makerspace or via a printing service (approx. €10–25). The most elegant option is a front panel made as a black PCB with white silkscreen.
 
+### 3D-printed case (STL)
+
+Ready-to-print files are in `case/stl/`, the parametric model in `case/mes_case.scad` (OpenSCAD). When the
+dimensions in the `.scad` file change, GitHub re-renders the STL files automatically (workflow "Case STL", no
+firmware build).
+
+| File | Part | Printing |
+|---|---|---|
+| `MES-case-tray.stl` | bottom 180 × 130 mm, front 29 / back 57 mm, 12° | upright, no supports |
+| `MES-case-panel.stl` | top panel without buttons | face down, no supports |
+| `MES-case-panel_buttons.stl` | top panel with 5 holes Ø 12.3 mm for buttons | as above |
+| `MES-case-holders.stl` | holder bars: 2 × 8Encoder, 1 × display | flat |
+
+Material PETG or PLA (ASA on an enclosed printer), 0.2 mm layers, 3–4 walls, 15–20 % infill. The engraving "MES"
+and "FUlabs" (0.6 mm deep) is on the build-plate side; a colour change after 0.6 mm or filling it with paint
+afterwards makes it stand out.
+
+**Small parts:** 14 M3 heat-set inserts (8 in the bottom, 6 in the panel), 4 × M3 × 8 countersunk (panel),
+4 × M3 × 6 (perfboard), 6 × M3 × 8 (holder bars), some 1–2 mm foam rubber, 4 rubber feet.
+
+**Assembly:**
+- **8Encoder:** push it into the cut-out from below (guide ribs at the ends) until the top is flush. Screw the two
+  holder bars across it onto the four posts with 1–2 mm foam in between (the posts are sized for a 22.7 mm unit).
+- **Display:** the module sits in a rail and can slide lengthwise until the picture is centred in the window. Then
+  screw the holder bar over it with a foam pad.
+- **Perfboard 50 × 68 mm** (half a 100 × 70 board) with socket strips for the DevKitC: drill four 3.2 mm holes to
+  match the posts (43 × 61 mm spacing), USB ports to the back towards the opening in the rear wall.
+- **Top panel:** fasten it to the corner pillars with four countersunk screws.
+
+The hole for the heat-set inserts is set to 4.2 mm (typical for M3 inserts with approx. 5 mm outer diameter). For
+other inserts change `ins_d`; test with a small print first.
+
 ### Component dimensions
 
 | Part | Size | Note |
@@ -353,6 +385,8 @@ tools/gen_presets.py    generates factory sounds 17–128 per engine
 tools/gen_patterns.py   generates the factory patterns per engine
 tools/param_dump.c      parameter list of all engines (for the generators)
 tools/preview/          builds the web preview with the sound generation as WebAssembly
+case/mes_case.scad      parametric 3D-printed case (OpenSCAD)
+case/stl/               ready-to-print STL files (rendered on GitHub)
 ```
 
 Core assignment: **core 1** handles USB interrupt, TinyUSB, MIDI and audio, **core 0** Wi-Fi, web server and LED.

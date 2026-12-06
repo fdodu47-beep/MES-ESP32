@@ -149,6 +149,38 @@ Bezugsquellen: Reichelt (Teko 362/363, am günstigsten, wenn du dort ohnehin bes
 
 Alternative: ein **3D-gedrucktes Pultgehäuse** von ca. 180 × 95 mm, vorne 32 mm und hinten 58 mm hoch, 12° Neigung. Drucken kannst du es selbst, über einen Makerspace oder einen Druckservice (JLC3DP, Craftcloud; ca. 10–25 €). Am edelsten wirkt eine Frontplatte als schwarze Leiterplatte mit weißem Aufdruck (z. B. JLCPCB).
 
+### 3D-Druck-Gehäuse (STL)
+
+Fertige Druckdateien liegen in `case/stl/`, das parametrische Modell in `case/mes_case.scad` (OpenSCAD). Ändert man
+die Maße in der `.scad`-Datei, rendert GitHub die STL-Dateien automatisch neu (Workflow „Case STL“, ohne Firmware-Build).
+
+| Datei | Teil | Druck |
+|---|---|---|
+| `MES-case-tray.stl` | Unterteil 180 × 130 mm, vorn 29 / hinten 57 mm, 12° | aufrecht, ohne Stützen |
+| `MES-case-panel.stl` | Deckplatte ohne Taster | mit der Sichtseite nach unten, ohne Stützen |
+| `MES-case-panel_buttons.stl` | Deckplatte mit 5 Löchern Ø 12,3 mm für Taster | wie oben |
+| `MES-case-holders.stl` | Halteleisten: 2 × 8Encoder, 1 × Display | flach |
+
+Material PETG oder PLA (ASA mit geschlossenem Drucker), 0,2 mm Schicht, 3–4 Wandlinien, 15–20 % Füllung. Die
+Gravur „MES“ und „FUlabs“ (0,6 mm tief) liegt auf der Druckbettseite; mit Farbwechsel nach 0,6 mm oder
+nachträglich mit Farbe ausgelegt wird sie kontrastreich.
+
+**Kleinteile:** 14 Gewindeeinsätze M3 (8 im Unterteil, 6 in der Deckplatte), 4 × M3 × 8 Senkkopf (Deckplatte),
+4 × M3 × 6 (Lochraster), 6 × M3 × 8 (Halteleisten), etwas Moosgummi 1–2 mm, 4 Gummifüße.
+
+**Aufbau:**
+- **8Encoder** von unten in den Ausschnitt schieben (Führungsrippen an den Enden), Oberseite bündig. Die zwei
+  Halteleisten quer darunter auf die vier Zapfen schrauben, dazwischen 1–2 mm Moosgummi (die Zapfen sind für eine
+  22,7 mm hohe Einheit ausgelegt).
+- **Display:** Das Modul liegt in einer Schiene und lässt sich längs verschieben, bis das Bild genau im Fenster sitzt.
+  Dann die Halteleiste mit Moosgummi darüber schrauben.
+- **Lochraster 50 × 68 mm** (halbe 100 × 70-Platte) mit Buchsenleisten für den DevKitC: vier 3,2-mm-Löcher passend
+  zu den Zapfen bohren (43 × 61 mm Abstand), USB-Buchsen nach hinten zur Öffnung in der Rückwand.
+- **Deckplatte** mit vier Senkkopfschrauben auf die Eckpfeiler schrauben.
+
+Die Bohrung für die Gewindeeinsätze ist auf 4,2 mm eingestellt (typisch für M3-Einsätze mit ca. 5 mm
+Außendurchmesser). Bei anderen Einsätzen den Wert `ins_d` anpassen; vorher mit einem Probedruck testen.
+
 ### Maße der Bauteile
 
 | Bauteil | Maß | Hinweis |
@@ -353,6 +385,8 @@ tools/gen_presets.py    erzeugt die Werksklänge 17–128 je Engine
 tools/gen_patterns.py   erzeugt die Werks-Patterns je Engine
 tools/param_dump.c      Parameterliste aller Engines (für die Generatoren)
 tools/preview/          baut die Web-Vorschau mit der Klangerzeugung als WebAssembly
+case/mes_case.scad      parametrisches 3D-Druck-Gehäuse (OpenSCAD)
+case/stl/               fertige STL-Druckdateien (rendert GitHub)
 ```
 
 Aufteilung der Kerne: **Kern 1** übernimmt USB-Interrupt, TinyUSB, MIDI und Audio, **Kern 0** WLAN, Webserver und LED.
