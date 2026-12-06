@@ -1,5 +1,5 @@
 // MES – 3D-printed console case (FUlabs)
-// Parts: part = "tray" | "panel" | "holders" | "assembly"
+// Parts: part = "tray" | "panel" | "holders" | "all" (all parts on one 256 mm build plate) | "assembly"
 // Rendered to STL by .github/workflows/case.yml (OpenSCAD).
 // All sizes in mm. Measure your modules and adjust the parameters if needed.
 
@@ -148,6 +148,11 @@ module panel_print() translate([0, 0, T]) rotate([0, 180, 0]) panel();   // face
 if (part == "tray") tray();
 else if (part == "panel") panel_print();
 else if (part == "holders") holders();
+else if (part == "all") {                     // all parts laid out for one print (A1/P1S bed 256 x 256)
+  translate([0, -122, 0]) tray();
+  translate([0, -24, 0]) panel_print();
+  translate([0, 98, 0]) holders();
+}
 else {
   color("dimgray") tray();
   color("silver") translate([0, 0, Hw]) rotate([a, 0, 0]) panel();
