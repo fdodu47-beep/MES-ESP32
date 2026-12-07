@@ -15,7 +15,7 @@ typedef struct {
     synth_perf_t p;
     int16_t      layer_b;      /* Preset-Index für Sound B, -1 = keiner */
     uint8_t      midi_out;     /* Sequencer-/Arp-Noten per USB-MIDI senden */
-    uint8_t      _r;
+    uint8_t      lcd_flip;     /* Displayfarben umgekehrt invertieren (war Reserve-Byte) */
 } perf_cfg_t;
 
 #define PERF_MAGIC 0x50524631u   /* "PRF1" */
@@ -24,6 +24,13 @@ static perf_cfg_t s_cfg;
 static bool       s_dirty, s_learn_dirty;
 static uint32_t   s_dirty_ms;
 static char       s_msg[48];
+static void     (*s_lcd_hook)(bool);
+
+void perf_set_lcd_hook(void (*fn)(bool flip))
+{
+    s_lcd_hook = fn;
+    if (fn) fn(s_cfg.lcd_flip != 0);
+}
 
 static uint32_t now_ms(void) { return (uint32_t)(xTaskGetTickCount() * portTICK_PERIOD_MS); }
 
@@ -76,6 +83,7 @@ bool perf_set(const char *k, float v)
     else if (!strcmp(k, "layeroct")) p->layer_oct = (int8_t)i;
     else if (!strcmp(k, "layerlvl")) p->layer_level = v;
     else if (!strcmp(k, "midiout"))  s_cfg.midi_out = i != 0;
+    else if (!strcmp(k, "lcdflip")) { s_cfg.lcd_flip = i != 0; if (s_lcd_hook) s_lcd_hook(s_cfg.lcd_flip); }
     else if (!strcmp(k, "layerb")) {
         s_cfg.layer_b = (int16_t)(i >= 0 && i < PRESET_TOTAL ? i : -1);
         apply_layer_b();
@@ -104,10 +112,10 @@ size_t perf_json(char *b, size_t cap)
     size_t n = snprintf(b, cap,
         "{\"arp\":%d,\"arpmode\":%d,\"arprate\":%d,\"arpoct\":%d,\"arpgate\":%.2f,\"arplatch\":%d,"
         "\"layer\":%d,\"split\":%d,\"layeroct\":%d,\"layerlvl\":%.2f,\"layerb\":%d,\"layerbname\":\"%s\",\"layereng\":%d,"
-        "\"midiout\":%d,\"learnarm\":%d,\"learn\":[",
+        "\"midiout\":%d,\"lcdflip\":%d,\"learnarm\":%d,\"learn\":[",
         p->arp_on, p->arp_mode, p->arp_rate, p->arp_oct, (double)p->arp_gate, p->arp_latch,
         p->layer_mode, p->split, p->layer_oct, (double)p->layer_level, s_cfg.layer_b, bname, synth_layer_engine(),
-        s_cfg.midi_out, synth_learn_armed());
+        s_cfg.midi_out, s_cfg.lcd_flip, synth_learn_armed());
     bool first = true;
     for (int i = 0; i < 128 && n < cap; i++) {
         int prm = synth_learn_get((uint8_t)i);

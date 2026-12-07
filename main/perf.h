@@ -13,4 +13,6 @@ bool   perf_midi_out(void);
 /* Regelmäßig aus einer Task aufrufen: speichert verzögert, meldet gelernte CCs.
  * Liefert eine Meldung für die Weboberfläche (oder NULL). */
 const char *perf_poll(void);
-void   perf_learn_clear(int param);                   /* Zuordnung(en) eines Parameters löschen, -1 = alle */
+void   perf_learn_clear(int param);
+/* Display meldet sich an; wird sofort und bei Änderung von "lcdflip" aufgerufen */
+void   perf_set_lcd_hook(void (*fn)(bool flip));                   /* Zuordnung(en) eines Parameters löschen, -1 = alle */

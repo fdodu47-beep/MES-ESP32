@@ -11,8 +11,9 @@ FONTS = [  # (C-Name, Datei, Pixelgröße)
     ("font_small", "/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed.ttf", 14),
     ("font_bold",  "/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed-Bold.ttf", 17),
     ("font_big",   "/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed-Bold.ttf", 28),
+    ("font_huge",  "/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed-Bold.ttf", 44),
 ]
-CHARS = [chr(c) for c in range(32, 127)] + list("ÄÖÜäöüß°→↔±·")
+CHARS = [chr(c) for c in range(32, 127)] + list("ÄÖÜäöüß°→↔±·…–")
 
 out = ['/* Automatisch erzeugt von tools/gen_font.py - nicht von Hand ändern.',
        ' * Schrift: DejaVu Sans Condensed (Bitstream Vera License). */',

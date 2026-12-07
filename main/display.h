@@ -9,3 +9,5 @@
 esp_err_t display_init(gfx_t *fb);     /* legt den Framebuffer an */
 bool      display_present(void);
 esp_err_t display_flush(const gfx_t *fb);
+/* Farbinvertierung zur Laufzeit umkehren (true = Gegenteil der menuconfig-Einstellung) */
+void      display_set_flip(bool flip);

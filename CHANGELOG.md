@@ -9,6 +9,7 @@ Scheme: **major.minor.patch**. New features increase the middle number, pure bug
 The major number stays 0 until the hardware (panel, enclosure) is fully built and tested.
 
 ## Unreleased
+- **Device display easier to read:** black background with white bold text, thicker value bars; while a knob is turned a large view shows its value in 44 px type with a thick bar and all 8 knobs as columns (2.5 s). Messages in large type. New web setting "Invert display colours" (Arpeggiator & play aids) in case a module shows dark text on a light background.
 - **Mini case** for the bare DevKitC (31 × 69 × 19 mm, sliding lid); FUlabs logo engraved on both cases.
 - **3D-printed case:** parametric flat case 156 × 94 × 36 mm (`case/mes_case.scad`, optionally sloped) with ready-to-print STL files in
   `case/stl/` (bottom, top panel, holder bars, all parts on one plate; display, 8Encoder and USB on the left side); STL files are rendered automatically on GitHub.

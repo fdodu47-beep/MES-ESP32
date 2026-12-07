@@ -283,6 +283,7 @@ svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
     <span id="learnList" class="hint"></span>
     <span class="sp"></span>
     <label title="Noten von Sequencer und Arpeggiator gehen zusätzlich als USB-MIDI an den Rechner (zum Aufnehmen in der DAW)"><input id="midiOut" type="checkbox"> Noten als MIDI an den Rechner</label>
+    <label title="Falls das Gerätedisplay hellen Grund mit dunkler Schrift zeigt: Farben umkehren"><input id="lcdFlip" type="checkbox"> Display-Farben umkehren</label>
   </div>
   <p class="hint" style="margin:0">Spielhilfen gelten für alle Sounds und bleiben beim Presetwechsel erhalten. Layer/Split: Sound B läuft mit einer zweiten Engine und braucht etwa doppelt so viel Rechenzeit; dieselbe Engine wie Sound A geht nicht.</p>
 </section>
@@ -521,6 +522,8 @@ const EN={
 'Pegel B':'Level B',
 'MIDI-Learn':'MIDI learn',
 'Noten als MIDI an den Rechner':'Send notes as MIDI to the computer',
+'Display-Farben umkehren':'Invert display colours',
+'Falls das Gerätedisplay hellen Grund mit dunkler Schrift zeigt: Farben umkehren':'If the device display shows dark text on a light background: invert the colours',
 'Spielhilfen gelten für alle Sounds und bleiben beim Presetwechsel erhalten. Layer/Split: Sound B läuft mit einer zweiten Engine und braucht etwa doppelt so viel Rechenzeit; dieselbe Engine wie Sound A geht nicht.':'Play aids apply to all sounds and stay when changing presets. Layer/split: sound B runs on a second engine and needs about twice the processing time; the same engine as sound A is not possible.',
 'Gehaltene Töne werden nacheinander gespielt, im Tempo des Sequencers bzw. der MIDI-Clock':'Held notes are played one after another, at the tempo of the sequencer or the MIDI clock',
 'Töne laufen nach dem Loslassen weiter, bis ein neuer Griff kommt':'Notes keep running after you let go, until you play a new chord',
@@ -1393,6 +1396,7 @@ function perfRender(){if(!PF)return;
   const bEng=PF.layerb>=0?Math.floor(PF.layerb/BS):-1;
   $('layWarn').textContent=PF.layer&&PF.layerb<0?'Sound B wählen':PF.layer&&bEng==engine?'Sound B nutzt dieselbe Engine wie A – B ist stumm':'';
   $('midiOut').checked=!!PF.midiout;
+  $('lcdFlip').checked=!!PF.lcdflip;
   const ll=$('learnList');ll.innerHTML='';
   for(const [cc,pid] of PF.learn){const c=document.createElement('span');c.className='chip';const pp=P[pid];
     c.innerHTML=`CC ${cc} → ${pp&&pp.label?pp.label:'#'+pid}<button title="Zuordnung löschen">✕</button>`;c.querySelector('button').onclick=()=>sendNow(`unlearn ${pid}`);ll.appendChild(c)}
@@ -1415,6 +1419,7 @@ $('layB').onchange=e=>perfSet('layerb',e.target.value);
 $('laySplit').onchange=e=>perfSet('split',e.target.value);$('layOct').onchange=e=>perfSet('layeroct',e.target.value);
 $('layLvl').oninput=e=>pending.set('ll',()=>`perf layerlvl ${e.target.value/100}`);
 $('midiOut').onchange=e=>perfSet('midiout',e.target.checked?1:0);
+$('lcdFlip').onchange=e=>perfSet('lcdflip',e.target.checked?1:0);
 for(let n=24;n<=96;n++)$('laySplit').add(new Option(noteName(n),n));
 $('learnBtn').onclick=()=>{LEARN=!LEARN;$('learnBtn').classList.toggle('on',LEARN);document.body.classList.toggle('learning',LEARN);
   if(!LEARN&&PF&&PF.learnarm>=0)sendNow('learn -1');if(LEARN)toast('Regler anklicken, dann am Controller bewegen')};

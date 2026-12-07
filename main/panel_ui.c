@@ -1,10 +1,11 @@
 /*
  * Bedienoberfläche am Gerät (siehe panel_ui.h)
  *
- * Layout 240 x 240 (passt auch auf 240 x 320, dann mit mehr Abstand):
- *   Kopfzeile:  Seitennummer + Seitenname in Seitenfarbe
- *   Zeile 2:    Preset-Name, rechts Sequencer-Lauflicht
- *   8 Zeilen:   Reglernummer, Bezeichnung, Wert, Balken
+ * Layout 240 x 240 (passt auch auf 240 x 320, dann mit mehr Abstand), hoher Kontrast:
+ *   Kopfzeile:  Seitennummer + Seitenname in Seitenfarbe, rechts Engine bzw. FEIN
+ *   Liste:      Preset-Name + Sequencer-Lauflicht, 8 Zeilen mit Nummer, Bezeichnung, Wert (fett), Balken
+ *   Großansicht beim Drehen (2,5 s): Bezeichnung, Wert in 44-px-Schrift, dicker Balken,
+ *               darunter alle 8 Regler als Säulen
  */
 #include <stdio.h>
 #include <string.h>
@@ -344,65 +345,142 @@ static void knob_text(int id, char *label, int llen, char *val, int vlen, float 
     }
 }
 
-uint32_t panel_render(gfx_t *g)
+/* Text auf maxw Pixel kürzen (mit "…") */
+static const char *fit(const gfx_font_t *f, const char *s, int maxw, char *buf, int len)
 {
-    const page_t *pg = page_get(s_page);
-    const uint16_t bg = RGB565(16, 18, 22), fg = RGB565(235, 235, 232), mut = RGB565(130, 134, 142);
-    const uint16_t accent = c565(pg->color), line = RGB565(44, 48, 56);
-    char buf[48], label[32], val[48];
+    if (gfx_text_width(f, s) <= maxw) return s;
+    snprintf(buf, len, "%s", s);
+    int n = (int)strlen(buf);
+    while (n > 0) {
+        do n--; while (n > 0 && ((unsigned char)buf[n] & 0xC0) == 0x80);   /* UTF-8 */
+        strcpy(buf + n, "…");
+        if (gfx_text_width(f, buf) <= maxw) break;
+    }
+    return buf;
+}
 
-    gfx_fill(g, bg);
+static float clamp01(float v) { return v < 0.f ? 0.f : v > 1.f ? 1.f : v; }
 
-    /* Kopfzeile */
-    gfx_rect(g, 0, 0, g->w, 28, accent);
+/* Kopfzeile: Seitennummer, Seitenname, Engine bzw. FEIN */
+static void draw_header(gfx_t *g, const page_t *pg, uint16_t bg, uint16_t accent)
+{
+    char buf[16], t[32];
+    gfx_rect(g, 0, 0, g->w, 30, accent);
     snprintf(buf, sizeof(buf), "%d", s_page + 1);
-    gfx_rect(g, 4, 4, 20, 20, bg);
-    gfx_text(g, &font_bold, 14, 4, buf, accent, ALIGN_CENTER);
-    gfx_text(g, &font_bold, 30, 4, pg->title, bg, ALIGN_LEFT);
+    gfx_rect(g, 4, 4, 22, 22, bg);
+    gfx_text(g, &font_bold, 15, 5, buf, accent, ALIGN_CENTER);
     static const char *const eng_tag[NUM_ENGINES] = {"VA", "MONO", "ACID", "DCO", "FM", "DRUM", "STR", "WT", "MACRO", "PHYS", "ORGEL", "CHIP", "AMB", "MOD"};
     int et = (int)synth_get_param(P_ENGINE);
     const char *tag = s_fine ? "FEIN" : eng_tag[(et >= 0 && et < NUM_ENGINES) ? et : 0];
-    if (30 + gfx_text_width(&font_bold, pg->title) + 10 + gfx_text_width(&font_small, tag) <= g->w - 6)
-        gfx_text(g, &font_small, g->w - 6, 7, tag, bg, ALIGN_RIGHT);
+    int tw = gfx_text_width(&font_bold, tag);
+    gfx_text(g, &font_bold, 32, 5, fit(&font_bold, pg->title, g->w - 32 - tw - 14, t, sizeof(t)), bg, ALIGN_LEFT);
+    gfx_text(g, &font_bold, g->w - 6, 5, tag, bg, ALIGN_RIGHT);
+}
 
+/* Großansicht des gerade gedrehten Reglers + Übersicht aller 8 Regler */
+static void draw_focus(gfx_t *g, const page_t *pg, uint16_t fg, uint16_t mut, uint16_t accent, uint16_t track)
+{
+    char label[32], val[48], t[48], num[12];
+    float norm;
+    int k = s_touched;
+    knob_text(pg->knob[k], label, sizeof(label), val, sizeof(val), &norm);
+    if (pg->label[k]) snprintf(label, sizeof(label), "%s", pg->label[k]);
+
+    /* Reglernummer + Bezeichnung */
+    snprintf(num, sizeof(num), "%d", k + 1);
+    gfx_rect(g, 6, 38, 24, 24, accent);
+    gfx_text(g, &font_bold, 18, 40, num, RGB565(16, 18, 22), ALIGN_CENTER);
+    gfx_text(g, &font_bold, 38, 40, fit(&font_bold, label, g->w - 44, t, sizeof(t)), fg, ALIGN_LEFT);
+
+    /* Wert so groß wie möglich */
+    const gfx_font_t *vf = &font_huge;
+    if (gfx_text_width(vf, val) > g->w - 12) vf = &font_big;
+    if (gfx_text_width(vf, val) > g->w - 12) vf = &font_bold;
+    int vy = 72 + (font_huge.height - vf->height) / 2;
+    gfx_text(g, vf, g->w / 2, vy, fit(vf, val, g->w - 12, t, sizeof(t)), accent, ALIGN_CENTER);
+
+    /* dicker Balken */
+    int by = 132, bw = g->w - 24;
+    gfx_rect(g, 12, by, bw, 14, track);
+    if (norm >= 0.f) gfx_rect(g, 12, by, (int)(bw * clamp01(norm)), 14, accent);
+
+    /* Übersicht: 8 Säulen */
+    int top = 160, colw = g->w / PANEL_KNOBS, bh = g->h - top - 24;
+    for (int i = 0; i < PANEL_KNOBS; i++) {
+        float n;
+        char l2[32], v2[48];
+        knob_text(pg->knob[i], l2, sizeof(l2), v2, sizeof(v2), &n);
+        int x = i * colw + 6, w = colw - 12;
+        bool hot = i == k;
+        gfx_rect(g, x, top, w, bh, track);
+        if (n >= 0.f) {
+            int h = (int)(bh * clamp01(n));
+            gfx_rect(g, x, top + bh - h, w, h, hot ? accent : mut);
+        }
+        snprintf(num, sizeof(num), "%d", i + 1);
+        gfx_text(g, &font_bold, x + w / 2, g->h - 22, num, hot ? accent : fg, ALIGN_CENTER);
+    }
+}
+
+/* Liste aller 8 Regler: Nummer, Bezeichnung, Wert (fett), Balken */
+static void draw_list(gfx_t *g, const page_t *pg, uint16_t bg, uint16_t fg, uint16_t mut, uint16_t accent, uint16_t track)
+{
+    char buf[48], label[32], val[48], t[48];
     /* Zeile 2: Preset + Sequencer */
     int pr = s_h.current_preset();
     char name[24] = "";
     if (pr >= 0) s_h.preset_name(pr, name, sizeof(name));
     snprintf(buf, sizeof(buf), "%02d %s", pr + 1, name);
-    gfx_text(g, &font_small, 6, 31, buf, fg, ALIGN_LEFT);
     int step = seq_current_step(), len = seq_get()->length;
-    /* Schrittanzeige: 16 Felder; bei längeren Patterns 32 schmale (gleiche Gesamtbreite) */
-    int nshow = len > 16 ? SEQ_STEPS : 16, pitch = nshow > 16 ? 3 : 6;
+    int nshow = len > 16 ? SEQ_STEPS : 16, pitch = nshow > 16 ? 3 : 5;
+    int sx = g->w - 6 - nshow * pitch;
+    gfx_text(g, &font_bold, 6, 33, fit(&font_bold, buf, sx - 12, t, sizeof(t)), fg, ALIGN_LEFT);
     for (int i = 0; i < nshow; i++) {
-        int x = g->w - 6 - (nshow - i) * pitch;
-        uint16_t c = (i >= len) ? bg : (i == step ? accent : (step >= 0 ? line : RGB565(30, 33, 39)));
-        gfx_rect(g, x, 36, pitch - 1, 7, c);
+        int x = sx + i * pitch;
+        uint16_t c = (i >= len) ? bg : (i == step ? accent : (step >= 0 ? mut : track));
+        gfx_rect(g, x, 39, pitch - 1, 9, c);
     }
 
-    /* 8 Regler */
-    int top = 50, rowh = (g->h - top) / PANEL_KNOBS;
+    int top = 56, rowh = (g->h - top) / PANEL_KNOBS;
     for (int k = 0; k < PANEL_KNOBS; k++) {
         int y = top + k * rowh;
         float norm;
         knob_text(pg->knob[k], label, sizeof(label), val, sizeof(val), &norm);
         if (pg->label[k]) snprintf(label, sizeof(label), "%s", pg->label[k]);
-        bool hot = (k == s_touched);
-        if (hot) gfx_rect(g, 0, y, g->w, rowh - 1, RGB565(34, 38, 46));
         snprintf(buf, sizeof(buf), "%d", k + 1);
-        gfx_text(g, &font_small, 10, y + 2, buf, hot ? accent : mut, ALIGN_CENTER);
-        gfx_text(g, &font_small, 22, y + 2, label, hot ? fg : RGB565(200, 202, 206), ALIGN_LEFT);
-        gfx_text(g, hot ? &font_bold : &font_small, g->w - 6, y + (hot ? 1 : 2), val, hot ? accent : fg, ALIGN_RIGHT);
-        int bw = g->w - 28;
-        gfx_rect(g, 22, y + rowh - 4, bw, 2, line);
-        if (norm >= 0.f) gfx_rect(g, 22, y + rowh - 4, (int)(bw * (norm > 1.f ? 1.f : norm)), 2, hot ? accent : mut);
+        gfx_text(g, &font_bold, 9, y, buf, accent, ALIGN_CENTER);
+        char vb[48];
+        const char *vs = fit(&font_bold, val, 120, vb, sizeof(vb));
+        int vw = gfx_text_width(&font_bold, vs);
+        gfx_text(g, &font_bold, g->w - 4, y, vs, fg, ALIGN_RIGHT);
+        gfx_text(g, &font_bold, 22, y, fit(&font_bold, label, g->w - 22 - vw - 10, t, sizeof(t)), RGB565(200, 204, 210), ALIGN_LEFT);
+        int bw = g->w - 26;
+        gfx_rect(g, 22, y + rowh - 2, bw, 2, track);
+        if (norm >= 0.f) gfx_rect(g, 22, y + rowh - 2, (int)(bw * clamp01(norm)), 2, accent);
     }
+}
+
+uint32_t panel_render(gfx_t *g)
+{
+    const page_t *pg = page_get(s_page);
+    /* hoher Kontrast: fast schwarzer Grund, weiße Schrift, kräftige Seitenfarbe */
+    const uint16_t bg = RGB565(0, 0, 0), fg = RGB565(255, 255, 255), mut = RGB565(150, 154, 160);
+    const uint16_t accent = c565(pg->color), track = RGB565(50, 54, 62);
+
+    gfx_fill(g, bg);
+    draw_header(g, pg, bg, accent);
+    if (s_touched >= 0) draw_focus(g, pg, fg, mut, accent, track);
+    else draw_list(g, pg, bg, fg, mut, accent, track);
 
     /* kurze Meldung (Preset geladen, Start/Stop) */
     if (s_now < s_msg_until) {
-        int w = gfx_text_width(&font_bold, s_msg) + 24, x = (g->w - w) / 2, y = g->h / 2 - 18;
-        gfx_rect(g, x, y, w, 36, accent);
-        gfx_text(g, &font_bold, g->w / 2, y + 8, s_msg, bg, ALIGN_CENTER);
+        char t[48];
+        const gfx_font_t *mf = gfx_text_width(&font_big, s_msg) <= g->w - 28 ? &font_big : &font_bold;
+        const char *m = fit(mf, s_msg, g->w - 28, t, sizeof(t));
+        int w = gfx_text_width(mf, m) + 24, x = (g->w - w) / 2, y = g->h / 2 - 24;
+        gfx_rect(g, x - 2, y - 2, w + 4, 52, bg);
+        gfx_rect(g, x, y, w, 48, accent);
+        gfx_text(g, mf, g->w / 2, y + 24 - mf->height / 2, m, bg, ALIGN_CENTER);
     }
 
     /* Prüfsumme (nur neu senden, wenn sich etwas geändert hat) */

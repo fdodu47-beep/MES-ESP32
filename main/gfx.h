@@ -13,7 +13,7 @@ extern "C" {
 typedef struct { uint16_t cp; uint8_t w, h; int8_t xo, yo; uint8_t adv; uint32_t off; } gfx_glyph_t;
 typedef struct { const gfx_glyph_t *glyphs; uint16_t count; const uint8_t *bits; uint8_t height, ascent; } gfx_font_t;
 
-extern const gfx_font_t font_small, font_bold, font_big;
+extern const gfx_font_t font_small, font_bold, font_big, font_huge;
 
 typedef struct { uint16_t *px; int w, h; } gfx_t;
 

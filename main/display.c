@@ -116,7 +116,18 @@ esp_err_t display_flush(const gfx_t *fb)
     return ESP_OK;
 }
 
+void display_set_flip(bool flip)
+{
+    if (!s_ok) return;
+#if CONFIG_SYNTH_DISPLAY_INVERT
+    esp_lcd_panel_invert_color(s_panel, !flip);
+#else
+    esp_lcd_panel_invert_color(s_panel, flip);
+#endif
+}
+
 #else  /* Display in menuconfig abgeschaltet */
+void display_set_flip(bool flip) { (void)flip; }
 esp_err_t display_init(gfx_t *fb) { (void)fb; return ESP_ERR_NOT_SUPPORTED; }
 bool display_present(void) { return false; }
 esp_err_t display_flush(const gfx_t *fb) { (void)fb; return ESP_ERR_NOT_SUPPORTED; }

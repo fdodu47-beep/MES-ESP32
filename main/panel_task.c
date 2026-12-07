@@ -17,8 +17,13 @@
 #include "patterns.h"
 #include "seq.h"
 #include "web_server.h"
+#include "perf.h"
 
 static const char *TAG = "panel";
+
+/* Farbinvertierung aus der Weboberfläche: nur merken, die Panel-Task setzt sie zwischen zwei Bildern um */
+static volatile int s_flip_req = -1;
+static void lcd_flip_hook(bool flip) { s_flip_req = flip ? 1 : 0; }
 
 #ifndef CONFIG_SYNTH_ENC8_COUNTS_PER_DETENT
 #define CONFIG_SYNTH_ENC8_COUNTS_PER_DETENT 1
@@ -62,6 +67,7 @@ static void panel_task(void *arg)
 
 #if CONFIG_SYNTH_DISPLAY_ENABLE
     have_disp = display_init(&fb) == ESP_OK;
+    if (have_disp) perf_set_lcd_hook(lcd_flip_hook);
     if (!have_disp) ESP_LOGW(TAG, "Display nicht verfügbar");
 #endif
 #if CONFIG_SYNTH_ENC8_ENABLE
@@ -126,6 +132,7 @@ static void panel_task(void *arg)
         /* Display mit ca. 20 Bildern/s, nur bei Änderung senden */
         if (have_disp && (++frame & 1) == 0) {
             uint32_t sum = panel_render(&fb);
+            if (s_flip_req >= 0) { display_set_flip(s_flip_req == 1); s_flip_req = -1; }
             if (sum != last_sum) { display_flush(&fb); last_sum = sum; }
         }
 

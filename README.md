@@ -120,6 +120,8 @@ The firmware detects at start-up what is connected. Pins, display size (240×240
 | Press encoder 8 | Sequencer start/stop |
 | Toggle switch | Fine adjustment (10× finer steps, display shows "FEIN") |
 
+While a knob is turned the display shows a large view for 2.5 seconds: name, value in large type, a thick bar and all 8 knobs as columns below. If the display shows dark text on a light background, tick "Invert display colours" under "Arpeggiator & play aids" in the web interface.
+
 On page 5, encoders 1/2 select preset and pattern from the bank of the active engine (loaded after a short pause), 3–5 tempo, swing, gate. The LEDs light up in the page colour, the encoder being turned brighter, and with the sequencer running a dot of light moves along. All changes appear immediately in the web interface too.
 
 **If something is off:** encoders react twice as fast → set "steps per detent" to 2. Wrong direction → "reverse direction". Wrong colours → toggle "invert colours". Picture upside down → "rotate display by 180°".
