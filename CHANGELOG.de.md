@@ -8,6 +8,9 @@ Weboberfläche (Kopfzeile und ⚙ Einstellungen), im Startprotokoll über die CO
 Schema: **Haupt.Neben.Korrektur**. Neue Funktionen erhöhen die mittlere Zahl, reine Fehlerbehebungen die letzte.
 Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die Hauptnummer 0.
 
+## 0.14.1 – 09.12.2026
+- **Weboberfläche:** das Logo in der Kopfzeile hat jetzt einen schwarzen Hintergrund (weiße Balken, unterster Balken orange), im hellen wie im dunklen Modus; ein Klick darauf öffnet die Webseite https://www.doeklong.de/ in einem neuen Fenster.
+
 ## 0.14.0 – 09.12.2026
 - **Neues Label DoeKlong:** das Logo (abgerundetes Quadrat mit vier gestaffelten Balken, der unterste orange, dazu die Wortmarke) ersetzt FUlabs überall. Quelle: `case/doeklong_logo.scad`; SVG-Dateien `docs/doeklong-logo.svg` (heller Grund) und `docs/doeklong-logo-dark.svg` (dunkler Grund), erzeugt mit `tools/gen_logo.py`.
 - **Startbild auf dem Gerätedisplay:** Logo, „DoeKlong“, „MES · Multi-Engine Synth“ und die Firmware-Version für 1,5 s nach dem Einschalten.
