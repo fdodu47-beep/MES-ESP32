@@ -164,7 +164,7 @@ firmware build).
 | `MES-case-tray.stl` | bottom 156 × 94 mm, flat, height with panel 36 mm | upright, no supports |
 | `MES-case-panel.stl` | top panel with display window and 8Encoder cut-out | face down, no supports |
 | `MES-case-holders.stl` | holder bars: 2 × 8Encoder, 1 × display | flat |
-| `MES-mini-base.stl`, `MES-mini-lid.stl`, `MES-mini-all.stl` | **mini case** 31 × 69 × 19 mm for the bare DevKitC (no display, no encoders), sliding lid without screws | bottom upright, lid flat |
+| `MES-mini-all-black.stl` + `-white.stl` + `-orange.stl` (or `MES-mini-base.stl` + `MES-mini-lid-black/-white/-orange.stl`) | **mini case** 31 × 69 × 19 mm for the bare DevKitC (no display, no encoders), sliding lid without screws; **three colours:** black case, white lettering and logo square, orange bottom bar (inlays 0.6 mm deep in the lid) | bottom upright, lid flat. Load the three files of a set **together** and answer "load as a single object with multiple parts" with yes, then give each part its filament (AMS) |
 | `MES-case-all.stl` | all parts together, laid out (156 × 252 mm) | one build plate (A1/P1S/P2S), PETG/PLA |
 
 Material PETG or PLA (ASA on an enclosed printer), 0.2 mm layers, 3–4 walls, 15–20 % infill. The engraving "MES"
@@ -184,7 +184,7 @@ afterwards makes it stand out.
   side wall. Screw the board in first, then plug in the DevKitC.
 - **Top panel:** fasten it to the corner pillars with four countersunk screws.
 
-Engraving: the DoeKlong logo (`case/doeklong_logo.scad`; the same shape as `docs/doeklong-logo.svg`, which `tools/gen_logo.py` builds from it) and "MES". On the mini case the logo and "MES" are engraved on top of the lid; for a two-colour look switch filament after the first 0.6 mm of the lid or fill the engraving with paint. In the mini case the DevKitC stands on its pin headers in two slotted rails; the lid slides in from the antenna end. RESET and BOOT can be reached with a paper clip through the USB opening.
+Engraving: the DoeKlong logo (`case/doeklong_logo.scad`; the same shape as `docs/doeklong-logo.svg`, which `tools/gen_logo.py` builds from it) and "MES". On the mini case the logo and "MES" are coloured inlays in the top of the lid (see the table above). In the mini case the DevKitC stands on its pin headers in two slotted rails; the lid slides in from the antenna end. RESET and BOOT can be reached with a paper clip through the USB opening.
 
 For a console with a sloped top panel set `ang = 12` and `Hf = 32` in `case/mes_case.scad`.
 

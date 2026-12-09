@@ -163,7 +163,7 @@ die Maße in der `.scad`-Datei, rendert GitHub die STL-Dateien automatisch neu (
 | `MES-case-tray.stl` | Unterteil 156 × 94 mm, flach, Höhe mit Deckplatte 36 mm | aufrecht, ohne Stützen |
 | `MES-case-panel.stl` | Deckplatte mit Display-Fenster und 8Encoder-Ausschnitt | mit der Sichtseite nach unten, ohne Stützen |
 | `MES-case-holders.stl` | Halteleisten: 2 × 8Encoder, 1 × Display | flach |
-| `MES-mini-base.stl`, `MES-mini-lid.stl`, `MES-mini-all.stl` | **Mini-Gehäuse** 31 × 69 × 19 mm nur für den DevKitC (ohne Display und Regler), Schiebedeckel ohne Schrauben | Unterteil aufrecht, Deckel flach |
+| `MES-mini-all-black.stl` + `-white.stl` + `-orange.stl` (oder `MES-mini-base.stl` + `MES-mini-lid-black/-white/-orange.stl`) | **Mini-Gehäuse** 31 × 69 × 19 mm nur für den DevKitC (ohne Display und Regler), Schiebedeckel ohne Schrauben; **dreifarbig:** Gehäuse schwarz, Schrift und Logo-Quadrat weiß, unterster Balken orange (0,6 mm tiefe Einlagen im Deckel) | Unterteil aufrecht, Deckel flach. Die drei Dateien eines Satzes **zusammen** laden, „als ein Objekt mit mehreren Teilen laden“ mit Ja beantworten und jedem Teil sein Filament zuweisen (AMS) |
 | `MES-case-all.stl` | alle Teile zusammen, fertig angeordnet (156 × 252 mm) | eine Druckplatte (A1/P1S/P2S), PETG/PLA |
 
 Material PETG oder PLA (ASA mit geschlossenem Drucker), 0,2 mm Schicht, 3–4 Wandlinien, 15–20 % Füllung. Die
@@ -184,7 +184,7 @@ nachträglich mit Farbe ausgelegt wird sie kontrastreich.
   in der linken Seitenwand. Erst die Platte anschrauben, dann den DevKitC aufstecken.
 - **Deckplatte** mit vier Senkkopfschrauben auf die Eckpfeiler schrauben.
 
-Gravur: das DoeKlong-Logo (`case/doeklong_logo.scad`; dieselbe Form wie `docs/doeklong-logo.svg`, das `tools/gen_logo.py` daraus erzeugt) und „MES“. Beim Mini-Gehäuse sitzen Logo und „MES“ oben auf dem Deckel; für zwei Farben nach den ersten 0,6 mm des Deckels das Filament wechseln oder die Gravur mit Farbe füllen. Beim Mini-Gehäuse steht der DevKitC auf seinen Stiftleisten in zwei geschlitzten Schienen; der Deckel wird von der Antennenseite eingeschoben. RESET und BOOT erreicht man mit einer Büroklammer durch die USB-Öffnung.
+Gravur: das DoeKlong-Logo (`case/doeklong_logo.scad`; dieselbe Form wie `docs/doeklong-logo.svg`, das `tools/gen_logo.py` daraus erzeugt) und „MES“. Beim Mini-Gehäuse sind Logo und „MES“ farbige Einlagen oben im Deckel (siehe Tabelle oben). Beim Mini-Gehäuse steht der DevKitC auf seinen Stiftleisten in zwei geschlitzten Schienen; der Deckel wird von der Antennenseite eingeschoben. RESET und BOOT erreicht man mit einer Büroklammer durch die USB-Öffnung.
 
 Wer lieber ein Pult mit schräger Deckplatte möchte: in `case/mes_case.scad` `ang = 12` und `Hf = 32` setzen.
 

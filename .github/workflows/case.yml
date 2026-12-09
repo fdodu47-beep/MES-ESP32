@@ -25,9 +25,10 @@ jobs:
             openscad -D "part=\"$p\"" -o "case/stl/MES-case-$p.stl" case/mes_case.scad 2>&1 | tee "case/stl/$p.log"
             test -s "case/stl/MES-case-$p.stl"
           done
-          for p in base lid all; do
-            openscad -D "part=\"$p\"" -o "case/stl/MES-mini-$p.stl" case/mes_mini.scad 2>&1 | tee "case/stl/mini-$p.log"
-            test -s "case/stl/MES-mini-$p.stl"
+          for p in base lid:lid-black lid_white:lid-white lid_orange:lid-orange all:all-black all_white:all-white all_orange:all-orange; do
+            n="${p#*:}"; p="${p%%:*}"
+            openscad -D "part=\"$p\"" -o "case/stl/MES-mini-$n.stl" case/mes_mini.scad 2>&1 | tee "case/stl/mini-$n.log"
+            test -s "case/stl/MES-mini-$n.stl"
           done
           rm -f case/stl/*.log
       - name: STL einchecken
