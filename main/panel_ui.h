@@ -38,6 +38,12 @@ int  panel_page(void);
 /* Zeichnet den aktuellen Zustand. Rückgabe: Prüfsumme des Bildes */
 uint32_t panel_render(gfx_t *g);
 
+/* DoeKlong-Logo: Quadrat size x size Pixel ab (x, y); ink = Quadrat, hole = Balken (der unterste ist orange) */
+void panel_draw_logo(gfx_t *g, int x, int y, int size, uint16_t ink, uint16_t hole);
+
+/* Startbild: Logo, Wortmarke, Gerätename und Firmware-Version */
+void panel_render_splash(gfx_t *g, const char *version);
+
 /* Wunschfarben der 9 LEDs (8 Regler + Schalter) als 0xRRGGBB */
 void panel_leds(uint32_t rgb[9]);
 

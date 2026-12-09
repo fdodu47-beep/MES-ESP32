@@ -24,6 +24,8 @@ enum { ALIGN_LEFT, ALIGN_CENTER, ALIGN_RIGHT };
 void gfx_fill(gfx_t *g, uint16_t c);
 void gfx_rect(gfx_t *g, int x, int y, int w, int h, uint16_t c);
 void gfx_frame(gfx_t *g, int x, int y, int w, int h, uint16_t c);
+/* gefülltes Rechteck mit abgerundeten, kantengeglätteten Ecken */
+void gfx_rrect(gfx_t *g, int x, int y, int w, int h, int r, uint16_t c);
 void gfx_line(gfx_t *g, int x0, int y0, int x1, int y1, uint16_t c);
 int  gfx_text_width(const gfx_font_t *f, const char *s);
 /* y = Oberkante der Textzeile. Gibt die Breite zurück. */

@@ -8,6 +8,12 @@ Weboberfläche (Kopfzeile und ⚙ Einstellungen), im Startprotokoll über die CO
 Schema: **Haupt.Neben.Korrektur**. Neue Funktionen erhöhen die mittlere Zahl, reine Fehlerbehebungen die letzte.
 Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die Hauptnummer 0.
 
+## 0.14.0 – 09.12.2026
+- **Neues Label DoeKlong:** das Logo (abgerundetes Quadrat mit vier gestaffelten Balken, der unterste orange, dazu die Wortmarke) ersetzt FUlabs überall. Quelle: `case/doeklong_logo.scad`; SVG-Dateien `docs/doeklong-logo.svg` (heller Grund) und `docs/doeklong-logo-dark.svg` (dunkler Grund), erzeugt mit `tools/gen_logo.py`.
+- **Startbild auf dem Gerätedisplay:** Logo, „DoeKlong“, „MES · Multi-Engine Synth“ und die Firmware-Version für 1,5 s nach dem Einschalten.
+- **Weboberfläche:** Logo neben „MES“ in der Kopfzeile und als Symbol im Browser-Tab.
+- **Gehäuse:** DoeKlong-Logo als Gravur auf dem Deckel des Mini-Gehäuses (`MES-mini-*.stl`) und auf der Deckplatte des großen Gehäuses; STL-Dateien neu gerendert.
+
 ## 0.13.0 – 07.12.2026
 - **Gerätedisplay besser lesbar:** schwarzer Grund mit weißer, fetter Schrift, kräftigere Wertebalken; beim Drehen erscheint eine Großansicht mit dem Wert in 44-px-Schrift, dickem Balken und allen 8 Reglern als Säulen (2,5 s). Meldungen in großer Schrift. Neue Einstellung „Display-Farben umkehren“ in der Weboberfläche (Arpeggiator & Spielhilfen), falls ein Modul dunkle Schrift auf hellem Grund zeigt.
 - **Mini-Gehäuse** nur für den DevKitC (31 × 69 × 19 mm, Schiebedeckel); FUlabs-Logo als Gravur auf beiden Gehäusen.

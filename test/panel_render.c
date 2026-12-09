@@ -24,6 +24,9 @@ int main(int argc, char **argv)
     int w = 240, h = argc > 1 ? atoi(argv[1]) : 240;
     static uint16_t px[240 * 320];
     gfx_t g = { px, w, h };
+    /* Startbild */
+    panel_render_splash(&g, "0.0.0-test");
+    { char fn[64]; snprintf(fn, sizeof(fn), "/tmp/panel_splash_%d.raw", h); FILE *f = fopen(fn, "wb"); fwrite(px, 2, w * h, f); fclose(f); }
     synth_init(); seq_init();
     panel_hooks_t hk = { load_preset, cur_preset, preset_name, load_pattern, cur_pattern, pattern_name, 128, 64 };
     panel_init(&hk);

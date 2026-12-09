@@ -38,7 +38,7 @@ zu jeder Engine stehen im `README.de.md`.
 | **USB-MIDI** | Noten, Velocity, Pitchbend, Modwheel, Sustain, CCs für alle Regler, MIDI-Learn, Bank Select (CC 0) + Program Change, MIDI-Clock/Start/Stop; Noten von Sequencer und Arpeggiator auf Wunsch an den Rechner. |
 | **Weboberfläche** | Über WLAN (eigener Access Point „MES-Synth“ oder Heimnetz, http://mes.local): eigenes Bedienfeld je Engine, Engine- und Presetwahl in der Kopfzeile, eigene Ansichten für Synth, Arpeggiator & Spielhilfen und Sequencer (jede auch in einem eigenen Fenster), Presets, Sequencer, Klaviatur auch per Computertastatur. Englisch (Standard) oder Deutsch (⚙ → Language / Sprache). |
 | **Firmware-Update über WLAN** | Updateprüfung bei GitHub und Einspielen direkt aus der Weboberfläche oder aus einer Datei; zwei App-Bereiche, bei Fehlern läuft die bisherige Firmware weiter; SHA-256-Prüfung, nur MES-Firmware für den ESP32-S3, automatische Sicherung vorab, Probelauf mit automatischer Rückkehr; Presets, Patterns und WLAN bleiben. |
-| **Bedienpanel (optional)** | M5Stack 8Encoder und 1,3"-Display ST7789, werden beim Start automatisch erkannt. Kontrastreiche Anzeige mit Großansicht des gedrehten Reglers; Farben in der Weboberfläche umkehrbar. |
+| **Bedienpanel (optional)** | M5Stack 8Encoder und 1,3"-Display ST7789, werden beim Start automatisch erkannt. Kontrastreiche Anzeige mit Großansicht des gedrehten Reglers; Farben in der Weboberfläche umkehrbar. Startbild mit DoeKlong-Logo und Firmware-Version. |
 | **Vorschau ohne Gerät** | `docs/webinterface-vorschau.html` spielt die echte Klangerzeugung im Browser (WebAssembly). |
 
 ## Diagnose
@@ -57,4 +57,4 @@ zu jeder Engine stehen im `README.de.md`.
 | **Build in der Cloud** | GitHub Actions baut Firmware, PC-Tests und Web-Vorschau; die fertige Firmware liegt im Branch `firmware`. |
 | **Flashen im Browser** | Eine Datei an Adresse 0x0, ohne Installation (Chrome/Edge); Anleitung in `INSTALL.de.md`; Download unter Releases. Danach Updates über WLAN. |
 | **Hörprobe** | `docs/MES-demo-sounds.mp3`: je Engine vier Werks-Patterns mit ihrem Sound. |
-| **Gehäuse** | Konzept für Teko 363.8 mit Ausschnitten, Montage und Verkabelung im README und in `docs/gehaeuse-konzept.xlsx`; 3D-Druck-Gehäuse mit STL-Dateien in `case/stl/` (parametrisch, `case/mes_case.scad`). |
+| **Gehäuse** | Konzept für Teko 363.8 mit Ausschnitten, Montage und Verkabelung im README und in `docs/gehaeuse-konzept.xlsx`; 3D-Druck-Gehäuse mit STL-Dateien in `case/stl/` (parametrisch, `case/mes_case.scad`); Mini-Gehäuse nur für den DevKitC (`case/mes_mini.scad`); DoeKlong-Logo als Gravur. |

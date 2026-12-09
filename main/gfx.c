@@ -26,6 +26,31 @@ void gfx_frame(gfx_t *g, int x, int y, int w, int h, uint16_t c)
     gfx_rect(g, x + w - 1, y, 1, h, c);
 }
 
+void gfx_rrect(gfx_t *g, int x, int y, int w, int h, int r, uint16_t c)
+{
+    if (2 * r > w) r = w / 2;
+    if (2 * r > h) r = h / 2;
+    for (int j = 0; j < h; j++) {
+        int py = y + j;
+        if (py < 0 || py >= g->h) continue;
+        for (int i = 0; i < w; i++) {
+            int px = x + i;
+            if (px < 0 || px >= g->w) continue;
+            /* Eckfelder: Abdeckung mit 4x4 Abtastpunkten je Pixel (Koordinaten in 1/8 Pixel) */
+            int cx = i < r ? r : (i >= w - r ? w - r : -1);
+            int cy = j < r ? r : (j >= h - r ? h - r : -1);
+            if (cx < 0 || cy < 0) { g->px[py * g->w + px] = c; continue; }
+            int in = 0;
+            for (int sy = 0; sy < 4; sy++) for (int sx = 0; sx < 4; sx++) {
+                int dx = 8 * i + 2 * sx + 1 - 8 * cx, dy = 8 * j + 2 * sy + 1 - 8 * cy;
+                if (dx * dx + dy * dy <= 64 * r * r) in++;
+            }
+            if (in == 16) g->px[py * g->w + px] = c;
+            else if (in) g->px[py * g->w + px] = gfx_mix(g->px[py * g->w + px], c, in * 15 / 16);
+        }
+    }
+}
+
 static inline void put(gfx_t *g, int x, int y, uint16_t c)
 {
     if (x >= 0 && y >= 0 && x < g->w && y < g->h) g->px[y * g->w + x] = c;
