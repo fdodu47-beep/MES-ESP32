@@ -5,7 +5,7 @@ on:
     paths-ignore:
       - 'case/**'
       - '.github/workflows/case.yml'
-      - 'docs/fulabs-logo.png'
+      - 'docs/doeklong-logo*.svg'
       - 'tools/gen_logo.py'
   workflow_dispatch:
 

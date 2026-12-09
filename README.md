@@ -1,8 +1,10 @@
 # MES – Multi-Engine Synth (ESP32-S3)
 
+<img src="docs/doeklong-logo.svg" alt="DoeKlong" width="220">
+
 [Deutsch](README.de.md) · **English**
 
-Version **0.12.0** (see `VERSION`) · Features: `FEATURES.md` · Changes: `CHANGELOG.md` · Plans: `ROADMAP.md` · Installation: `INSTALL.md` · Shopping list: `docs/SHOPPING.md` · Firmware download: [Releases](https://github.com/fdodu47-beep/MES-ESP32/releases/latest) · Audio demo: `docs/MES-demo-sounds.mp3` (four factory patterns with their sound per engine, rendered with `test/demo_sounds.c`)
+Version **0.14.0** (see `VERSION`) · Features: `FEATURES.md` · Changes: `CHANGELOG.md` · Plans: `ROADMAP.md` · Installation: `INSTALL.md` · Shopping list: `docs/SHOPPING.md` · Firmware download: [Releases](https://github.com/fdodu47-beep/MES-ESP32/releases/latest) · Audio demo: `docs/MES-demo-sounds.mp3` (four factory patterns with their sound per engine, rendered with `test/demo_sounds.c`)
 
 **MES** is a synthesizer with **fourteen switchable sound engines** for the **ESP32-S3**:
 
@@ -166,7 +168,7 @@ firmware build).
 | `MES-case-all.stl` | all parts together, laid out (156 × 252 mm) | one build plate (A1/P1S/P2S), PETG/PLA |
 
 Material PETG or PLA (ASA on an enclosed printer), 0.2 mm layers, 3–4 walls, 15–20 % infill. The engraving "MES"
-and "FUlabs" (0.6 mm deep) is on the build-plate side; a colour change after 0.6 mm or filling it with paint
+and the DoeKlong logo (0.6 mm deep) is on the build-plate side; a colour change after 0.6 mm or filling it with paint
 afterwards makes it stand out.
 
 **Small parts:** 14 M3 heat-set inserts (8 in the bottom, 6 in the panel), 4 × M3 × 8 countersunk (panel),
@@ -182,7 +184,7 @@ afterwards makes it stand out.
   side wall. Screw the board in first, then plug in the DevKitC.
 - **Top panel:** fasten it to the corner pillars with four countersunk screws.
 
-Engraving: the FUlabs logo (`case/fulabs_logo.scad`, traced from `docs/fulabs-logo.png` by `tools/gen_logo.py`) and "MES". In the mini case the DevKitC stands on its pin headers in two slotted rails; the lid slides in from the antenna end. RESET and BOOT can be reached with a paper clip through the USB opening.
+Engraving: the DoeKlong logo (`case/doeklong_logo.scad`; the same shape as `docs/doeklong-logo.svg`, which `tools/gen_logo.py` builds from it) and "MES". On the mini case the logo and "MES" are engraved on top of the lid; for a two-colour look switch filament after the first 0.6 mm of the lid or fill the engraving with paint. In the mini case the DevKitC stands on its pin headers in two slotted rails; the lid slides in from the antenna end. RESET and BOOT can be reached with a paper clip through the USB opening.
 
 For a console with a sloped top panel set `ang = 12` and `Hf = 32` in `case/mes_case.scad`.
 

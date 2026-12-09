@@ -1,4 +1,4 @@
-// MES mini – minimal case for the bare ESP32-S3-DevKitC-1 (no display, no encoders) – FUlabs
+// MES mini – minimal case for the bare ESP32-S3-DevKitC-1 (no display, no encoders) – DoeKlong
 // The board stands on its soldered pin headers in two slotted rails, the USB-C ports face one end.
 // The lid slides in from the antenna end (dovetail, no screws, no metal near the antenna).
 // Parts: part = "base" | "lid" | "all" | "assembly"
@@ -24,7 +24,7 @@ R   = 2;     // outer corner radius
 usb_gap = 1.0;            // room for the USB-C sockets that stick out over the board edge
 usb_w = 23; usb_h = 7.5;  // opening for both USB-C plugs
 
-include <fulabs_logo.scad>
+include <doeklong_logo.scad>
 
 $fn = 48;
 Wi = pcb_w + 2*g;                 // inner width
@@ -65,7 +65,7 @@ module lid() difference() {
   rotate([90, 0, 0]) mirror([0, 0, 1]) linear_extrude(Lo - te - gl) dove(Wi + 2*d - 2*gl, lid);
   // engraving on the top face (0.6 mm)
   translate([0, (Lo - te) / 2, lid - 0.6]) linear_extrude(1) rotate(90) {
-    translate([-23, 0.2]) fulabs_logo(46);
+    translate([-23, 0.2]) doeklong_logo(46);
     translate([0, -7.2]) text("MES", size = 6, font = "Liberation Sans:style=Bold", halign = "center");
   }
 }

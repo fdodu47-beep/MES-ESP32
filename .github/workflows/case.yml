@@ -4,7 +4,6 @@ on:
   push:
     paths:
       - 'case/*.scad'
-      - 'docs/fulabs-logo.png'
       - '.github/workflows/case.yml'
   workflow_dispatch:
 
