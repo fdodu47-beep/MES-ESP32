@@ -1,0 +1,86 @@
+solid OpenSCAD_Model
+  facet normal -0 -0 -1
+    outer loop
+      vertex -1.93316 18.5799 1.4
+      vertex -1.93316 12.0551 1.4
+      vertex -3.05461 18.5799 1.4
+    endloop
+  endfacet
+  facet normal 0 0 -1
+    outer loop
+      vertex -1.93316 12.0551 1.4
+      vertex -3.05461 12.0551 1.4
+      vertex -3.05461 18.5799 1.4
+    endloop
+  endfacet
+  facet normal -0 0 1
+    outer loop
+      vertex -3.05461 18.5799 2
+      vertex -1.93316 12.0551 2
+      vertex -1.93316 18.5799 2
+    endloop
+  endfacet
+  facet normal 0 0 1
+    outer loop
+      vertex -3.05461 18.5799 2
+      vertex -3.05461 12.0551 2
+      vertex -1.93316 12.0551 2
+    endloop
+  endfacet
+  facet normal 1 0 0
+    outer loop
+      vertex -1.93316 18.5799 1.4
+      vertex -1.93316 12.0551 2
+      vertex -1.93316 12.0551 1.4
+    endloop
+  endfacet
+  facet normal 1 0 -0
+    outer loop
+      vertex -1.93316 18.5799 1.4
+      vertex -1.93316 18.5799 2
+      vertex -1.93316 12.0551 2
+    endloop
+  endfacet
+  facet normal 0 1 0
+    outer loop
+      vertex -3.05461 18.5799 1.4
+      vertex -1.93316 18.5799 2
+      vertex -1.93316 18.5799 1.4
+    endloop
+  endfacet
+  facet normal 0 1 0
+    outer loop
+      vertex -3.05461 18.5799 1.4
+      vertex -3.05461 18.5799 2
+      vertex -1.93316 18.5799 2
+    endloop
+  endfacet
+  facet normal -1 0 0
+    outer loop
+      vertex -3.05461 12.0551 1.4
+      vertex -3.05461 18.5799 2
+      vertex -3.05461 18.5799 1.4
+    endloop
+  endfacet
+  facet normal -1 0 0
+    outer loop
+      vertex -3.05461 12.0551 1.4
+      vertex -3.05461 12.0551 2
+      vertex -3.05461 18.5799 2
+    endloop
+  endfacet
+  facet normal 0 -1 0
+    outer loop
+      vertex -1.93316 12.0551 1.4
+      vertex -3.05461 12.0551 2
+      vertex -3.05461 12.0551 1.4
+    endloop
+  endfacet
+  facet normal 0 -1 0
+    outer loop
+      vertex -1.93316 12.0551 1.4
+      vertex -1.93316 12.0551 2
+      vertex -3.05461 12.0551 2
+    endloop
+  endfacet
+endsolid OpenSCAD_Model

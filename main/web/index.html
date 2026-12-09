@@ -6,13 +6,15 @@
 <meta name="theme-color" content="#16181d">
 <meta name="mobile-web-app-capable" content="yes">
 <title>MES – Multi-Engine Synth</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 rx=%2720%27 fill=%27%231E2126%27/%3E%3Cg fill=%27%23fff%27%3E%3Crect x=%2718%27 y=%2718%27 width=%2734%27 height=%2711%27/%3E%3Crect x=%2718%27 y=%2736%27 width=%2748%27 height=%2711%27/%3E%3Crect x=%2718%27 y=%2754%27 width=%2756%27 height=%2711%27/%3E%3C/g%3E%3Crect x=%2718%27 y=%2772%27 width=%2764%27 height=%2711%27 fill=%27%23F28C28%27/%3E%3C/svg%3E">
 <style>
 :root{--bg:#f4f4f2;--card:#fff;--line:#e2e1dc;--fg:#1d1d1b;--mut:#6c6b66;--acc:#2f7fd8;--acc2:#1d9e75;--warn:#c0392b;--keyw:#fff;--keyb:#26262a}
 @media(prefers-color-scheme:dark){:root{--bg:#141518;--card:#1d1f24;--line:#2d3038;--fg:#e8e8e6;--mut:#9a9ca3;--acc:#5aa2f0;--acc2:#3cc08e;--warn:#ef6f5e;--keyw:#e9e9ec;--keyb:#0d0d10}}
 *{box-sizing:border-box}
 body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--fg);-webkit-tap-highlight-color:transparent}
 header{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;background:var(--card);border-bottom:1px solid var(--line)}
-h1{font-size:16px;font-weight:600;margin:0 6px 0 0}
+h1{font-size:16px;font-weight:600;margin:0 6px 0 0;display:flex;align-items:center;gap:7px}
+h1 svg{width:20px;height:20px;flex:none}
 .pill{font-size:12px;padding:2px 9px;border-radius:10px;background:var(--line);color:var(--mut);white-space:nowrap}
 .pill.ok{background:color-mix(in srgb,var(--acc2) 18%,transparent);color:var(--acc2)}
 .pill.bad{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
@@ -226,7 +228,7 @@ svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
 </head>
 <body>
 <header>
-  <h1 title="Multi-Engine Synth">MES</h1>
+  <h1 title="Multi-Engine Synth"><svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="20" fill="currentColor"/><g fill="var(--card)"><rect x="18" y="18" width="34" height="11"/><rect x="18" y="36" width="48" height="11"/><rect x="18" y="54" width="56" height="11"/></g><rect x="18" y="72" width="64" height="11" fill="#F28C28"/></svg>MES</h1>
   <span id="fwv" class="fwv" title="Firmware-Version">v–</span>
   <span id="conn" class="pill bad">getrennt</span>
   <span id="usb" class="pill">USB –</span>

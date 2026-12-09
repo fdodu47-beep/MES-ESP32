@@ -38,7 +38,7 @@ in `README.md`.
 | **USB MIDI** | Notes, velocity, pitch bend, mod wheel, sustain, CCs for all controls, MIDI learn, Bank Select (CC 0) + Program Change, MIDI clock/start/stop; sequencer and arpeggiator notes can be sent to the computer. |
 | **Web interface** | Over Wi-Fi (own access point "MES-Synth" or home network, http://mes.local): a panel per engine, engine and preset choice in the header, separate views for synth, arpeggiator & play aids and sequencer (each can be opened in its own window), presets, sequencer, keyboard (also via computer keyboard). English (default) or German (⚙). |
 | **Firmware update over Wi-Fi** | Update check on GitHub and installation directly from the web interface or from a file; two app partitions, if anything fails the previous firmware keeps running; SHA-256 check, only MES firmware for the ESP32-S3, automatic backup beforehand, trial run with automatic rollback; presets, patterns and Wi-Fi are kept. |
-| **Control panel (optional)** | M5Stack 8Encoder and 1.3" ST7789 display, detected automatically at start-up. High-contrast display with a large view of the knob being turned; colours can be inverted from the web interface. |
+| **Control panel (optional)** | M5Stack 8Encoder and 1.3" ST7789 display, detected automatically at start-up. High-contrast display with a large view of the knob being turned; colours can be inverted from the web interface. Boot screen with the DoeKlong logo and the firmware version. |
 | **Preview without device** | `docs/webinterface-vorschau.html` plays the real sound engine in the browser (WebAssembly). |
 
 ## Diagnostics
@@ -57,4 +57,4 @@ in `README.md`.
 | **Build in the cloud** | GitHub Actions builds firmware, PC tests and web preview; the finished firmware is on branch `firmware`. |
 | **Flashing in the browser** | One file at address 0x0, no installation (Chrome/Edge); instructions in `INSTALL.md`; downloads under Releases. Afterwards updates over Wi-Fi. |
 | **Audio demo** | `docs/MES-demo-sounds.mp3`: four factory patterns with their sound per engine. |
-| **Enclosure** | Concept for the Teko 363.8 with cut-outs, assembly and wiring in the README and in `docs/gehaeuse-konzept.xlsx`; 3D-printed case with STL files in `case/stl/` (parametric, `case/mes_case.scad`). |
+| **Enclosure** | Concept for the Teko 363.8 with cut-outs, assembly and wiring in the README and in `docs/gehaeuse-konzept.xlsx`; 3D-printed case with STL files in `case/stl/` (parametric, `case/mes_case.scad`); mini case for the bare DevKitC (`case/mes_mini.scad`); DoeKlong logo engraved. |

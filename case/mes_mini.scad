@@ -1,7 +1,11 @@
-// MES mini – minimal case for the bare ESP32-S3-DevKitC-1 (no display, no encoders) – FUlabs
+// MES mini – minimal case for the bare ESP32-S3-DevKitC-1 (no display, no encoders) – DoeKlong
 // The board stands on its soldered pin headers in two slotted rails, the USB-C ports face one end.
 // The lid slides in from the antenna end (dovetail, no screws, no metal near the antenna).
-// Parts: part = "base" | "lid" | "all" | "assembly"
+// Colours: black case, white lettering and logo square, orange bottom bar (inlays 0.6 mm deep in the lid).
+// Parts: part = "base" | "lid" (black) | "lid_white" | "lid_orange" |
+//               "all" (black: base + lid) | "all_white" | "all_orange" | "assembly"
+// Load the files of one set (e.g. all + all_white + all_orange) together as ONE object with several parts and
+// give each part its filament; they share the same origin.
 
 part = "assembly";
 
@@ -24,7 +28,7 @@ R   = 2;     // outer corner radius
 usb_gap = 1.0;            // room for the USB-C sockets that stick out over the board edge
 usb_w = 23; usb_h = 7.5;  // opening for both USB-C plugs
 
-include <fulabs_logo.scad>
+include <doeklong_logo.scad>
 
 $fn = 48;
 Wi = pcb_w + 2*g;                 // inner width
@@ -61,16 +65,35 @@ module base() difference() {
   for (x = [-5, 0, 5]) translate([x, y0 + 10, -1]) linear_extrude(f + 2) offset(r = 1) square([0.1, pcb_l - 20]);
 }
 
-module lid() difference() {
-  rotate([90, 0, 0]) mirror([0, 0, 1]) linear_extrude(Lo - te - gl) dove(Wi + 2*d - 2*gl, lid);
-  // engraving on the top face (0.6 mm)
-  translate([0, (Lo - te) / 2, lid - 0.6]) linear_extrude(1) rotate(90) {
-    translate([-23, 0.2]) fulabs_logo(46);
+inlay = 0.6;   // depth of the coloured inlays
+
+// 2D artwork on the lid, c = "white" | "orange" | "both"
+module lid_art(c = "both") translate([0, (Lo - te) / 2]) rotate(90) {
+  if (c != "orange") {
+    translate([-23, 0.2]) doeklong_logo_light(46);
     translate([0, -7.2]) text("MES", size = 6, font = "Liberation Sans:style=Bold", halign = "center");
   }
+  if (c != "white") translate([-23, 0.2]) doeklong_logo_accent(46);
+}
+module lid_inlay(c) translate([0, 0, lid - inlay]) linear_extrude(inlay) lid_art(c);
+
+module lid() difference() {
+  rotate([90, 0, 0]) mirror([0, 0, 1]) linear_extrude(Lo - te - gl) dove(Wi + 2*d - 2*gl, lid);
+  translate([0, 0, lid - inlay]) linear_extrude(inlay + 1) lid_art("both");
 }
 
 if (part == "base") base();
 else if (part == "lid") lid();
+else if (part == "lid_white") lid_inlay("white");
+else if (part == "lid_orange") lid_inlay("orange");
 else if (part == "all") { base(); translate([Wo + 8, 0, 0]) lid(); }
-else { color("dimgray") base(); color("silver") translate([0, te + gl, zl]) lid(); }
+else if (part == "all_white") translate([Wo + 8, 0, 0]) lid_inlay("white");
+else if (part == "all_orange") translate([Wo + 8, 0, 0]) lid_inlay("orange");
+else {
+  color([0.12, 0.12, 0.13]) base();
+  translate([0, te + gl, zl]) {
+    color([0.12, 0.12, 0.13]) lid();
+    color("white") lid_inlay("white");
+    color([0.95, 0.55, 0.16]) lid_inlay("orange");
+  }
+}

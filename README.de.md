@@ -1,8 +1,10 @@
 # MES – Multi-Engine Synth (ESP32-S3)
 
+<img src="docs/doeklong-logo.svg" alt="DoeKlong" width="220">
+
 **Deutsch** · [English](README.md)
 
-Version **0.12.0** (siehe `VERSION`) · Funktionen: `FEATURES.de.md` · Änderungen: `CHANGELOG.de.md` · Pläne: `ROADMAP.de.md` · Installation: `INSTALL.de.md` · Einkaufsliste: `docs/SHOPPING.de.md` · Firmware-Download: [Releases](https://github.com/fdodu47-beep/MES-ESP32/releases/latest) · Hörprobe: `docs/MES-demo-sounds.mp3` (je Engine 4 Werks-Patterns mit ihrem Sound, erzeugt mit `test/demo_sounds.c`)
+Version **0.14.0** (siehe `VERSION`) · Funktionen: `FEATURES.de.md` · Änderungen: `CHANGELOG.de.md` · Pläne: `ROADMAP.de.md` · Installation: `INSTALL.de.md` · Einkaufsliste: `docs/SHOPPING.de.md` · Firmware-Download: [Releases](https://github.com/fdodu47-beep/MES-ESP32/releases/latest) · Hörprobe: `docs/MES-demo-sounds.mp3` (je Engine 4 Werks-Patterns mit ihrem Sound, erzeugt mit `test/demo_sounds.c`)
 
 **MES** ist ein Synthesizer mit **vierzehn umschaltbaren Klangerzeugungen** für den **ESP32-S3**:
 
@@ -161,11 +163,11 @@ die Maße in der `.scad`-Datei, rendert GitHub die STL-Dateien automatisch neu (
 | `MES-case-tray.stl` | Unterteil 156 × 94 mm, flach, Höhe mit Deckplatte 36 mm | aufrecht, ohne Stützen |
 | `MES-case-panel.stl` | Deckplatte mit Display-Fenster und 8Encoder-Ausschnitt | mit der Sichtseite nach unten, ohne Stützen |
 | `MES-case-holders.stl` | Halteleisten: 2 × 8Encoder, 1 × Display | flach |
-| `MES-mini-base.stl`, `MES-mini-lid.stl`, `MES-mini-all.stl` | **Mini-Gehäuse** 31 × 69 × 19 mm nur für den DevKitC (ohne Display und Regler), Schiebedeckel ohne Schrauben | Unterteil aufrecht, Deckel flach |
+| `MES-mini-all-black.stl` + `-white.stl` + `-orange.stl` (oder `MES-mini-base.stl` + `MES-mini-lid-black/-white/-orange.stl`) | **Mini-Gehäuse** 31 × 69 × 19 mm nur für den DevKitC (ohne Display und Regler), Schiebedeckel ohne Schrauben; **dreifarbig:** Gehäuse schwarz, Schrift und Logo-Quadrat weiß, unterster Balken orange (0,6 mm tiefe Einlagen im Deckel) | Unterteil aufrecht, Deckel flach. Die drei Dateien eines Satzes **zusammen** laden, „als ein Objekt mit mehreren Teilen laden“ mit Ja beantworten und jedem Teil sein Filament zuweisen (AMS) |
 | `MES-case-all.stl` | alle Teile zusammen, fertig angeordnet (156 × 252 mm) | eine Druckplatte (A1/P1S/P2S), PETG/PLA |
 
 Material PETG oder PLA (ASA mit geschlossenem Drucker), 0,2 mm Schicht, 3–4 Wandlinien, 15–20 % Füllung. Die
-Gravur „MES“ und „FUlabs“ (0,6 mm tief) liegt auf der Druckbettseite; mit Farbwechsel nach 0,6 mm oder
+Gravur „MES“ und DoeKlong-Logo (0,6 mm tief) liegt auf der Druckbettseite; mit Farbwechsel nach 0,6 mm oder
 nachträglich mit Farbe ausgelegt wird sie kontrastreich.
 
 **Kleinteile:** 14 Gewindeeinsätze M3 (8 im Unterteil, 6 in der Deckplatte), 4 × M3 × 8 Senkkopf (Deckplatte),
@@ -182,7 +184,7 @@ nachträglich mit Farbe ausgelegt wird sie kontrastreich.
   in der linken Seitenwand. Erst die Platte anschrauben, dann den DevKitC aufstecken.
 - **Deckplatte** mit vier Senkkopfschrauben auf die Eckpfeiler schrauben.
 
-Gravur: das FUlabs-Logo (`case/fulabs_logo.scad`, aus `docs/fulabs-logo.png` mit `tools/gen_logo.py` erzeugt) und „MES“. Beim Mini-Gehäuse steht der DevKitC auf seinen Stiftleisten in zwei geschlitzten Schienen; der Deckel wird von der Antennenseite eingeschoben. RESET und BOOT erreicht man mit einer Büroklammer durch die USB-Öffnung.
+Gravur: das DoeKlong-Logo (`case/doeklong_logo.scad`; dieselbe Form wie `docs/doeklong-logo.svg`, das `tools/gen_logo.py` daraus erzeugt) und „MES“. Beim Mini-Gehäuse sind Logo und „MES“ farbige Einlagen oben im Deckel (siehe Tabelle oben). Beim Mini-Gehäuse steht der DevKitC auf seinen Stiftleisten in zwei geschlitzten Schienen; der Deckel wird von der Antennenseite eingeschoben. RESET und BOOT erreicht man mit einer Büroklammer durch die USB-Öffnung.
 
 Wer lieber ein Pult mit schräger Deckplatte möchte: in `case/mes_case.scad` `ang = 12` und `Hf = 32` setzen.
 

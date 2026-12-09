@@ -1,4 +1,4 @@
-// MES – 3D-printed case (FUlabs), flat top by default (set ang > 0 for a sloped console)
+// MES – 3D-printed case (DoeKlong), flat top by default (set ang > 0 for a sloped console)
 // Parts: part = "tray" | "panel" | "holders" | "all" (all parts on one 256 mm build plate) | "assembly"
 // Rendered to STL by .github/workflows/case.yml (OpenSCAD).
 // All sizes in mm. Measure your modules and adjust the parameters if needed.
@@ -42,7 +42,7 @@ pb_hole_in = 3.5;      // hole distance from the edges
 pb_post_h = 5;
 usb_w = 28; usb_h = 10; usb_z = 20.7;
 
-include <fulabs_logo.scad>
+include <doeklong_logo.scad>
 
 $fn = 48;
 a  = ang;
@@ -129,7 +129,7 @@ module panel() {
     // engraved labels (0.6 mm)
     translate([0, 0, T - 0.6]) linear_extrude(1) {
       translate([-20, dsp_u - 6]) text("MES", size = 12, font = "Liberation Sans:style=Bold", halign = "right");
-      translate([20, dsp_u - 48 * fulabs_logo_ratio / 2]) fulabs_logo(48);
+      translate([20, dsp_u - 48 * doeklong_logo_ratio / 2]) doeklong_logo(48);
     }
   }
 }

@@ -489,6 +489,41 @@ uint32_t panel_render(gfx_t *g)
     return h;
 }
 
+/* Balken im 100er-Raster: x, y (von oben), Länge; Höhe 11 – wie case/doeklong_logo.scad und docs/doeklong-logo.svg */
+static const uint8_t LOGO_BARS[4][3] = { {18, 18, 34}, {18, 36, 48}, {18, 54, 56}, {18, 72, 64} };
+#define LOGO_ORANGE RGB565(0xF2, 0x8C, 0x28)
+
+void panel_draw_logo(gfx_t *g, int x, int y, int size, uint16_t ink, uint16_t hole)
+{
+    gfx_rrect(g, x, y, size, size, size / 5, ink);
+    for (int i = 0; i < 4; i++) {
+        int bx = x + LOGO_BARS[i][0] * size / 100, by = y + LOGO_BARS[i][1] * size / 100;
+        int bw = (LOGO_BARS[i][0] + LOGO_BARS[i][2]) * size / 100 - LOGO_BARS[i][0] * size / 100;
+        int bh = (LOGO_BARS[i][1] + 11) * size / 100 - LOGO_BARS[i][1] * size / 100;
+        gfx_rect(g, bx, by, bw, bh, i == 3 ? LOGO_ORANGE : hole);
+    }
+}
+
+void panel_render_splash(gfx_t *g, const char *version)
+{
+    const uint16_t bg = RGB565(0, 0, 0), fg = RGB565(242, 242, 242), mut = RGB565(150, 154, 160);
+    gfx_fill(g, bg);
+    int size = g->h >= 200 ? 96 : g->h * 2 / 5;
+    int block = size + 14 + font_big.height + 10 + font_bold.height + 6 + font_small.height;
+    int y = (g->h - block) / 2;
+    panel_draw_logo(g, (g->w - size) / 2, y, size, fg, bg);
+    y += size + 14;
+    gfx_text(g, &font_big, g->w / 2, y, "DoeKlong", fg, ALIGN_CENTER);
+    y += font_big.height + 10;
+    gfx_text(g, &font_bold, g->w / 2, y, "MES · Multi-Engine Synth", mut, ALIGN_CENTER);
+    y += font_bold.height + 6;
+    if (version && *version) {
+        char v[40];
+        snprintf(v, sizeof(v), "Firmware %s", version);
+        gfx_text(g, &font_small, g->w / 2, y, v, mut, ALIGN_CENTER);
+    }
+}
+
 void panel_leds(uint32_t rgb[9])
 {
     uint32_t c = page_get(s_page)->color;
