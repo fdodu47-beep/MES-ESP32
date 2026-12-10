@@ -5,3 +5,4 @@ managed_components/
 dependencies.lock
 test/host_test
 *.wav
+firmware-esp32p4/

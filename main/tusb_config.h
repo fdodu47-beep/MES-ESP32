@@ -44,8 +44,17 @@ extern "C" {
 #define CFG_TUD_MIDI    1
 
 /* --- MIDI --- */
+#if CONFIG_IDF_TARGET_ESP32P4
+/* High-Speed: Bulk-Endpunkte haben 512 Byte. Der Empfangspuffer muss mindestens ein ganzes Paket fassen,
+ * sonst startet TinyUSB den Empfang nicht und die USB-Konfiguration schlägt fehl (Windows: Code 10). */
+#define CFG_TUD_MIDI_RX_BUFSIZE 512
+#define CFG_TUD_MIDI_TX_BUFSIZE 512
+#define CFG_TUD_MIDI_RX_EPSIZE  512
+#define CFG_TUD_MIDI_TX_EPSIZE  512
+#else
 #define CFG_TUD_MIDI_RX_BUFSIZE 128
 #define CFG_TUD_MIDI_TX_BUFSIZE 128
+#endif
 
 /* --- Audio (UAC2, 48 kHz, 16 Bit, Stereo, nur IN = Gerät → Rechner) --- */
 #define SYNTH_USB_SAMPLE_RATE       48000

@@ -169,7 +169,11 @@ static const char *s_strings[] = {
 void usb_desc_init_serial(void)
 {
     uint8_t mac[6] = {0};
+#if CONFIG_IDF_TARGET_ESP32P4
+    esp_read_mac(mac, ESP_MAC_BASE);       /* P4 hat kein eigenes WLAN, daher die Basis-MAC aus dem eFuse */
+#else
     esp_read_mac(mac, ESP_MAC_WIFI_STA);
+#endif
     snprintf(s_serial, sizeof(s_serial), "%02X%02X%02X%02X%02X%02X",
              mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
 }
