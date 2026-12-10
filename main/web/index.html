@@ -570,7 +570,7 @@ const EN={
  '. Presets, patterns and Wi-Fi settings are kept when updating over Wi-Fi. The synth only accepts MES firmware for the ESP32-S3. New firmware first runs on trial: if it does not start up stably, the synth returns to the previous one by itself (active once firmware 0.11 or later has been flashed by cable).',
 'Presets, Patterns und WLAN bleiben beim Update über WLAN erhalten. Der Synth nimmt nur MES-Firmware für den ESP32-S3 an. Eine neue Firmware läuft zuerst auf Probe: Startet sie nicht stabil, kehrt der Synth von selbst zur bisherigen zurück (aktiv, nachdem einmal per Kabel die Firmware ab 0.11 geflasht wurde).':
  'Presets, patterns and Wi-Fi settings are kept when updating over Wi-Fi. The synth only accepts MES firmware for the ESP32-S3. New firmware first runs on trial: if it does not start up stably, the synth returns to the previous one by itself (active once firmware 0.11 or later has been flashed by cable).',
-'Suche nach Updates …':'Checking for updates …','Das ist keine MES-Firmware-Datei.':'This is not an MES firmware file.',
+'Suche nach Updates …':'Checking for updates …','Auf GitHub gibt es noch keine Firmware für den ESP32-P4 – bitte eine Datei wählen.':'There is no ESP32-P4 firmware on GitHub yet – please choose a file.','Das ist keine MES-Firmware-Datei.':'This is not an MES firmware file.',
 'GitHub ist nicht erreichbar (kein Internet, Repo nicht öffentlich oder noch kein Build). Alternativ eine Datei wählen.':
  'GitHub cannot be reached (no internet, repository not public or no build yet). Alternatively choose a file.',
 'Übertragung abgebrochen – die bisherige Firmware bleibt aktiv.':'Transfer aborted – the previous firmware stays active.',
@@ -968,7 +968,7 @@ setInterval(()=>{if(!pending.size||!ws||ws.readyState!=1)return;let s='';for(con
 
 async function loadState(){
   const j=await(await fetch('/api/state',{cache:'no-store'})).json();
-  P=j.params;presets=j.presets;cur=j.preset;wifi=j.wifi;if(j.version){FW=j.version;FWB=j.built||'';$('fwv').textContent='v'+FW;$('fwv').title=`Firmware ${FW} · gebaut ${FWB}`;$('fwInfo').textContent=`MES Firmware ${FW} · gebaut ${FWB}`;$('otaInfo').textContent=`Installiert: ${FW}`+(j.ota&&j.ota.part?` (${j.ota.part})`:'')+(j.ota&&j.ota.trial?' – läuft noch auf Probe':'');otaRollback(j.ota);document.querySelector('header h1').title=`Multi-Engine Synth · Firmware ${FW}`}if(j.ebase)EBASE=j.ebase;bank=j.bank??0;if(j.banksize)BS=j.banksize;
+  P=j.params;presets=j.presets;cur=j.preset;wifi=j.wifi;if(j.version){FW=j.version;CHIP=j.chip||CHIP;FWB=j.built||'';$('fwv').textContent='v'+FW;$('fwv').title=`Firmware ${FW} · gebaut ${FWB}`;$('fwInfo').textContent=`MES Firmware ${FW} · gebaut ${FWB}`;$('otaInfo').textContent=`Installiert: ${FW}`+(j.ota&&j.ota.part?` (${j.ota.part})`:'')+(j.ota&&j.ota.trial?' – läuft noch auf Probe':'');otaRollback(j.ota);document.querySelector('header h1').title=`Multi-Engine Synth · Firmware ${FW}`}if(j.ebase)EBASE=j.ebase;bank=j.bank??0;if(j.banksize)BS=j.banksize;
   if(!built||Math.round(P[0].val)!==engine){build();if(SQ&&SQ.pbank!==Math.round(P[0].val))sqLoad()}
   P.forEach(p=>setLocal(p,p.val));fillPresets();perfLoad();
 }
@@ -1015,20 +1015,21 @@ $('otaFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const a=a
 $('otaInstall').onclick=()=>{if(!otaBlob)return;const want=$('otaShaIn').value.trim().toLowerCase();
   if(want&&want!==otaBlob.whole&&want!==otaBlob.sha){otaShow('SHA-256-Prüfsumme stimmt nicht – Datei beschädigt oder verändert. Nicht installiert.');return}
   otaUpload(otaBlob.blob,otaVer,otaBlob.sha)};
+function otaBinName(){return CHIP==='esp32p4'?'esp32p4_usb_synth.bin':'esp32_usb_synth.bin'}   /* App-Datei je Chip */
 let otaRepo=null,otaLatest='',otaLatestSha='';
 $('otaCheck').onclick=async()=>{otaShow('Suche nach Updates …');$('otaGet').hidden=true;
   for(const r of GH_REPOS){try{const t=await(await fetch(`https://raw.githubusercontent.com/${r}/firmware/VERSION.txt?t=${Date.now()}`,{cache:'no-store'})).text();
-    const m=/MES Firmware\s+([\d.]+)/.exec(t);if(!m)continue;otaRepo=r;otaLatest=m[1];const h=/SHA256 esp32_usb_synth\.bin:\s*([0-9a-f]{64})/.exec(t);otaLatestSha=h?h[1]:'';
+    const m=/MES Firmware\s+([\d.]+)/.exec(t);if(!m)continue;otaRepo=r;otaLatest=m[1];const h=new RegExp('SHA256 '+otaBinName().replace('.','\\.')+':\\s*([0-9a-f]{64})').exec(t);otaLatestSha=h?h[1]:'';if(!h&&CHIP!=='esp32s3'){otaShow('Auf GitHub gibt es noch keine Firmware für den ESP32-P4 – bitte eine Datei wählen.');return}
     const c=vcmp(otaLatest,FW);otaShow(c>0?`Neue Version ${otaLatest} verfügbar (installiert: ${FW}).`:`Aktuell: ${FW} ist die neueste Version.`);$('otaGet').hidden=c<=0;return}catch(e){}}
   otaShow('GitHub ist nicht erreichbar (kein Internet, Repo nicht öffentlich oder noch kein Build). Alternativ eine Datei wählen.')};
 $('otaGet').onclick=async()=>{if(!otaRepo)return;otaShow(`Lade Firmware ${otaLatest} von GitHub …`);
-  try{const r=await fetch(`https://raw.githubusercontent.com/${otaRepo}/firmware/esp32_usb_synth.bin?t=${Date.now()}`,{cache:'no-store'});
+  try{const r=await fetch(`https://raw.githubusercontent.com/${otaRepo}/firmware/${otaBinName()}?t=${Date.now()}`,{cache:'no-store'});
     if(!r.ok)throw new Error(r.status);const a=appFromBin(await r.arrayBuffer());if(!a)throw new Error('ungültige Datei');
     if(otaLatestSha&&a.sha!==otaLatestSha){otaShow('SHA-256-Prüfsumme stimmt nicht – Datei beschädigt oder verändert. Nicht installiert.');return}
     await otaUpload(a.blob,a.ver,a.sha)}catch(e){otaShow('Download fehlgeschlagen: '+e.message)}};
 
 /* ---------- Leistungsprotokoll ---------- */
-let FW='?',FWB='',LOG=[],logT0=0,logOn=false,logLastEng=-1;const LOGMAX=36000;
+let FW='?',FWB='',CHIP='esp32s3',LOG=[],logT0=0,logOn=false,logLastEng=-1;const LOGMAX=36000;
 function engName(){try{return P[0].opts.split('|')[engine]??engine}catch(e){return engine}}
 function presetName(){return cur>=0&&Math.floor(cur/BS)==bank?`${bank}:${String(cur%BS+1).padStart(3,'0')} ${presets[cur%BS]??''}`:''}
 function logRow(ev,a){

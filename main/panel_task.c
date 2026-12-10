@@ -1,6 +1,6 @@
 /*
  * Verbindet die Geräte-Oberfläche (panel_ui.c) mit der Hardware:
- * 8Encoder über I²C, ST7789-Display über SPI. Läuft auf Kern 0.
+ * 8Encoder über I²C, ST7789-Display über SPI (ESP32-S3) bzw. 4,3"-Touchdisplay (ESP32-P4). Läuft auf Kern 0.
  * Fehlt eine Komponente, läuft der Rest trotzdem.
  */
 #include <stdio.h>
@@ -78,7 +78,12 @@ static void panel_task(void *arg)
     if (!have_disp) ESP_LOGW(TAG, "Display nicht verfügbar");
 #endif
 #if CONFIG_SYNTH_ENC8_ENABLE
+#if CONFIG_IDF_TARGET_ESP32P4
+    /* ESP32-P4-Board: 8Encoder am I²C-Bus des Touch-Controllers (Stiftleiste GPIO7/8) */
+    if (display_i2c_bus()) have_enc = encoder8_init_bus((i2c_master_bus_handle_t)display_i2c_bus()) == ESP_OK;
+#else
     have_enc = encoder8_init(CONFIG_SYNTH_ENC8_SDA, CONFIG_SYNTH_ENC8_SCL) == ESP_OK;
+#endif
 #endif
     if (!have_disp && !have_enc) {
         ESP_LOGI(TAG, "Weder Display noch 8Encoder angeschlossen - Panel-Task beendet");
@@ -107,6 +112,7 @@ static void panel_task(void *arg)
     for (;;) {
         uint32_t now = (uint32_t)(xTaskGetTickCount() * portTICK_PERIOD_MS);
         panel_tick(now);
+        if (have_disp) display_touch_poll();   /* Touchscreen (nur ESP32-P4) */
 
         if (have_enc && encoder8_read_counters(cnt) == ESP_OK) {
             for (int k = 0; k < 8; k++) {

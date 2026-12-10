@@ -1,6 +1,6 @@
 #include <stdint.h>
 /*
- * MES - Multi-Engine Synth (ESP32-S3)
+ * MES - Multi-Engine Synth (ESP32-S3, ESP32-P4)
  *
  *   USB-C (native USB): Audio (UAC2, 48 kHz Stereo) + MIDI zum Rechner
  *   WLAN:               Weboberfläche unter http://mes.local
@@ -39,7 +39,11 @@
 static const char *TAG = "main";
 
 #define AUDIO_BLOCK 48        /* 1 ms bei 48 kHz */
+#if CONFIG_IDF_TARGET_ESP32P4
+#define BOOT_GPIO   GPIO_NUM_35   /* BOOT-Taste am ESP32-P4 (Strapping-Pin) */
+#else
 #define BOOT_GPIO   GPIO_NUM_0
+#endif
 
 static TaskHandle_t s_audio_task;
 static volatile uint32_t s_underruns;

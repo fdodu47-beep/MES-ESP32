@@ -3,6 +3,7 @@
  * USB-Composite-Gerät: UAC2-Stereo-Quelle (Synth → Rechner) + USB-MIDI 1.0
  */
 #pragma once
+#include "sdkconfig.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -19,8 +20,17 @@ extern "C" {
 #define CFG_TUSB_DEBUG          0
 #endif
 #define CFG_TUD_ENABLED         1
-#define CFG_TUD_MAX_SPEED       OPT_MODE_FULL_SPEED
 #define CFG_TUD_ENDPOINT0_SIZE  64
+
+#if CONFIG_IDF_TARGET_ESP32P4
+/* ESP32-P4: High-Speed-Port (TinyUSB-Port 1 = OTG HS). Das Audio-Endpunkt-Intervall ist so gewählt,
+ * dass auch bei High-Speed jede Millisekunde ein Paket mit 48 Stereo-Samples geht (wie beim S3). */
+#define SYNTH_USB_RHPORT        1
+#define CFG_TUD_MAX_SPEED       OPT_MODE_HIGH_SPEED
+#else
+#define SYNTH_USB_RHPORT        0
+#define CFG_TUD_MAX_SPEED       OPT_MODE_FULL_SPEED
+#endif
 
 #define CFG_TUSB_MEM_SECTION
 #define CFG_TUSB_MEM_ALIGN      __attribute__((aligned(4)))

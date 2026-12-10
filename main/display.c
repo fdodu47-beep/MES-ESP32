@@ -132,3 +132,7 @@ esp_err_t display_init(gfx_t *fb) { (void)fb; return ESP_ERR_NOT_SUPPORTED; }
 bool display_present(void) { return false; }
 esp_err_t display_flush(const gfx_t *fb) { (void)fb; return ESP_ERR_NOT_SUPPORTED; }
 #endif
+
+/* Kein Touchscreen am ESP32-S3; der 8Encoder hat dort einen eigenen I²C-Bus */
+void  display_touch_poll(void) {}
+void *display_i2c_bus(void) { return NULL; }

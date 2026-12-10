@@ -43,10 +43,20 @@ esp_err_t encoder8_init(int sda, int scl)
         .glitch_ignore_cnt = 7,
         .flags.enable_internal_pullup = true,
     };
-    esp_err_t e = i2c_new_master_bus(&bc, &s_bus);
+    i2c_master_bus_handle_t bus;
+    esp_err_t e = i2c_new_master_bus(&bc, &bus);
     if (e != ESP_OK) return e;
+    e = encoder8_init_bus(bus);
+    if (e == ESP_ERR_NOT_FOUND) ESP_LOGW(TAG, "(SDA=%d, SCL=%d)", sda, scl);
+    return e;
+}
+
+esp_err_t encoder8_init_bus(i2c_master_bus_handle_t bus)
+{
+    if (!bus) return ESP_ERR_INVALID_ARG;
+    s_bus = bus;
     if (i2c_master_probe(s_bus, ADDR, 50) != ESP_OK) {
-        ESP_LOGW(TAG, "8Encoder nicht gefunden (SDA=%d, SCL=%d) - Bedienung nur über Web/MIDI", sda, scl);
+        ESP_LOGW(TAG, "8Encoder nicht gefunden - Bedienung über Touch/Web/MIDI");
         return ESP_ERR_NOT_FOUND;
     }
     i2c_device_config_t dc = {
@@ -54,7 +64,7 @@ esp_err_t encoder8_init(int sda, int scl)
         .device_address = ADDR,
         .scl_speed_hz = 100000,
     };
-    e = i2c_master_bus_add_device(s_bus, &dc, &s_dev);
+    esp_err_t e = i2c_master_bus_add_device(s_bus, &dc, &s_dev);
     if (e != ESP_OK) return e;
     uint8_t fw = 0;
     rd(REG_FW, &fw, 1);

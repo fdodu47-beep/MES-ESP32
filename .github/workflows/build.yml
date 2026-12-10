@@ -98,6 +98,7 @@ jobs:
           git add . && git commit -qm "Firmware ${GITHUB_SHA::7}"
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" firmware
       - name: Release auf GitHub anlegen bzw. aktualisieren
+        # ESP32-P4-Firmware wird noch nicht veröffentlicht (Portierung läuft, siehe Job firmware-p4)
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -111,3 +112,30 @@ jobs:
             gh release create "v$V" /tmp/fw/esp32-usb-synth-komplett.bin /tmp/fw/esp32_usb_synth.bin /tmp/fw/SHA256SUMS.txt \
               --title "MES $V" --notes-file /tmp/notes.md --target "$GITHUB_SHA" -R "${{ github.repository }}"
           fi
+
+  firmware-p4:
+    name: Firmware bauen (ESP32-P4, Waveshare 4,3")
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: ESP-IDF Build
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v5.5.5
+          target: esp32p4
+          path: '.'
+          command: >-
+            idf.py build &&
+            cd build &&
+            esptool.py --chip esp32p4 merge_bin -o esp32p4-usb-synth-komplett.bin @flash_args &&
+            cp esp32_usb_synth.bin esp32p4_usb_synth.bin
+      - name: Firmware bereitstellen
+        uses: actions/upload-artifact@v5
+        with:
+          name: firmware-esp32p4
+          path: |
+            build/esp32p4-usb-synth-komplett.bin
+            build/esp32p4_usb_synth.bin
+            build/bootloader/bootloader.bin
+            build/partition_table/partition-table.bin
+            build/flash_args
