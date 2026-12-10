@@ -28,6 +28,11 @@ Jeder Push auf den Branch `p4-port` baut in GitHub Actions (Reiter **Actions →
 - `esp32p4-usb-synth-komplett.bin` – komplette Firmware, wird an Adresse **0x0** geflasht
 - `esp32p4_usb_synth.bin` – nur das Programm, für spätere Updates über WLAN
 
+Nach dem Merge nach `main` landen beide Firmwares (S3 und P4) im Branch `firmware` und im GitHub-Release.
+Dann findet **Einstellungen → Firmware-Update → Nach Update suchen** auf dem P4 automatisch `esp32p4_usb_synth.bin`.
+Bis dahin über **Datei wählen …** `esp32p4_usb_synth.bin` oder `esp32p4-usb-synth-komplett.bin` einspielen
+(die S3-Dateien lehnt der P4 ab und umgekehrt).
+
 ## Flashen
 
 1. Board über die Buchse **„USB TO UART“** mit dem Rechner verbinden.

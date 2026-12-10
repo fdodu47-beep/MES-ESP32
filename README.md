@@ -242,7 +242,7 @@ From version 0.10.0 on, new firmware can be installed without switching cables: 
 - The new firmware is written to the second app partition (`partitions.csv`: `ota_0`/`ota_1` with 3 MB each). Only when it is complete and valid does the synth start with it; otherwise the previous one keeps running. **Presets, patterns and Wi-Fi are kept.**
 - **Safeguards (from 0.11.0):**
   - SHA-256: every build publishes `SHA256SUMS.txt` (also in `VERSION.txt` and the release). Downloads from GitHub are checked against it. For a chosen file the interface shows its checksum and compares it with one you paste in. The synth computes SHA-256 itself while receiving and only activates the firmware if it matches the value sent by the interface.
-  - Only MES firmware for the ESP32-S3 with a built-in checksum is accepted; a warning is shown for older versions.
+  - Only MES firmware for the matching chip (ESP32-S3 or ESP32-P4) with a built-in checksum is accepted; a warning is shown for older versions.
   - A full backup is downloaded beforehand (can be switched off).
   - New firmware runs on trial and is confirmed after 20 s of stable operation (audio running, web server up, enough memory). If it crashes or hangs, the bootloader returns to the previous firmware. This needs the bootloader of 0.11.0 or later, so flash 0.11 once by cable.
 - **Once:** version 0.10.0 itself has to be flashed by cable (new partition table). Flashing by cable always erases the entire memory, so first use "Banks → Download full backup" and restore it afterwards.

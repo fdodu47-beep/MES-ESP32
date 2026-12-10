@@ -85,34 +85,6 @@ jobs:
             build/bootloader/bootloader.bin
             build/partition_table/partition-table.bin
             build/flash_args
-      - name: Firmware in Branch "firmware" ablegen
-        if: github.ref == 'refs/heads/main'
-        run: |
-          mkdir -p /tmp/fw && cd /tmp/fw
-          sudo cp "$GITHUB_WORKSPACE/build/esp32-usb-synth-komplett.bin" "$GITHUB_WORKSPACE/build/esp32_usb_synth.bin" .
-          sudo chown "$(id -u)" esp32-usb-synth-komplett.bin esp32_usb_synth.bin
-          sha256sum esp32_usb_synth.bin esp32-usb-synth-komplett.bin > SHA256SUMS.txt
-          printf 'MES Firmware %s\nCommit: %s\nBuilt: %s UTC\nCable: esp32-usb-synth-komplett.bin at address 0x0 (see INSTALL.md)\nWi-Fi update: esp32_usb_synth.bin under Settings -> Firmware update\nSHA256 esp32_usb_synth.bin: %s\nSHA256 esp32-usb-synth-komplett.bin: %s\n' "$(cat "$GITHUB_WORKSPACE/VERSION")" "$GITHUB_SHA" "$(date -u '+%Y-%m-%d %H:%M')" "$(sha256sum esp32_usb_synth.bin | cut -c1-64)" "$(sha256sum esp32-usb-synth-komplett.bin | cut -c1-64)" > VERSION.txt
-          git init -q -b firmware
-          git config user.name "github-actions"
-          git config user.email "github-actions@users.noreply.github.com"
-          git add . && git commit -qm "Firmware ${GITHUB_SHA::7}"
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" firmware
-      - name: Release auf GitHub anlegen bzw. aktualisieren
-        # ESP32-P4-Firmware wird noch nicht veröffentlicht (Portierung läuft, siehe Job firmware-p4)
-        if: github.ref == 'refs/heads/main'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          V="$(cat VERSION)"
-          awk -v v="## $V " 'index($0,v)==1{f=1;next} /^## /{if(f)exit} f' CHANGELOG.md > /tmp/notes.md
-          printf '\n---\n**Install:** flash `esp32-usb-synth-komplett.bin` at address 0x0 (see INSTALL.md), or update over Wi-Fi with `esp32_usb_synth.bin` (Settings -> Firmware update).\n' >> /tmp/notes.md
-          if gh release view "v$V" -R "${{ github.repository }}" >/dev/null 2>&1; then
-            gh release upload "v$V" /tmp/fw/esp32-usb-synth-komplett.bin /tmp/fw/esp32_usb_synth.bin /tmp/fw/SHA256SUMS.txt --clobber -R "${{ github.repository }}"
-          else
-            gh release create "v$V" /tmp/fw/esp32-usb-synth-komplett.bin /tmp/fw/esp32_usb_synth.bin /tmp/fw/SHA256SUMS.txt \
-              --title "MES $V" --notes-file /tmp/notes.md --target "$GITHUB_SHA" -R "${{ github.repository }}"
-          fi
 
   firmware-p4:
     name: Firmware bauen (ESP32-P4, Waveshare 4,3")
@@ -142,7 +114,7 @@ jobs:
             build/flash_args
       - name: Firmware in Branch "firmware-p4" ablegen
         # Damit die P4-Firmware auch ohne Artefakt-Download (z. B. per git) abrufbar ist
-        if: github.ref == 'refs/heads/p4-port' || github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/p4-port'
         run: |
           mkdir -p /tmp/fw && cd /tmp/fw
           for f in esp32p4-usb-synth-komplett.bin esp32p4_usb_synth.bin bootloader/bootloader.bin partition_table/partition-table.bin flash_args; do
@@ -156,3 +128,53 @@ jobs:
           git config user.email "github-actions@users.noreply.github.com"
           git add . && git commit -qm "Firmware ESP32-P4 ${GITHUB_SHA::7}"
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" firmware-p4
+
+  publish:
+    # Beide Firmwares (S3 und P4) gemeinsam in Branch "firmware" und als Release veröffentlichen.
+    # Die Weboberfläche sucht dort nach Updates (VERSION.txt, App-Datei je Chip).
+    name: Firmware veröffentlichen
+    needs: [firmware, firmware-p4]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          name: firmware-esp32s3
+          path: /tmp/s3
+      - uses: actions/download-artifact@v5
+        with:
+          name: firmware-esp32p4
+          path: /tmp/p4
+      - name: Firmware in Branch "firmware" ablegen
+        run: |
+          mkdir -p /tmp/fw && cd /tmp/fw
+          cp /tmp/s3/esp32-usb-synth-komplett.bin /tmp/s3/esp32_usb_synth.bin .
+          cp /tmp/p4/esp32p4-usb-synth-komplett.bin /tmp/p4/esp32p4_usb_synth.bin .
+          sha256sum esp32_usb_synth.bin esp32-usb-synth-komplett.bin esp32p4_usb_synth.bin esp32p4-usb-synth-komplett.bin > SHA256SUMS.txt
+          h() { sha256sum "$1" | cut -c1-64; }
+          {
+            printf 'MES Firmware %s\nCommit: %s\nBuilt: %s UTC\n' "$(cat "$GITHUB_WORKSPACE/VERSION")" "$GITHUB_SHA" "$(date -u '+%Y-%m-%d %H:%M')"
+            printf 'ESP32-S3 cable: esp32-usb-synth-komplett.bin at address 0x0 (see INSTALL.md)\nESP32-S3 Wi-Fi update: esp32_usb_synth.bin under Settings -> Firmware update\n'
+            printf 'ESP32-P4 cable: esp32p4-usb-synth-komplett.bin at address 0x0 (see docs/ESP32-P4.de.md)\nESP32-P4 Wi-Fi update: esp32p4_usb_synth.bin under Settings -> Firmware update\n'
+            printf 'SHA256 esp32_usb_synth.bin: %s\nSHA256 esp32-usb-synth-komplett.bin: %s\n' "$(h esp32_usb_synth.bin)" "$(h esp32-usb-synth-komplett.bin)"
+            printf 'SHA256 esp32p4_usb_synth.bin: %s\nSHA256 esp32p4-usb-synth-komplett.bin: %s\n' "$(h esp32p4_usb_synth.bin)" "$(h esp32p4-usb-synth-komplett.bin)"
+          } > VERSION.txt
+          git init -q -b firmware
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add . && git commit -qm "Firmware ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" firmware
+      - name: Release auf GitHub anlegen bzw. aktualisieren
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          V="$(cat VERSION)"
+          awk -v v="## $V " 'index($0,v)==1{f=1;next} /^## /{if(f)exit} f' CHANGELOG.md > /tmp/notes.md
+          printf '\n---\n**Install (ESP32-S3):** flash `esp32-usb-synth-komplett.bin` at address 0x0 (see INSTALL.md), or update over Wi-Fi with `esp32_usb_synth.bin` (Settings -> Firmware update).\n\n**Install (ESP32-P4, Waveshare ESP32-P4-WIFI6-Touch-LCD-4.3):** flash `esp32p4-usb-synth-komplett.bin` at address 0x0 (see docs/ESP32-P4.de.md), or update over Wi-Fi with `esp32p4_usb_synth.bin`.\n' >> /tmp/notes.md
+          F="/tmp/fw/esp32-usb-synth-komplett.bin /tmp/fw/esp32_usb_synth.bin /tmp/fw/esp32p4-usb-synth-komplett.bin /tmp/fw/esp32p4_usb_synth.bin /tmp/fw/SHA256SUMS.txt"
+          if gh release view "v$V" -R "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload "v$V" $F --clobber -R "${{ github.repository }}"
+          else
+            gh release create "v$V" $F --title "MES $V" --notes-file /tmp/notes.md --target "$GITHUB_SHA" -R "${{ github.repository }}"
+          fi

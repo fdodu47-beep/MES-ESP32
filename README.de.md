@@ -242,7 +242,7 @@ Ab Version 0.10.0 lässt sich neue Firmware ohne Kabelwechsel einspielen: **⚙ 
 - Die neue Firmware landet im zweiten App-Bereich (`partitions.csv`: `ota_0`/`ota_1` à 3 MB). Erst wenn sie vollständig und gültig ist, startet der Synth damit; sonst läuft die bisherige weiter. **Presets, Patterns und WLAN bleiben erhalten.**
 - **Absicherungen (ab 0.11.0):**
   - SHA-256: Jeder Build veröffentlicht `SHA256SUMS.txt` (auch in `VERSION.txt` und im Release). Downloads von GitHub werden damit geprüft. Bei einer gewählten Datei zeigt die Oberfläche die Prüfsumme und vergleicht sie mit einer eingefügten. Der Synth rechnet beim Empfang selbst SHA-256 und aktiviert die Firmware nur, wenn sie zum Wert der Oberfläche passt.
-  - Angenommen wird nur MES-Firmware für den ESP32-S3 mit eingebauter Prüfsumme; bei älteren Versionen kommt eine Warnung.
+  - Angenommen wird nur MES-Firmware für den jeweiligen Chip (ESP32-S3 bzw. ESP32-P4) mit eingebauter Prüfsumme; bei älteren Versionen kommt eine Warnung.
   - Vorher wird eine Komplettsicherung heruntergeladen (abschaltbar).
   - Neue Firmware läuft auf Probe und wird nach 20 s stabilem Betrieb bestätigt (Audio läuft, Webserver läuft, genug Speicher). Stürzt sie ab oder hängt, kehrt der Bootloader zur vorherigen zurück. Dafür braucht es den Bootloader ab 0.11.0, also 0.11 einmal per Kabel flashen.
 - **Einmalig:** Die Version 0.10.0 selbst muss noch per Kabel geflasht werden (neue Partitionstabelle). Flashen per Kabel löscht immer den gesamten Speicher, also vorher „Bänke → Komplettsicherung herunterladen“ und danach wiederherstellen.
