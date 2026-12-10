@@ -47,7 +47,8 @@ jobs:
 
   preview:
     name: Web-Vorschau bauen (WebAssembly)
-    runs-on: ubuntu-latest
+    # ubuntu-latest (26.04) findet clang/lld per apt nicht mehr
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
       - name: clang/lld installieren
