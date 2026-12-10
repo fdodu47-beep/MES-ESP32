@@ -282,7 +282,7 @@ void app_main(void)
     usb_audio_midi_init(on_midi, s_audio_task);
     xTaskCreatePinnedToCore(ui_task, "ui", 4096, NULL, 3, NULL, 0);
 
-    wifi_start();
+    mes_wifi_start();
     web_server_start();
     panel_task_start();
 
