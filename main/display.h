@@ -21,3 +21,9 @@ void      display_touch_poll(void);
 /* I²C-Bus, den das Display bereits nutzt (ESP32-P4: Touch-Controller), sonst NULL.
  * Der 8Encoder kann sich diesen Bus teilen. Rückgabe als void*, damit dieser Header ohne I²C-Treiber auskommt. */
 void     *display_i2c_bus(void);
+
+/* Nur ESP32-P4: Handles für die LVGL-Oberfläche (esp_lcd_panel_handle_t / esp_lcd_touch_handle_t, sonst NULL)
+ * und Helligkeit der Hintergrundbeleuchtung in Prozent */
+void     *display_panel_handle(void);
+void     *display_touch_handle(void);
+void      display_set_brightness(int percent);

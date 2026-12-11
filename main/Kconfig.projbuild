@@ -115,6 +115,11 @@ menu "MES Multi-Engine Synth"
             default n
             depends on SYNTH_DISPLAY_SPI
 
+        config SYNTH_P4_LVGL_UI
+            bool "ESP32-P4: Touch-Oberfläche mit LVGL (aus = vergrößerte Panel-Grafik mit Touch-Leiste)"
+            default y
+            depends on SYNTH_DISPLAY_ENABLE && IDF_TARGET_ESP32P4
+
     endmenu
 
 endmenu
