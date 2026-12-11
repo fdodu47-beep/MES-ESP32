@@ -138,7 +138,7 @@ static void tusb_task(void *arg)
     (void)arg;
     /* Init in diesem Task, damit der USB-Interrupt auf Kern 1 landet (weg vom WLAN) */
     tusb_rhport_init_t dev_init = { .role = TUSB_ROLE_DEVICE, .speed = TUSB_SPEED_AUTO };
-    if (!tusb_init(0, &dev_init)) {
+    if (!tusb_init(SYNTH_USB_RHPORT, &dev_init)) {
         ESP_LOGE(TAG, "TinyUSB-Initialisierung fehlgeschlagen");
         vTaskDelete(NULL);
     }
@@ -191,7 +191,13 @@ void usb_audio_midi_init(usb_midi_handler_t midi_handler, TaskHandle_t audio_tas
 
     usb_phy_config_t phy_conf = {
         .controller = USB_PHY_CTRL_OTG,
+#if CONFIG_IDF_TARGET_ESP32P4
+        /* ESP32-P4: USB-C-Buchse "USB OTG" = OTG 2.0 High-Speed mit UTMI-PHY (TinyUSB-Port 1) */
+        .target     = USB_PHY_TARGET_UTMI,
+        .otg_speed  = USB_PHY_SPEED_HIGH,
+#else
         .target     = USB_PHY_TARGET_INT,
+#endif
         .otg_mode   = USB_OTG_MODE_DEVICE,
     };
     ESP_ERROR_CHECK(usb_new_phy(&phy_conf, &s_phy));

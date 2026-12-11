@@ -1,0 +1,25 @@
+# Ziel: Waveshare ESP32-P4-WIFI6-Touch-LCD-4.3 (32 MB Flash, 32 MB PSRAM, Chip-Revision v3.x)
+# WLAN über den ESP32-C6 auf der Platine (esp_hosted über SDIO), Display 480x800 MIPI-DSI, Touch GT911.
+CONFIG_ESP32P4_REV_MIN_300=y
+CONFIG_ESPTOOLPY_FLASHSIZE_32MB=y
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_400=y
+
+# Größere App-Bereiche (LVGL/BSP und esp_hosted kommen dazu); App-Start bleibt bei 0x110000
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions_p4.csv"
+
+# PSRAM und Caches wie in den Waveshare-Beispielen
+CONFIG_SPIRAM_SPEED_200M=y
+CONFIG_SPIRAM_XIP_FROM_PSRAM=y
+CONFIG_CACHE_L2_CACHE_256KB=y
+CONFIG_CACHE_L2_CACHE_LINE_128B=y
+
+# Display: ein Bildspeicher genügt, die Firmware zeichnet selbst (Phase 1, noch ohne LVGL-Oberfläche)
+CONFIG_BSP_LCD_DPI_BUFFER_NUMS=1
+CONFIG_BSP_LCD_COLOR_FORMAT_RGB565=y
+# Fehler im BSP (z. B. Touch nicht gefunden) nicht mit Absturz quittieren, die Firmware läuft dann ohne weiter
+CONFIG_BSP_ERROR_CHECK=n
+
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
+
+# Bootloader passt sonst nicht vor die Partitionstabelle bei 0x8000 (max. 0x6000 Bytes)
+CONFIG_BOOTLOADER_LOG_LEVEL_WARN=y

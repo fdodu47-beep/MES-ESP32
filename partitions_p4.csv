@@ -1,0 +1,9 @@
+# Name,   Type, SubType, Offset,   Size,     Flags
+# ESP32-P4 (32 MB Flash): wie partitions.csv, aber zwei App-Bereiche à 6 MB.
+# Der erste App-Bereich beginnt wie beim S3 bei 0x110000 (die Weboberfläche sucht die App dort
+# in der kompletten Firmware-Datei).
+nvs,      data, nvs,     0x9000,   0x100000,
+otadata,  data, ota,     0x109000, 0x2000,
+phy_init, data, phy,     0x10B000, 0x1000,
+ota_0,    app,  ota_0,   0x110000, 0x600000,
+ota_1,    app,  ota_1,   0x710000, 0x600000,

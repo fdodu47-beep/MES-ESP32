@@ -1,38 +1,30 @@
-# Ziel: ESP32-S3-DevKitC-1-N16R8 (16 MB Flash, 8 MB Octal-PSRAM)
-# Für N8R8: FLASHSIZE_8MB statt 16MB
-CONFIG_IDF_TARGET="esp32s3"
-CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+# Gemeinsame Einstellungen für alle Boards.
+# Board-spezifisches steht in sdkconfig.defaults.esp32s3 bzw. sdkconfig.defaults.esp32p4.
+# ESP-IDF liest die passende Datei automatisch dazu:
+#   ESP32-S3:  idf.py set-target esp32s3
+#   ESP32-P4:  idf.py set-target esp32p4   (Waveshare ESP32-P4-WIFI6-Touch-LCD-4.3)
 CONFIG_PARTITION_TABLE_CUSTOM=y
 CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
 
-# CPU und Optimierung
-CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+# Optimierung
 CONFIG_COMPILER_OPTIMIZATION_PERF=y
 CONFIG_FREERTOS_HZ=1000
 
-# Schneller Flash-Zugriff und größere Caches: der Klangcode läuft aus dem Flash,
-# Cache-Fehlgriffe kosten sonst Rechenzeit und erzeugen Spitzen
+# Schneller Flash-Zugriff
 CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
-CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
-CONFIG_ESP32S3_INSTRUCTION_CACHE_32KB=y
-CONFIG_ESP32S3_DATA_CACHE_LINE_64B=y
 
-# PSRAM (Octal bei N8R8/N16R8). Fehlt PSRAM, startet die Firmware trotzdem.
+# PSRAM. Fehlt PSRAM, startet die Firmware trotzdem.
 CONFIG_SPIRAM=y
-CONFIG_SPIRAM_MODE_OCT=y
-CONFIG_SPIRAM_SPEED_80M=y
 CONFIG_SPIRAM_IGNORE_NOTFOUND=y
 CONFIG_SPIRAM_USE_CAPS_ALLOC=y
 
-# Konsole auf UART0 (Buchse "UART"/"COM"), der native USB-Port gehört Audio+MIDI
+# Konsole auf UART0 (S3: Buchse "UART"/"COM", P4-Board: Buchse "USB TO UART"),
+# der native USB-Port gehört Audio+MIDI
 CONFIG_ESP_CONSOLE_UART_DEFAULT=y
 
 # Webserver
 CONFIG_HTTPD_WS_SUPPORT=y
 CONFIG_HTTPD_MAX_REQ_HDR_LEN=1024
-
-# WLAN-Tasks auf Kern 0 (Audio/USB laufen auf Kern 1)
-CONFIG_ESP_WIFI_TASK_PINNED_TO_CORE_0=y
 
 # Absicherung beim Update über WLAN: neue Firmware läuft erst auf Probe und wird nach
 # stabilem Start bestätigt, sonst setzt der Bootloader auf die vorherige zurück.

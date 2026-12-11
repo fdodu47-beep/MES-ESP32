@@ -364,9 +364,9 @@ static esp_err_t state_handler(httpd_req_t *req)
         if (n < cap) n += snprintf(b + n, cap - n, ",\"ota\":{\"part\":\"%s\",\"trial\":%s,\"rolledback\":\"%s\"}",
                                    run ? run->label : "", trial ? "true" : "false", badv);
     }
-    if (n < cap) n += snprintf(b + n, cap - n, ",\"version\":\"%s\",\"built\":\"%s %s\"}",
+    if (n < cap) n += snprintf(b + n, cap - n, ",\"version\":\"%s\",\"built\":\"%s %s\",\"chip\":\"%s\"}",
                                esp_app_get_description()->version, esp_app_get_description()->date,
-                               esp_app_get_description()->time);
+                               esp_app_get_description()->time, CONFIG_IDF_TARGET);
     if (n >= cap) { free(b); return httpd_resp_send_500(req); }
     httpd_resp_set_type(req, "application/json; charset=utf-8");
     httpd_resp_set_hdr(req, "Cache-Control", "no-store");
@@ -559,7 +559,11 @@ static esp_err_t ota_handler(httpd_req_t *req)
             const esp_app_desc_t *nd = (const esp_app_desc_t *)(buf + ad);
             if (got < (int)(ad + sizeof(esp_app_desc_t)) || ih->magic != ESP_IMAGE_HEADER_MAGIC ||
                 nd->magic_word != ESP_APP_DESC_MAGIC_WORD) { err = ESP_ERR_INVALID_VERSION; break; }
+#if CONFIG_IDF_TARGET_ESP32P4
+            if (ih->chip_id != ESP_CHIP_ID_ESP32P4) { err = ESP_ERR_NOT_SUPPORTED; break; }
+#else
             if (ih->chip_id != ESP_CHIP_ID_ESP32S3) { err = ESP_ERR_NOT_SUPPORTED; break; }
+#endif
             if (!ih->hash_appended) { err = ESP_ERR_INVALID_VERSION; break; }   /* ohne eingebaute Prüfsumme nicht annehmen */
             if (strncmp(nd->project_name, esp_app_get_description()->project_name, sizeof(nd->project_name))) {
                 err = ESP_ERR_INVALID_ARG; break;

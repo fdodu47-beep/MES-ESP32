@@ -7,8 +7,10 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include "esp_err.h"
+#include "driver/i2c_master.h"
 
-esp_err_t encoder8_init(int sda_gpio, int scl_gpio);
+esp_err_t encoder8_init(int sda_gpio, int scl_gpio);           /* eigener I²C-Bus (ESP32-S3) */
+esp_err_t encoder8_init_bus(i2c_master_bus_handle_t bus);      /* vorhandener Bus (ESP32-P4: Bus des Touch-Controllers) */
 bool      encoder8_present(void);
 esp_err_t encoder8_read_counters(int32_t out[8]);
 esp_err_t encoder8_read_buttons(uint8_t out[8]);

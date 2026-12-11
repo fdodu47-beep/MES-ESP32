@@ -114,7 +114,7 @@ static void start_ap(void)
     ESP_LOGW(TAG, "Access Point '%s' aktiv → http://192.168.4.1", CONFIG_SYNTH_AP_SSID);
 }
 
-void wifi_start(void)
+void mes_wifi_start(void)
 {
     s_eg = xEventGroupCreate();
     ESP_ERROR_CHECK(esp_netif_init());

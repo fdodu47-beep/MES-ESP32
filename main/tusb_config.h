@@ -3,6 +3,7 @@
  * USB-Composite-Gerät: UAC2-Stereo-Quelle (Synth → Rechner) + USB-MIDI 1.0
  */
 #pragma once
+#include "sdkconfig.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -19,8 +20,17 @@ extern "C" {
 #define CFG_TUSB_DEBUG          0
 #endif
 #define CFG_TUD_ENABLED         1
-#define CFG_TUD_MAX_SPEED       OPT_MODE_FULL_SPEED
 #define CFG_TUD_ENDPOINT0_SIZE  64
+
+#if CONFIG_IDF_TARGET_ESP32P4
+/* ESP32-P4: High-Speed-Port (TinyUSB-Port 1 = OTG HS). Das Audio-Endpunkt-Intervall ist so gewählt,
+ * dass auch bei High-Speed jede Millisekunde ein Paket mit 48 Stereo-Samples geht (wie beim S3). */
+#define SYNTH_USB_RHPORT        1
+#define CFG_TUD_MAX_SPEED       OPT_MODE_HIGH_SPEED
+#else
+#define SYNTH_USB_RHPORT        0
+#define CFG_TUD_MAX_SPEED       OPT_MODE_FULL_SPEED
+#endif
 
 #define CFG_TUSB_MEM_SECTION
 #define CFG_TUSB_MEM_ALIGN      __attribute__((aligned(4)))
@@ -34,8 +44,17 @@ extern "C" {
 #define CFG_TUD_MIDI    1
 
 /* --- MIDI --- */
+#if CONFIG_IDF_TARGET_ESP32P4
+/* High-Speed: Bulk-Endpunkte haben 512 Byte. Der Empfangspuffer muss mindestens ein ganzes Paket fassen,
+ * sonst startet TinyUSB den Empfang nicht und die USB-Konfiguration schlägt fehl (Windows: Code 10). */
+#define CFG_TUD_MIDI_RX_BUFSIZE 512
+#define CFG_TUD_MIDI_TX_BUFSIZE 512
+#define CFG_TUD_MIDI_RX_EPSIZE  512
+#define CFG_TUD_MIDI_TX_EPSIZE  512
+#else
 #define CFG_TUD_MIDI_RX_BUFSIZE 128
 #define CFG_TUD_MIDI_TX_BUFSIZE 128
+#endif
 
 /* --- Audio (UAC2, 48 kHz, 16 Bit, Stereo, nur IN = Gerät → Rechner) --- */
 #define SYNTH_USB_SAMPLE_RATE       48000
