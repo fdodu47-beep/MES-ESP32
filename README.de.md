@@ -108,6 +108,7 @@ Ohne Panel läuft alles wie gehabt über Web und MIDI. Angeschlossen wird:
 | Teil | Anschluss am DevKitC |
 |---|---|
 | **M5Stack Unit 8Encoder** (I²C, Grove-Kabel) | Rot → **5V**, Schwarz → **GND**, Gelb (SDA) → **GPIO1**, Weiß (SCL) → **GPIO2** |
+| oder **M5Stack Unit 8Angle** (Potis, gleicher Anschluss) | wird automatisch erkannt; Potis wirken relativ, Schalter = Feineinstellung. Die 8Angle hat keine Tasten: Seitenwechsel am P4 über die Touch-Leiste, am S3 bleibt Seite 1 aktiv |
 | **ST7789-Display** (z. B. Waveshare 1,3" 240×240) | VCC → **3V3**, GND → **GND**, DIN → **GPIO11**, CLK → **GPIO12**, CS → **GPIO10**, DC → **GPIO9**, RST → **GPIO14**, BL → **GPIO13** |
 
 Die Firmware erkennt beim Start, was angeschlossen ist. Pins, Displaygröße (240×240 oder 240×320), Drehrichtung und Empfindlichkeit lassen sich in `menuconfig` unter „MES Multi-Engine Synth → Bedienpanel“ ändern.

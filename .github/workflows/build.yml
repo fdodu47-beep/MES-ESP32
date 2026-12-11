@@ -112,9 +112,9 @@ jobs:
             build/bootloader/bootloader.bin
             build/partition_table/partition-table.bin
             build/flash_args
-      - name: Firmware in Branch "firmware-p4" ablegen
-        # Damit die P4-Firmware auch ohne Artefakt-Download (z. B. per git) abrufbar ist
-        if: github.ref == 'refs/heads/p4-port'
+      - name: Firmware in Branch "firmware-p4-<Branch>" ablegen
+        # Testbuilds der Arbeits-Branches auch ohne Artefakt-Download (per git) abrufbar; main veröffentlicht über den Job publish
+        if: github.ref != 'refs/heads/main'
         run: |
           mkdir -p /tmp/fw && cd /tmp/fw
           for f in esp32p4-usb-synth-komplett.bin esp32p4_usb_synth.bin bootloader/bootloader.bin partition_table/partition-table.bin flash_args; do
@@ -123,11 +123,12 @@ jobs:
           sudo chown "$(id -u)" *
           sha256sum *.bin > SHA256SUMS.txt
           printf 'MES Firmware ESP32-P4 %s\nBranch: %s\nCommit: %s\nBuilt: %s UTC\nKabel: esp32p4-usb-synth-komplett.bin an Adresse 0x0\nWLAN-Update: esp32p4_usb_synth.bin\n' "$(cat "$GITHUB_WORKSPACE/VERSION")" "$GITHUB_REF_NAME" "$GITHUB_SHA" "$(date -u '+%Y-%m-%d %H:%M')" > VERSION.txt
-          git init -q -b firmware-p4
+          if [ "$GITHUB_REF_NAME" = p4-port ]; then FB=firmware-p4; else FB="firmware-p4-${GITHUB_REF_NAME//\//-}"; fi
+          git init -q -b "$FB"
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           git add . && git commit -qm "Firmware ESP32-P4 ${GITHUB_SHA::7}"
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" firmware-p4
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" "$FB"
 
   publish:
     # Beide Firmwares (S3 und P4) gemeinsam in Branch "firmware" und als Release veröffentlichen.

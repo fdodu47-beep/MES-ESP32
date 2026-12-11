@@ -13,6 +13,7 @@ aus derselben Codebasis.
 | Display | bisherige Panel-Grafik doppelt so groß (480 × 640) im Hochformat |
 | Touch | Leiste unten: 8 Felder = 8 Regler (wischen = drehen, tippen = drücken), Balken „FEIN“ = Feineinstellung |
 | 8Encoder (optional) | an der Stiftleiste GPIO7 (SDA) / GPIO8 (SCL), teilt sich den Bus mit dem Touch-Controller |
+| 8Angle (optional, statt 8Encoder) | gleicher Anschluss, wird automatisch erkannt (0x43). Potis wirken relativ: ca. 1/100 des Wegs = ein Schritt, ganzer Weg ≈ ganzer Wertebereich; kein Springen beim Seitenwechsel. Schalter = FEIN. Seiten und Preset-Tasten über die Touch-Leiste (8Angle hat keine Tasten) |
 | BOOT-Taste | GPIO35 (testen): kurz = nächstes Preset, 1–4 s = Panic, > 5 s = WLAN zurücksetzen |
 | RGB-LED | gibt es auf dem Board nicht |
 | Lautsprecher/Codec ES8311 | noch nicht genutzt |

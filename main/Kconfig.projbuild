@@ -36,10 +36,10 @@ menu "MES Multi-Engine Synth"
             Standardmäßig werden beide angesteuert, damit sie auf jeder
             Revision leuchtet. Wenn du einen der Pins anders nutzt, hier -1.
 
-    menu "Bedienpanel (8Encoder + Display)"
+    menu "Bedienpanel (8Encoder/8Angle + Display)"
 
         config SYNTH_ENC8_ENABLE
-            bool "M5Stack Unit 8Encoder verwenden"
+            bool "M5Stack Unit 8Encoder oder 8Angle verwenden (wird automatisch erkannt)"
             default y
 
         # Auf dem ESP32-P4-Board hängt der 8Encoder am I²C-Bus des Touch-Controllers
@@ -62,6 +62,17 @@ menu "MES Multi-Engine Synth"
 
         config SYNTH_ENC8_REVERSE
             bool "Drehrichtung umkehren"
+            default n
+            depends on SYNTH_ENC8_ENABLE
+
+        config SYNTH_ANGLE8_STEP
+            int "8Angle: Potiweg pro Schritt (0..4095 über den ganzen Weg; ca. 40 = ganzer Weg wie 100 Rastungen)"
+            default 40
+            range 8 512
+            depends on SYNTH_ENC8_ENABLE
+
+        config SYNTH_ANGLE8_REVERSE
+            bool "8Angle: Drehrichtung umkehren"
             default n
             depends on SYNTH_ENC8_ENABLE
 

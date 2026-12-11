@@ -12,7 +12,7 @@ idf_component_register(
          "eng_wt.c" "eng_macro.c" "eng_pluck.c" "eng_organ.c" "eng_chip.c" "eng_amb.c" "eng_mod.c" "usb_audio_midi.c" "usb_descriptors.c"
          "presets.c" "presets_factory.c" "seq.c" "seq_factory.c" "patterns.c" "perf.c"
          "wifi.c" "web_server.c"
-         "gfx.c" "font_data.c" "panel_ui.c" "panel_task.c" "encoder8.c" ${display_src}
+         "gfx.c" "font_data.c" "panel_ui.c" "panel_task.c" "encoder8.c" "angle8.c" ${display_src}
     INCLUDE_DIRS "."
     EMBED_FILES "web/index.html"
     REQUIRES usb esp_wifi esp_netif esp_event esp_http_server nvs_flash esp_driver_gpio esp_timer esp_app_format app_update mbedtls

@@ -46,19 +46,14 @@ esp_err_t encoder8_init(int sda, int scl)
     i2c_master_bus_handle_t bus;
     esp_err_t e = i2c_new_master_bus(&bc, &bus);
     if (e != ESP_OK) return e;
-    e = encoder8_init_bus(bus);
-    if (e == ESP_ERR_NOT_FOUND) ESP_LOGW(TAG, "(SDA=%d, SCL=%d)", sda, scl);
-    return e;
+    return encoder8_init_bus(bus);
 }
 
 esp_err_t encoder8_init_bus(i2c_master_bus_handle_t bus)
 {
     if (!bus) return ESP_ERR_INVALID_ARG;
     s_bus = bus;
-    if (i2c_master_probe(s_bus, ADDR, 50) != ESP_OK) {
-        ESP_LOGW(TAG, "8Encoder nicht gefunden - Bedienung über Touch/Web/MIDI");
-        return ESP_ERR_NOT_FOUND;
-    }
+    if (i2c_master_probe(s_bus, ADDR, 50) != ESP_OK) return ESP_ERR_NOT_FOUND;
     i2c_device_config_t dc = {
         .dev_addr_length = I2C_ADDR_BIT_LEN_7,
         .device_address = ADDR,
@@ -74,6 +69,8 @@ esp_err_t encoder8_init_bus(i2c_master_bus_handle_t bus)
 }
 
 bool encoder8_present(void) { return s_ok; }
+
+i2c_master_bus_handle_t encoder8_bus(void) { return s_bus; }
 
 esp_err_t encoder8_read_counters(int32_t out[8])
 {

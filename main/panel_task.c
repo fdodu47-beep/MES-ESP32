@@ -1,6 +1,6 @@
 /*
  * Verbindet die Geräte-Oberfläche (panel_ui.c) mit der Hardware:
- * 8Encoder über I²C, ST7789-Display über SPI (ESP32-S3) bzw. 4,3"-Touchdisplay (ESP32-P4). Läuft auf Kern 0.
+ * 8Encoder oder 8Angle über I²C, ST7789-Display über SPI (ESP32-S3) bzw. 4,3"-Touchdisplay (ESP32-P4). Läuft auf Kern 0.
  * Fehlt eine Komponente, läuft der Rest trotzdem.
  */
 #include <stdio.h>
@@ -13,6 +13,7 @@
 #include "panel_ui.h"
 #include "panel_task.h"
 #include "encoder8.h"
+#include "angle8.h"
 #include "display.h"
 #include "presets.h"
 #include "patterns.h"
@@ -33,6 +34,14 @@ static void lcd_flip_hook(bool flip) { s_flip_req = flip ? 1 : 0; }
 #define ENC_DIR (-1)
 #else
 #define ENC_DIR 1
+#endif
+#ifndef CONFIG_SYNTH_ANGLE8_STEP
+#define CONFIG_SYNTH_ANGLE8_STEP 40
+#endif
+#if CONFIG_SYNTH_ANGLE8_REVERSE
+#define ANG_DIR (-1)
+#else
+#define ANG_DIR 1
 #endif
 
 /* ---- Rückrufe für panel_ui ---- */
@@ -64,7 +73,7 @@ static void panel_task(void *arg)
 {
     (void)arg;
     static gfx_t fb;
-    bool have_disp = false, have_enc = false;
+    bool have_disp = false, have_enc = false, have_ang = false;
 
 #if CONFIG_SYNTH_DISPLAY_ENABLE
     have_disp = display_init(&fb) == ESP_OK;
@@ -78,15 +87,20 @@ static void panel_task(void *arg)
     if (!have_disp) ESP_LOGW(TAG, "Display nicht verfügbar");
 #endif
 #if CONFIG_SYNTH_ENC8_ENABLE
+    /* Regler-Einheit: 8Encoder (0x41) oder 8Angle (0x43) am selben Anschluss, wird automatisch erkannt */
 #if CONFIG_IDF_TARGET_ESP32P4
-    /* ESP32-P4-Board: 8Encoder am I²C-Bus des Touch-Controllers (Stiftleiste GPIO7/8) */
-    if (display_i2c_bus()) have_enc = encoder8_init_bus((i2c_master_bus_handle_t)display_i2c_bus()) == ESP_OK;
+    /* ESP32-P4-Board: am I²C-Bus des Touch-Controllers (Stiftleiste GPIO7/8) */
+    i2c_master_bus_handle_t bus = (i2c_master_bus_handle_t)display_i2c_bus();
+    if (bus) have_enc = encoder8_init_bus(bus) == ESP_OK;
 #else
     have_enc = encoder8_init(CONFIG_SYNTH_ENC8_SDA, CONFIG_SYNTH_ENC8_SCL) == ESP_OK;
+    i2c_master_bus_handle_t bus = encoder8_bus();
 #endif
+    if (!have_enc && bus) have_ang = angle8_init_bus(bus) == ESP_OK;
+    if (!have_enc && !have_ang) ESP_LOGW(TAG, "Weder 8Encoder noch 8Angle gefunden - Bedienung über Touch/Web/MIDI");
 #endif
-    if (!have_disp && !have_enc) {
-        ESP_LOGI(TAG, "Weder Display noch 8Encoder angeschlossen - Panel-Task beendet");
+    if (!have_disp && !have_enc && !have_ang) {
+        ESP_LOGI(TAG, "Weder Display noch Regler angeschlossen - Panel-Task beendet");
         vTaskDelete(NULL);
     }
 
@@ -101,6 +115,8 @@ static void panel_task(void *arg)
     float seq_snap[3] = {0};
     uint32_t seq_notify_ms = 0;
     int frame = 0;
+    uint16_t ang[8], ang_ref[8] = {0};
+    uint8_t ang_sw_prev = 0xFF;
 
     if (have_enc) {
         encoder8_read_counters(last);
@@ -108,6 +124,7 @@ static void panel_task(void *arg)
         encoder8_read_buttons(btn_rest);
         memcpy(btn_prev, btn_rest, sizeof(btn_prev));
     }
+    if (have_ang) angle8_read(ang_ref);   /* Ausgangsstellung der Potis */
 
     for (;;) {
         uint32_t now = (uint32_t)(xTaskGetTickCount() * portTICK_PERIOD_MS);
@@ -134,6 +151,26 @@ static void panel_task(void *arg)
             if (encoder8_read_switch(&sw) == ESP_OK) panel_set_fine(sw != 0);
         }
 
+        /* 8Angle: Potis wirken relativ wie Drehregler. Jeder Potiweg von CONFIG_SYNTH_ANGLE8_STEP = ein Schritt,
+         * Bezugspunkt wandert mit (Hysterese gegen Rauschen). So springt beim Seitenwechsel kein Wert. */
+        if (have_ang && angle8_read(ang) == ESP_OK) {
+            for (int k = 0; k < 8; k++) {
+                int d = (int)ang[k] - (int)ang_ref[k];
+                /* einzeln melden: panel_encoder beschleunigt ab 3 Schritten auf einmal, das wäre beim Poti zu viel */
+                while (d >= CONFIG_SYNTH_ANGLE8_STEP || d <= -CONFIG_SYNTH_ANGLE8_STEP) {
+                    int dir = d > 0 ? 1 : -1;
+                    panel_encoder(k, ANG_DIR * dir);
+                    ang_ref[k] = (uint16_t)((int)ang_ref[k] + dir * CONFIG_SYNTH_ANGLE8_STEP);
+                    d -= dir * CONFIG_SYNTH_ANGLE8_STEP;
+                }
+            }
+            /* Schalter = Feineinstellung, nur bei Änderung (der Touch-Balken FEIN bleibt so nutzbar) */
+            if (angle8_read_switch(&sw) == ESP_OK && sw != ang_sw_prev) {
+                if (ang_sw_prev != 0xFF || sw) panel_set_fine(sw != 0);
+                ang_sw_prev = sw;
+            }
+        }
+
         /* Sequencer-Werte am Gerät geändert? Dann Weboberfläche nachladen lassen */
         const seq_pattern_t *p = seq_get();
         if ((p->bpm != seq_snap[0] || p->swing != seq_snap[1] || p->gate != seq_snap[2]) && now - seq_notify_ms > 300) {
@@ -149,10 +186,11 @@ static void panel_task(void *arg)
             if (sum != last_sum) { display_flush(&fb); last_sum = sum; }
         }
 
-        if (have_enc) {
+        if (have_enc || have_ang) {
             panel_leds(leds);
             if (memcmp(leds, leds_prev, sizeof(leds))) {
-                encoder8_set_leds(leds);
+                if (have_enc) encoder8_set_leds(leds);
+                else for (int i = 0; i < 9; i++) if (leds[i] != leds_prev[i]) angle8_set_led(i, leds[i]);
                 memcpy(leds_prev, leds, sizeof(leds));
             }
         }
