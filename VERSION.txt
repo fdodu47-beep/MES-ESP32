@@ -1,0 +1,11 @@
+MES Firmware 0.14.1
+Commit: 7ec71a752aa869fe47317ca1ecd3dd062aaa34bd
+Built: 2026-12-11 00:10 UTC
+ESP32-S3 cable: esp32-usb-synth-komplett.bin at address 0x0 (see INSTALL.md)
+ESP32-S3 Wi-Fi update: esp32_usb_synth.bin under Settings -> Firmware update
+ESP32-P4 cable: esp32p4-usb-synth-komplett.bin at address 0x0 (see docs/ESP32-P4.de.md)
+ESP32-P4 Wi-Fi update: esp32p4_usb_synth.bin under Settings -> Firmware update
+SHA256 esp32_usb_synth.bin: e7f3e7bfec4c750d4d05b020a61ab26cbf7bca935ecaa03e7a43135aff6f3ee0
+SHA256 esp32-usb-synth-komplett.bin: 1b346ef55bec487bb573c5a52c58108ab95fb36899b7eb5ae1ca6a5c712c908e
+SHA256 esp32p4_usb_synth.bin: 75ab2847216e788c637e6e94f06691dfdb1367dfaaa755e84904d54bb0fa424b
+SHA256 esp32p4-usb-synth-komplett.bin: cc1a8bd25b81ca5e2e7f7b67c2e461f463147acac842fb539de0c6f37c1442c0
