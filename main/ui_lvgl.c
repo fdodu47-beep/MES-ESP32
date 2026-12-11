@@ -535,7 +535,7 @@ static void refresh_seq(void)
     snprintf(t, sizeof(t), "%.0f BPM", (double)seq_tempo());
     set_text(s_seq_bpm_lbl, t);
     int st = seq_current_step();
-    char sst[8] = "–";
+    char sst[12] = "–";
     if (st >= 0) snprintf(sst, sizeof(sst), "%d", st + 1);
     snprintf(t, sizeof(t), "Pattern: %s\nLänge %d Schritte · Swing %.0f %% · Gate %.0f %%%s\nSchritt: %s\n\n"
              "Das Raster zum Bearbeiten der Schritte folgt im nächsten Testbuild.",
