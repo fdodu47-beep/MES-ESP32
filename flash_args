@@ -1,0 +1,5 @@
+--flash_mode dio --flash_freq 80m --flash_size 32MB
+0x2000 bootloader/bootloader.bin
+0x110000 esp32_usb_synth.bin
+0x8000 partition_table/partition-table.bin
+0x109000 ota_data_initial.bin

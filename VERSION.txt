@@ -1,0 +1,6 @@
+MES Firmware ESP32-P4 0.14.1
+Branch: claude/project-thread-8i0xu2
+Commit: af2e4b4f5f889554d08dc275093cdd9a6ac826d4
+Built: 2026-12-11 00:48 UTC
+Kabel: esp32p4-usb-synth-komplett.bin an Adresse 0x0
+WLAN-Update: esp32p4_usb_synth.bin
