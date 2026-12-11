@@ -114,7 +114,7 @@ jobs:
             build/flash_args
       - name: Firmware in Branch "firmware-p4" ablegen
         # Damit die P4-Firmware auch ohne Artefakt-Download (z. B. per git) abrufbar ist
-        if: github.ref == 'refs/heads/p4-port'
+        if: github.ref == 'refs/heads/p4-port' || startsWith(github.ref, 'refs/heads/claude/')
         run: |
           mkdir -p /tmp/fw && cd /tmp/fw
           for f in esp32p4-usb-synth-komplett.bin esp32p4_usb_synth.bin bootloader/bootloader.bin partition_table/partition-table.bin flash_args; do

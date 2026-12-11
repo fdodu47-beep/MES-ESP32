@@ -345,6 +345,35 @@ static void knob_text(int id, char *label, int llen, char *val, int vlen, float 
     }
 }
 
+/* ------------------------------------------------------------------ */
+/* Zustand für eigene Oberflächen (Touch-UI)                           */
+/* ------------------------------------------------------------------ */
+void panel_set_page(int page)
+{
+    if (page < 0 || page >= PANEL_PAGES) return;
+    s_page = page;
+    s_touched = -1;
+}
+bool        panel_fine(void) { return s_fine; }
+const char *panel_page_title(int page) { return page_get(page)->title; }
+uint32_t    panel_page_color(int page) { return page_get(page)->color; }
+int         panel_knob_param(int knob) { return (knob >= 0 && knob < PANEL_KNOBS) ? page_get(s_page)->knob[knob] : SP_NONE; }
+bool panel_knob_stepped(int knob)
+{
+    int id = panel_knob_param(knob);
+    if (id < NUM_PARAMS) return synth_param_def(id)->step >= 1.f;
+    return id == SP_PRESET || id == SP_PATTERN;
+}
+void panel_knob_info(int knob, char *label, int llen, char *val, int vlen, float *norm)
+{
+    const page_t *pg = page_get(s_page);
+    if (knob < 0 || knob >= PANEL_KNOBS) { label[0] = val[0] = 0; *norm = -1.f; return; }
+    knob_text(pg->knob[knob], label, llen, val, vlen, norm);
+    if (pg->label[knob]) snprintf(label, llen, "%s", pg->label[knob]);
+}
+int         panel_active_knob(void) { return s_touched; }
+const char *panel_message(void) { return s_now < s_msg_until ? s_msg : NULL; }
+
 /* Text auf maxw Pixel kürzen (mit "…") */
 static const char *fit(const gfx_font_t *f, const char *s, int maxw, char *buf, int len)
 {

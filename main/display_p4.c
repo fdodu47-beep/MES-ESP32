@@ -84,6 +84,10 @@ void *display_i2c_bus(void) { return s_ok ? (void *)bsp_i2c_get_handle() : NULL;
 
 void display_set_flip(bool flip) { s_invert = flip; }
 
+void *display_panel_handle(void) { return s_ok ? (void *)s_panel : NULL; }
+void *display_touch_handle(void) { return (void *)s_touch; }
+void  display_set_brightness(int percent) { if (s_ok) bsp_display_brightness_set(percent < 5 ? 5 : percent > 100 ? 100 : percent); }
+
 /* Touch-Leiste zeichnen (in UI-Punkten, wird mitvergrößert) */
 static void draw_strip(void)
 {

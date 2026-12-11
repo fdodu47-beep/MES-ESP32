@@ -17,3 +17,8 @@ dependencies:
     version: "1.4.*"
     rules:
       - if: "target == esp32p4"
+  # Touch-Oberfläche (Phase 2): LVGL 9 – dieselbe Version, die auch das Waveshare-BSP mitbringt
+  lvgl/lvgl:
+    version: ">=9.2,<10"
+    rules:
+      - if: "target == esp32p4"
