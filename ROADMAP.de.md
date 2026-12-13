@@ -66,6 +66,16 @@ Punkte in Priorität 2 und 3 sind Vorschläge.
   I2S-DAC (z. B. PCM5102A) für Line-/Kopfhörer-Ausgang zusätzlich zu USB, MIDI-DIN In/Out über UART,
   Bluetooth-LE-MIDI.
 
+- [ ] **MES als Controller für VCV Rack**
+  Stufe 1: Controller-Modus, 8 Encoder senden MIDI-CC 16–31 auf Kanal 16 (Zuordnung in VCV mit MIDI-Map).
+  Stufe 2: Modul „MES Bridge“ im DoeKlong-VCV-Plugin mit SysEx-Rückmeldung fürs Display.
+  Stufe 3: Pegel/Scope aus VCV auf dem Display. Protokoll: [docs/specs/sysex-protocol.de.md](docs/specs/sysex-protocol.de.md).
+- [ ] **Engine-Pakete (`.mesx`) und gemeinsame DSP-Bibliothek**
+  Engines als Daten (Graph aus Bausteinen), austauschbar zwischen MES-ESP32 und VCV; DSP-Bausteine aus dem Repo
+  `doeklong-common` als Submodul. Spezifikation: [docs/specs/engine-package.de.md](docs/specs/engine-package.de.md).
+- [ ] **Audio-Erweiterung MES pro**
+  Line-Out (PCM5102A) und Line-In (PCM1808) am P4: [docs/AUDIO-EXTENSION.de.md](docs/AUDIO-EXTENSION.de.md).
+
 ## Erledigt
 
 - [x] Modular-Engine: 8 Modulplätze, 17 Modultypen, Rack-Ansicht mit Kabeln, mitwachsende Stimmenzahl, 128 Werks-Patches und Patterns (0.12.0)
