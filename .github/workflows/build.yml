@@ -59,7 +59,7 @@ jobs:
       - uses: actions/upload-artifact@v5
         with:
           name: webinterface-vorschau
-          retention-days: 3  # kurz halten: Dateien liegen im Release bzw. Branch, spart Actions-Speicher
+          retention-days: 1  # kurz halten: Dateien liegen im Release bzw. Branch, spart Actions-Speicher
           path: webinterface-vorschau.html
 
   firmware:
@@ -81,7 +81,7 @@ jobs:
         uses: actions/upload-artifact@v5
         with:
           name: firmware-esp32s3
-          retention-days: 3  # kurz halten: Dateien liegen im Release bzw. Branch, spart Actions-Speicher
+          retention-days: 1  # kurz halten: Dateien liegen im Release bzw. Branch, spart Actions-Speicher
           path: |
             build/esp32-usb-synth-komplett.bin
             build/esp32_usb_synth.bin
@@ -109,7 +109,7 @@ jobs:
         uses: actions/upload-artifact@v5
         with:
           name: firmware-esp32p4
-          retention-days: 3  # kurz halten: Dateien liegen im Release bzw. Branch, spart Actions-Speicher
+          retention-days: 1  # kurz halten: Dateien liegen im Release bzw. Branch, spart Actions-Speicher
           path: |
             build/esp32p4-usb-synth-komplett.bin
             build/esp32p4_usb_synth.bin
