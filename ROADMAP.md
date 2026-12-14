@@ -2,7 +2,7 @@
 
 [Deutsch](ROADMAP.de.md) · **English**
 
-As of: 2026-12-14 · current version: 0.17.0
+As of: 2026-12-14 · current version: 0.19.0
 
 Planned features, grouped by benefit. The order within each priority is a suggestion.
 Finished items are ticked and marked with the version in which they were implemented.
@@ -95,6 +95,17 @@ Items in priorities 2 and 3 are suggestions.
   `doeklong-common` as a submodule. Specification: [docs/specs/engine-package.md](docs/specs/engine-package.md).
 - [ ] **Audio extension MES pro**
   Line out (PCM5102A) and line in (PCM1808) on the P4: [docs/AUDIO-EXTENSION.md](docs/AUDIO-EXTENSION.md).
+
+## Hardware extensions – drafts
+
+| Document | Content |
+|---|---|
+| [docs/BASEBOARD.md](docs/BASEBOARD.md) | Prototype base board for ESP32-S3 and ESP32-P4 that all add-on boards plug into |
+| [docs/MIDI.md](docs/MIDI.md) | MIDI in/out as DIN or TRS (3.3 V) |
+| [docs/CV-GATE.md](docs/CV-GATE.md) | CV/gate module: 4 CV out, 4 gate out, 2 CV in, 2 gate in |
+| [docs/AUDIO-EXTENSION.md](docs/AUDIO-EXTENSION.md) | Line out and line in for MES pro (ESP32-P4) |
+| [docs/ESP32-P4.md](docs/ESP32-P4.md) | MES on the Waveshare ESP32-P4 4.3" touch board (flashing, testing) |
+| [docs/SHOPPING.md](docs/SHOPPING.md) | Shopping list |
 
 ## Done
 

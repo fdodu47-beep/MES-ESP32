@@ -4,7 +4,7 @@
 
 [Deutsch](README.de.md) · **English**
 
-Version **0.14.1** (see `VERSION`) · Features: `FEATURES.md` · Changes: `CHANGELOG.md` · Plans: `ROADMAP.md` · Installation: `INSTALL.md` · Shopping list: `docs/SHOPPING.md` · Firmware download: [Releases](https://github.com/fdodu47-beep/MES-ESP32/releases/latest) · Audio demo: `docs/MES-demo-sounds.mp3` (four factory patterns with their sound per engine, rendered with `test/demo_sounds.c`)
+Version **0.19.0** (see `VERSION`) · Features: `FEATURES.md` · Changes: `CHANGELOG.md` · Plans: `ROADMAP.md` · Installation: `INSTALL.md` · Shopping list: `docs/SHOPPING.md` · Firmware download: [Releases](https://github.com/fdodu47-beep/MES-ESP32/releases/latest) · Audio demo: `docs/MES-demo-sounds.mp3` (four factory patterns with their sound per engine, rendered with `test/demo_sounds.c`)
 
 **MES** is a synthesizer with **fourteen switchable sound engines** for the **ESP32-S3**:
 
@@ -100,6 +100,17 @@ The two ports have different jobs:
 |---|---|---|
 | UART | "UART" / "COM" | Flashing and log output |
 | USB | "USB" | Audio + MIDI to the computer (after flashing) |
+
+### Hardware extensions (drafts)
+
+| Document | Content |
+|---|---|
+| [docs/BASEBOARD.md](docs/BASEBOARD.md) | Prototype base board for ESP32-S3 and ESP32-P4 that all add-on boards plug into |
+| [docs/MIDI.md](docs/MIDI.md) | MIDI in/out as DIN or TRS (3.3 V) |
+| [docs/CV-GATE.md](docs/CV-GATE.md) | CV/gate module: 4 CV out, 4 gate out, 2 CV in, 2 gate in |
+| [docs/AUDIO-EXTENSION.md](docs/AUDIO-EXTENSION.md) | Line out and line in for MES pro (ESP32-P4) |
+| [docs/ESP32-P4.md](docs/ESP32-P4.md) | MES on the Waveshare ESP32-P4 4.3" touch board (flashing, testing) |
+| [docs/SHOPPING.md](docs/SHOPPING.md) | Shopping list |
 
 ## Control panel: 8 encoders + display (optional)
 

@@ -2,7 +2,7 @@
 
 **Deutsch** · [English](ROADMAP.md)
 
-Stand: 14.12.2026 · aktuelle Version: 0.17.0
+Stand: 14.12.2026 · aktuelle Version: 0.19.0
 
 Geplante Funktionen, gruppiert nach Nutzen. Die Reihenfolge innerhalb der Prioritäten ist ein Vorschlag.
 Erledigte Punkte werden abgehakt und mit der Version vermerkt, in der sie umgesetzt wurden.
@@ -100,6 +100,17 @@ Punkte in Priorität 2 und 3 sind Vorschläge.
   `doeklong-common` als Submodul. Spezifikation: [docs/specs/engine-package.de.md](docs/specs/engine-package.de.md).
 - [ ] **Audio-Erweiterung MES pro**
   Line-Out (PCM5102A) und Line-In (PCM1808) am P4: [docs/AUDIO-EXTENSION.de.md](docs/AUDIO-EXTENSION.de.md).
+
+## Hardware-Erweiterungen – Entwürfe
+
+| Dokument | Inhalt |
+|---|---|
+| [docs/BASEBOARD.de.md](docs/BASEBOARD.de.md) | Prototyp-Basisboard für ESP32-S3 und ESP32-P4, an das alle Zusatzplatinen passen |
+| [docs/MIDI.de.md](docs/MIDI.de.md) | MIDI In/Out als DIN oder TRS (3,3 V) |
+| [docs/CV-GATE.de.md](docs/CV-GATE.de.md) | CV/Gate-Modul: 4 CV out, 4 Gate out, 2 CV in, 2 Gate in |
+| [docs/AUDIO-EXTENSION.de.md](docs/AUDIO-EXTENSION.de.md) | Line-Out und Line-In für MES pro (ESP32-P4) |
+| [docs/ESP32-P4.de.md](docs/ESP32-P4.de.md) | MES auf dem Waveshare ESP32-P4 4,3"-Touchboard (Flashen, Testen) |
+| [docs/SHOPPING.de.md](docs/SHOPPING.de.md) | Einkaufsliste |
 
 ## Erledigt
 

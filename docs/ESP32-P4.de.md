@@ -1,5 +1,7 @@
 # MES auf dem Waveshare ESP32-P4-WIFI6-Touch-LCD-4.3 (Phase 1, in Arbeit)
 
+**Deutsch** · [English](ESP32-P4.md)
+
 Diese Anleitung gilt für den Branch `p4-port`. Der ESP32-S3 wird weiter unterstützt; beide Firmware-Dateien entstehen
 aus derselben Codebasis.
 
