@@ -66,6 +66,11 @@ Punkte in Priorität 2 und 3 sind Vorschläge.
   I2S-DAC (z. B. PCM5102A) für Line-/Kopfhörer-Ausgang zusätzlich zu USB, MIDI-DIN In/Out über UART,
   Bluetooth-LE-MIDI.
 
+- [ ] **MES-Swarm: mehrere MES-Geräte im Verbund**
+  Gemeinsamer Takt per ESP-NOW (ohne Router, Rückfall UDP im WLAN), ein Leiter verteilt Noten reihum, als Layer oder
+  Split auf die anderen Geräte und steuert Presets, Parameter und Patterns fern. Kein Audio über Funk.
+  Schritte: Taktsync auf dem ESP32-S3 messen, ESP-NOW über esp_hosted am ESP32-P4 prüfen, Seite „Swarm“ in der
+  Weboberfläche, Stimmen verteilen, Fernsteuerung. Protokoll: [docs/specs/swarm-protocol.de.md](docs/specs/swarm-protocol.de.md).
 - [ ] **MES als Controller für VCV Rack**
   Stufe 1: Controller-Modus, 8 Encoder senden MIDI-CC 16–31 auf Kanal 16 (Zuordnung in VCV mit MIDI-Map).
   Stufe 2: Modul „MES Bridge“ im DoeKlong-VCV-Plugin mit SysEx-Rückmeldung fürs Display.

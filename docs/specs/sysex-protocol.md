@@ -49,6 +49,7 @@ MES bundles encoder movement every 10 ms into one message, so the USB bus does n
 | `30` | PAGE | 0 = back, 1 = next, 2–127 = page directly | page switching for more than 8 parameters |
 | `31` | REFRESH | – | request all MODULE, PARAM and VALUE data again |
 | `32` | MODE | 0 = Bridge active, 1 = encoders control the MES engine | combined mode: the Bridge ignores encoders while 1 is set |
+| `40` | SWARM | swarm packet in 7-bit groups, see [swarm-protocol.md](swarm-protocol.md) | MES-Swarm over USB MIDI, both directions |
 
 ## Rules
 

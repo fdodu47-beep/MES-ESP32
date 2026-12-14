@@ -61,6 +61,11 @@ Items in priorities 2 and 3 are suggestions.
 - [ ] **Hardware outputs (optional)**
   I2S DAC (e.g. PCM5102A) for a line/headphone output alongside USB, MIDI DIN in/out via UART, Bluetooth LE MIDI.
 
+- [ ] **MES-Swarm: several MES devices linked**
+  Shared clock over ESP-NOW (no router, UDP over Wi-Fi as fallback); a leader spreads notes round robin, as layer or
+  split across the other devices and remote-controls presets, parameters and patterns. No audio over radio.
+  Steps: measure clock sync on the ESP32-S3, check ESP-NOW through esp_hosted on the ESP32-P4, "Swarm" page in the
+  web interface, note spreading, remote control. Protocol: [docs/specs/swarm-protocol.md](docs/specs/swarm-protocol.md).
 - [ ] **MES as a controller for VCV Rack**
   Stage 1: controller mode, 8 encoders send MIDI CC 16–31 on channel 16 (mapping in VCV with MIDI-Map).
   Stage 2: module "MES Bridge" in the DoeKlong VCV plugin with SysEx feedback for the display.
