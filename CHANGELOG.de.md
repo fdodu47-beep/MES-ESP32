@@ -10,6 +10,8 @@ Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die 
 
 ## 0.21.0 – 14.12.2026
 - **Interne Effekte abschaltbar:** Effekte-Reiter → „Interne Effekte“: Chorus, Delay und Hall werden gar nicht mehr gerechnet, unabhängig vom Preset, etwa für externe Effektgeräte. Die Einstellung gilt für das Gerät und bleibt gespeichert. Beim Wiedereinschalten starten die Effekte mit leeren Puffern.
+- **Hall „Sparsam“:** Effekte-Reiter → „Interne Effekte“ → Hall-Qualität. Der Hall rechnet dann mit halber Abtastrate (gleiche Hallzeiten, etwas weniger Höhen im Nachhall) und braucht rund 40 % weniger Rechenzeit. Gilt für das Gerät und bleibt gespeichert; Standard bleibt „Voll“.
+- **Stimmenzahl wählbar mit Qualitätsstufe:** Spielhilfen → „Stimmen“: Alle, 4, 2 oder 1. Das Limit gilt für alle mehrstimmigen Engines. Bei 1 oder 2 Stimmen rechnen Poly VA und FM 4-OP mit doppelter Abtastrate und Halbband-Filter (im Test 7 dB bzw. 11–13 dB weniger Aliasing bei hohen Tönen), Poly DCO nutzt dann das voll nichtlineare, doppelt abgetastete Kaskadenfilter der Mono-Engines. Standard bleibt „Alle“; damit klingen alle Werksklänge unverändert.
 - **Weniger Knackser und Lastspitzen** (Auswertung des ersten automatischen Leistungstests):
   - **Modular:** Jeder Anschlag löschte 64 KB Kammfilter-Puffer im PSRAM, ein Engine-Wechsel sogar 384 KB. Das kostete mehrere Millisekunden und drückte die Reserve auf 1,4 ms. Die Puffer gelten jetzt bis zum ersten Schreiben als still, der Klang ist bitgleich.
   - **Ambient und Saiten & Mallets:** Beim Engine-Wechsel wird der Shimmer- bzw. Saitenpuffer nicht mehr gelöscht (64 KB bzw. 48 KB), ebenfalls bitgleich.

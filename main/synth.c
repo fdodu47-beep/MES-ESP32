@@ -47,6 +47,8 @@ static void *buf_alloc_small(size_t n) { return heap_caps_calloc(1, n, MALLOC_CA
 float    g_sine[SINE_N + 1];
 float    g_sclip[SCLIP_N + 2];
 uint32_t g_noise = 0x12345678u;
+volatile int g_vlimit;   /* Stimmenlimit, 0 = alle */
+volatile int g_hq;       /* Qualitätsstufe bei 1–2 Stimmen */
 
 /* ------------------------------------------------------------------------ */
 /* Gemeinsame Parameter                                                      */
@@ -121,8 +123,8 @@ static float    s_ch_ph;
 #define REV_COMBS  8
 #define REV_APS    4
 #define REV_SPREAD 23
-typedef struct { float *buf; int len, idx; float store; } rcomb_t;
-typedef struct { float *buf; int len, idx; } rap_t;
+typedef struct { float *buf; int len, lenH, idx; float store; } rcomb_t;   /* lenH: Länge im Modus „Sparsam“ */
+typedef struct { float *buf; int len, lenH, idx; } rap_t;
 static rcomb_t  s_cL[REV_COMBS], s_cR[REV_COMBS];
 static rap_t    s_aL[REV_APS], s_aR[REV_APS];
 static bool     s_rev_ok;
@@ -280,8 +282,24 @@ void synth_set_layer_params(const float *v)
 int  synth_layer_engine(void) { return s_curB; }
 void synth_set_tempo(float bpm) { if (bpm >= 20.f && bpm <= 400.f) s_tempo = bpm; }
 
-static volatile bool s_fx_off;
+static volatile bool s_fx_off, s_rev_hold, s_rev_lite;
 static bool          s_fx_was_off;   /* gehört dem Audio-Task */
+static float         s_rev_prevL, s_rev_prevR;   /* Hall „Sparsam“: letzter Wert für die Interpolation */
+
+static void reverb_clear(void)
+{
+    if (!s_rev_ok) return;
+    for (int i = 0; i < REV_COMBS; i++) {
+        memset(s_cL[i].buf, 0, s_cL[i].len * sizeof(float)); s_cL[i].store = 0.f; s_cL[i].idx = 0;
+        memset(s_cR[i].buf, 0, s_cR[i].len * sizeof(float)); s_cR[i].store = 0.f; s_cR[i].idx = 0;
+    }
+    for (int i = 0; i < REV_APS; i++) {
+        memset(s_aL[i].buf, 0, s_aL[i].len * sizeof(float)); s_aL[i].idx = 0;
+        memset(s_aR[i].buf, 0, s_aR[i].len * sizeof(float)); s_aR[i].idx = 0;
+    }
+    s_rev_prevL = s_rev_prevR = 0.f;
+}
+
 bool synth_fx_off(void) { return s_fx_off; }
 void synth_set_fx_off(bool off)
 {
@@ -292,17 +310,26 @@ void synth_set_fx_off(bool off)
     SYNTH_YIELD(); SYNTH_YIELD();
     if (s_dlen) { memset(s_dl, 0, s_dlen * sizeof(float)); memset(s_dr, 0, s_dlen * sizeof(float)); }
     memset(s_ch, 0, sizeof(s_ch));
-    if (s_rev_ok) {
-        for (int i = 0; i < REV_COMBS; i++) {
-            memset(s_cL[i].buf, 0, s_cL[i].len * sizeof(float)); s_cL[i].store = 0.f;
-            memset(s_cR[i].buf, 0, s_cR[i].len * sizeof(float)); s_cR[i].store = 0.f;
-        }
-        for (int i = 0; i < REV_APS; i++) {
-            memset(s_aL[i].buf, 0, s_aL[i].len * sizeof(float));
-            memset(s_aR[i].buf, 0, s_aR[i].len * sizeof(float));
-        }
-    }
+    reverb_clear();
     s_fx_off = false;
+}
+
+bool synth_reverb_lite(void) { return s_rev_lite; }
+void synth_set_reverb_lite(bool lite)
+{
+    if (lite == s_rev_lite) return;
+    s_rev_hold = true;               /* Audio-Task lässt den Hall aus, während die Puffer umgestellt werden */
+    SYNTH_YIELD(); SYNTH_YIELD();
+    reverb_clear();
+    s_rev_lite = lite;
+    s_rev_hold = false;
+}
+int  synth_voice_limit(void) { return g_vlimit; }
+void synth_set_voice_limit(int n)
+{
+    if (n < 0 || n > SYNTH_MAX_VOICES) n = 0;
+    g_vlimit = n;
+    g_hq = (n == 1 || n == 2);
 }
 void synth_set_note_out(void (*fn)(uint8_t, uint8_t, uint8_t)) { s_note_out = fn; }
 
@@ -554,11 +581,11 @@ static void process_events(void)
 /* Effekte                                                                   */
 /* ------------------------------------------------------------------------ */
 /* Hall blockweise: jeder Filter rechnet CTRL_DIV Samples am Stück, Index und Zustand bleiben in Registern */
-static inline void rev_comb_blk(rcomb_t *c, const float *in, float *acc, float fb, float d1, float d2)
+static inline void rev_comb_blk(rcomb_t *c, const float *in, float *acc, int n, int len, float fb, float d1, float d2)
 {
     float *buf = c->buf, st = c->store;
-    int idx = c->idx, len = c->len;
-    for (int i = 0; i < CTRL_DIV; i++) {
+    int idx = c->idx;
+    for (int i = 0; i < n; i++) {
         float out = buf[idx];
         st = out * d2 + st * d1;
         buf[idx] = in[i] + st * fb;
@@ -568,11 +595,11 @@ static inline void rev_comb_blk(rcomb_t *c, const float *in, float *acc, float f
     c->idx = idx; c->store = st;
 }
 
-static inline void rev_ap_blk(rap_t *a, float *x)
+static inline void rev_ap_blk(rap_t *a, float *x, int n, int len)
 {
     float *buf = a->buf;
-    int idx = a->idx, len = a->len;
-    for (int i = 0; i < CTRL_DIV; i++) {
+    int idx = a->idx;
+    for (int i = 0; i < n; i++) {
         float b = buf[idx];
         buf[idx] = x[i] + b * 0.5f;
         if (++idx >= len) idx = 0;
@@ -606,12 +633,14 @@ static void reverb_init(void)
     float *mem = buf_alloc_large(total * sizeof(float));
     if (!mem) { s_rev_ok = false; return; }          /* ohne PSRAM kein Hall */
     for (int i = 0; i < REV_COMBS; i++) {
-        s_cL[i] = (rcomb_t){ mem, (int)(comb_len[i] * scale), 0, 0 };                mem += s_cL[i].len;
-        s_cR[i] = (rcomb_t){ mem, (int)((comb_len[i] + REV_SPREAD) * scale), 0, 0 }; mem += s_cR[i].len;
+        s_cL[i] = (rcomb_t){ mem, (int)(comb_len[i] * scale), 0, 0, 0 };                mem += s_cL[i].len;
+        s_cR[i] = (rcomb_t){ mem, (int)((comb_len[i] + REV_SPREAD) * scale), 0, 0, 0 }; mem += s_cR[i].len;
+        s_cL[i].lenH = s_cL[i].len / 2; s_cR[i].lenH = s_cR[i].len / 2;
     }
     for (int i = 0; i < REV_APS; i++) {
-        s_aL[i] = (rap_t){ mem, (int)(ap_len[i] * scale), 0 };                mem += s_aL[i].len;
-        s_aR[i] = (rap_t){ mem, (int)((ap_len[i] + REV_SPREAD) * scale), 0 }; mem += s_aR[i].len;
+        s_aL[i] = (rap_t){ mem, (int)(ap_len[i] * scale), 0, 0 };                mem += s_aL[i].len;
+        s_aR[i] = (rap_t){ mem, (int)((ap_len[i] + REV_SPREAD) * scale), 0, 0 }; mem += s_aR[i].len;
+        s_aL[i].lenH = s_aL[i].len / 2; s_aR[i].lenH = s_aR[i].len / 2;
     }
     s_rev_maxlen = s_cR[REV_COMBS - 1].len;   /* längster Kammfilter plus alle Allpässe hintereinander */
     for (int i = 0; i < REV_APS; i++) s_rev_maxlen += s_aR[i].len;
@@ -885,27 +914,54 @@ DSP_HOT void synth_render(int16_t *out, int frames)
         s_cyc[SYNTH_LOAD_DELAY] += c3 - c2;
 
         /* Hall. Schläft, wenn Eingang und Ausklang länger als der längste Puffer still sind. */
-        if (rev_mix > 0.f && !fx_off) {
+        if (rev_mix > 0.f && !fx_off && !s_rev_hold) {
             float rp = 0.f;
             for (int i = 0; i < CTRL_DIV; i++) { float a = fabsf(L[i]) + fabsf(R[i]); if (a > rp) rp = a; }
             if (rp >= FX_QUIET) s_rev_quiet = 0;
             if (s_rev_quiet < s_rev_maxlen) {
-                float rin[CTRL_DIV], rl[CTRL_DIV] = {0}, rr[CTRL_DIV] = {0};
-                for (int i = 0; i < CTRL_DIV; i++) rin[i] = (L[i] + R[i]) * 0.015f + 1e-20f;
-                for (int c = 0; c < REV_COMBS; c++) {
-                    rev_comb_blk(&s_cL[c], rin, rl, rev_fb, rev_d1, rev_d2);
-                    rev_comb_blk(&s_cR[c], rin, rr, rev_fb, rev_d1, rev_d2);
-                }
-                for (int c = 0; c < REV_APS; c++) {
-                    rev_ap_blk(&s_aL[c], rl);
-                    rev_ap_blk(&s_aR[c], rr);
-                }
-                float opk = 0.f;
-                for (int i = 0; i < CTRL_DIV; i++) {
-                    L[i] += rl[i] * rev_mix * 3.f;
-                    R[i] += rr[i] * rev_mix * 3.f;
-                    float a = fabsf(rl[i]) + fabsf(rr[i]);
-                    if (a > opk) opk = a;
+                float rl[CTRL_DIV] = {0}, rr[CTRL_DIV] = {0}, opk = 0.f;
+                const float m3 = rev_mix * 3.f;
+                if (!s_rev_lite) {
+                    float rin[CTRL_DIV];
+                    for (int i = 0; i < CTRL_DIV; i++) rin[i] = (L[i] + R[i]) * 0.015f + 1e-20f;
+                    for (int c = 0; c < REV_COMBS; c++) {
+                        rev_comb_blk(&s_cL[c], rin, rl, CTRL_DIV, s_cL[c].len, rev_fb, rev_d1, rev_d2);
+                        rev_comb_blk(&s_cR[c], rin, rr, CTRL_DIV, s_cR[c].len, rev_fb, rev_d1, rev_d2);
+                    }
+                    for (int c = 0; c < REV_APS; c++) {
+                        rev_ap_blk(&s_aL[c], rl, CTRL_DIV, s_aL[c].len);
+                        rev_ap_blk(&s_aR[c], rr, CTRL_DIV, s_aR[c].len);
+                    }
+                    for (int i = 0; i < CTRL_DIV; i++) {
+                        L[i] += rl[i] * m3;
+                        R[i] += rr[i] * m3;
+                        float a = fabsf(rl[i]) + fabsf(rr[i]);
+                        if (a > opk) opk = a;
+                    }
+                } else {
+                    /* Sparsam: halbe Abtastrate (halbe Pufferlängen = gleiche Zeiten), Dämpfung entsprechend
+                     * angepasst; Eingang paarweise gemittelt, Ausgang linear zurück auf volle Rate */
+                    enum { NH = CTRL_DIV / 2 };
+                    float rin[NH];
+                    for (int j = 0; j < NH; j++)
+                        rin[j] = (L[2 * j] + R[2 * j] + L[2 * j + 1] + R[2 * j + 1]) * 0.0075f + 1e-20f;
+                    const float d1h = rev_d1 * rev_d1, d2h = 1.f - d1h, fbh = rev_fb;
+                    for (int c = 0; c < REV_COMBS; c++) {
+                        rev_comb_blk(&s_cL[c], rin, rl, NH, s_cL[c].lenH, fbh, d1h, d2h);
+                        rev_comb_blk(&s_cR[c], rin, rr, NH, s_cR[c].lenH, fbh, d1h, d2h);
+                    }
+                    for (int c = 0; c < REV_APS; c++) {
+                        rev_ap_blk(&s_aL[c], rl, NH, s_aL[c].lenH);
+                        rev_ap_blk(&s_aR[c], rr, NH, s_aR[c].lenH);
+                    }
+                    for (int j = 0; j < NH; j++) {
+                        float l0 = 0.5f * (s_rev_prevL + rl[j]), r0 = 0.5f * (s_rev_prevR + rr[j]);
+                        L[2 * j] += l0 * m3;      R[2 * j] += r0 * m3;
+                        L[2 * j + 1] += rl[j] * m3; R[2 * j + 1] += rr[j] * m3;
+                        s_rev_prevL = rl[j]; s_rev_prevR = rr[j];
+                        float a = fabsf(rl[j]) + fabsf(rr[j]);
+                        if (a > opk) opk = a;
+                    }
                 }
                 s_rev_quiet = (rp < FX_QUIET && opk < FX_QUIET) ? s_rev_quiet + CTRL_DIV : 0;
             }

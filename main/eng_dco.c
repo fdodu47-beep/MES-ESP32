@@ -70,17 +70,18 @@ static void voice_release(voice_t *v) { v->held = false; v->env.stage = ENV_RELE
 
 static void dco_note_on(uint8_t note, uint8_t vel, const float *p)
 {
+    const int NV = vlim(VOICES);
     int idx = -1;
-    for (int i = 0; i < VOICES && idx < 0; i++) if (s_v[i].active && s_v[i].note == note) idx = i;
-    for (int i = 0; i < VOICES && idx < 0; i++) if (!s_v[i].active) idx = i;
+    for (int i = 0; i < NV && idx < 0; i++) if (s_v[i].active && s_v[i].note == note) idx = i;
+    for (int i = 0; i < NV && idx < 0; i++) if (!s_v[i].active) idx = i;
     if (idx < 0) {
         float best = 2.f;
-        for (int i = 0; i < VOICES; i++)
+        for (int i = 0; i < NV; i++)
             if (s_v[i].env.stage == ENV_RELEASE && s_v[i].env.level < best) { best = s_v[i].env.level; idx = i; }
     }
     if (idx < 0) {
         uint32_t oldest = UINT32_MAX;
-        for (int i = 0; i < VOICES; i++) if (s_v[i].age < oldest) { oldest = s_v[i].age; idx = i; }
+        for (int i = 0; i < NV; i++) if (s_v[i].age < oldest) { oldest = s_v[i].age; idx = i; }
     }
     if (s_held == 0) s_lfo_amp = 0.f;        /* LFO-Delay startet mit der ersten Taste */
     voice_t *v = &s_v[idx];
@@ -167,7 +168,8 @@ static DSP_HOT void dco_block(float *mono)
         float fc = p[J_CUTOFF] * exp2f(K.env_amt * v->env.level + K.lfo_flt * lfo
                                        + K.kt * ((float)v->note - 60.f) / 12.f);
         ladder_coef_t lc;
-        ladder_coef(&lc, fc, K.reso, 1);
+        const bool hq = g_hq;              /* Qualitätsstufe: Ladder voll nichtlinear, 2-fach */
+        ladder_coef(&lc, fc, K.reso, hq ? 2 : 1);
 
         float level = K.vca_gate ? v->gate : v->env.level;
         float target = level * v->velgain * K.outgain;
@@ -182,7 +184,7 @@ static DSP_HOT void dco_block(float *mono)
             v->ph += dt;   if (v->ph >= 1.f) v->ph -= 1.f;
             v->phs += dts; if (v->phs >= 1.f) v->phs -= 1.f;
             if (K.hp_a > 0.f) { v->hpz += K.hp_a * (x - v->hpz); x -= v->hpz; }
-            float y = ladder_lin(&v->lad, &lc, x * K.pre);
+            float y = hq ? ladder_nl2(&v->lad, &lc, x * K.pre) : ladder_lin(&v->lad, &lc, x * K.pre);
             v->amp += astep;
             mono[i] += y * v->amp;
         }

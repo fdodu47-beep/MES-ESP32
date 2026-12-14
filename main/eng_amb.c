@@ -99,12 +99,13 @@ static struct {
 
 static void amb_note_on(uint8_t note, uint8_t vel, const float *p)
 {
+    const int NV = vlim(VOICES);
     int idx = -1;
-    for (int i = 0; i < VOICES && idx < 0; i++) if (s_v[i].active && s_v[i].note == note) idx = i;
-    for (int i = 0; i < VOICES && idx < 0; i++) if (!s_v[i].active) idx = i;
+    for (int i = 0; i < NV && idx < 0; i++) if (s_v[i].active && s_v[i].note == note) idx = i;
+    for (int i = 0; i < NV && idx < 0; i++) if (!s_v[i].active) idx = i;
     if (idx < 0) {   /* älteste Stimme übernehmen */
         uint32_t oldest = UINT32_MAX;
-        for (int i = 0; i < VOICES; i++) if (s_v[i].age < oldest) { oldest = s_v[i].age; idx = i; }
+        for (int i = 0; i < NV; i++) if (s_v[i].age < oldest) { oldest = s_v[i].age; idx = i; }
     }
     voice_t *v = &s_v[idx];
     if (!v->active) {

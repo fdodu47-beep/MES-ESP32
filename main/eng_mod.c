@@ -166,7 +166,7 @@ static void md_note_on(uint8_t note, uint8_t vel, const float *p)
 {
     (void)p;
     int idx = -1;
-    int nv = K.maxv;
+    int nv = vlim(K.maxv);
     for (int i = 0; i < nv && idx < 0; i++) if (s_v[i].active && s_v[i].note == note) idx = i;
     for (int i = 0; i < nv && idx < 0; i++) if (!s_v[i].active) idx = i;
     if (idx < 0) {

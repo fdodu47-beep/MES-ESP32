@@ -54,13 +54,14 @@ static struct {
 
 static void or_note_on(uint8_t note, uint8_t vel, const float *p)
 {
+    const int NV = vlim(VOICES);
     (void)vel; (void)p;
     int idx = -1;
-    for (int i = 0; i < VOICES && idx < 0; i++) if (s_v[i].active && s_v[i].note == note) idx = i;
-    for (int i = 0; i < VOICES && idx < 0; i++) if (!s_v[i].active) idx = i;
+    for (int i = 0; i < NV && idx < 0; i++) if (s_v[i].active && s_v[i].note == note) idx = i;
+    for (int i = 0; i < NV && idx < 0; i++) if (!s_v[i].active) idx = i;
     if (idx < 0) {
         uint32_t oldest = UINT32_MAX;
-        for (int i = 0; i < VOICES; i++) if (s_v[i].age < oldest) { oldest = s_v[i].age; idx = i; }
+        for (int i = 0; i < NV; i++) if (s_v[i].age < oldest) { oldest = s_v[i].age; idx = i; }
     }
     voice_t *v = &s_v[idx];
     if (!v->active) { memset(v, 0, sizeof(*v)); v->pc = 1.f; }

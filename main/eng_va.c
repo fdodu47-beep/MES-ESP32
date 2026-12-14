@@ -51,6 +51,9 @@ typedef struct {
 static voice_t  s_v[SYNTH_MAX_VOICES];
 static uint32_t s_age;
 static float    s_lfo_ph;
+static float    s_os[2 * CTRL_DIV];   /* Qualitätsstufe: doppelte Rate */
+static hb2_t    s_hb;
+static bool     s_hq_on;
 
 /* pro Render-Aufruf vorberechnet */
 static struct {
@@ -81,19 +84,20 @@ static void voice_release(voice_t *v)
 
 static void va_note_on(uint8_t note, uint8_t vel, const float *p)
 {
+    const int NV = vlim(SYNTH_MAX_VOICES);
     int idx = -1;
-    for (int i = 0; i < SYNTH_MAX_VOICES && idx < 0; i++)
+    for (int i = 0; i < NV && idx < 0; i++)
         if (s_v[i].active && s_v[i].note == note) idx = i;          /* gleiche Note neu anschlagen */
-    for (int i = 0; i < SYNTH_MAX_VOICES && idx < 0; i++)
+    for (int i = 0; i < NV && idx < 0; i++)
         if (!s_v[i].active) idx = i;                                /* freie Stimme */
     if (idx < 0) {                                                  /* leiseste ausklingende Stimme */
         float best = 2.f;
-        for (int i = 0; i < SYNTH_MAX_VOICES; i++)
+        for (int i = 0; i < NV; i++)
             if (s_v[i].aenv.stage == ENV_RELEASE && s_v[i].aenv.level < best) { best = s_v[i].aenv.level; idx = i; }
     }
     if (idx < 0) {                                                  /* älteste Stimme */
         uint32_t oldest = UINT32_MAX;
-        for (int i = 0; i < SYNTH_MAX_VOICES; i++)
+        for (int i = 0; i < NV; i++)
             if (s_v[i].age < oldest) { oldest = s_v[i].age; idx = i; }
     }
 
@@ -167,6 +171,15 @@ static DSP_HOT void va_block(float *mono)
     }
     const float pitch_mod = K.bend + lfo * K.lfo_pitch;
 
+    /* Qualitätsstufe (nur bei 1–2 Stimmen): 2-fach überabgetastet */
+    const bool hq = g_hq;
+    if (hq != s_hq_on) { memset(&s_hb, 0, sizeof(s_hb)); s_hq_on = hq; }
+    const int   N    = hq ? 2 * CTRL_DIV : CTRL_DIV;
+    const float osr  = hq ? 0.5f : 1.f;
+    const float ainv = hq ? 0.5f / CTRL_DIV : 1.f / CTRL_DIV;
+    float *dst = mono;
+    if (hq) { memset(s_os, 0, sizeof(s_os)); dst = s_os; }
+
     for (int vi = 0; vi < SYNTH_MAX_VOICES; vi++) {
         voice_t *v = &s_v[vi];
         if (!v->active) continue;
@@ -178,7 +191,7 @@ static DSP_HOT void va_block(float *mono)
         /* Tonhöhe */
         float f1 = note_hz((float)v->note + pitch_mod);
         float f2 = f1 * K.ratio2;
-        float dt1 = fminf(f1 / SR, 0.45f), dt2 = fminf(f2 / SR, 0.45f);
+        float dt1 = fminf(f1 / SR, 0.45f) * osr, dt2 = fminf(f2 / SR, 0.45f) * osr;
         float idt1 = 1.f / dt1, idt2 = 1.f / dt2;
 
         /* Filter (TPT/ZDF State Variable Filter, Zavalishin/Simper) */
@@ -186,14 +199,14 @@ static DSP_HOT void va_block(float *mono)
                                        + p[P_LFO_FILTER] * lfo
                                        + p[P_KEYTRACK] * ((float)v->note - 60.f) / 12.f);
         fc = clampf(fc, 20.f, 0.45f * SR);
-        float g  = tanf(PI_F * fc / SR), k = K.k;
+        float g  = tanf(PI_F * fc / SR * osr), k = K.k;
         float a1 = 1.f / (1.f + g * (g + k)), a2 = g * a1, a3 = g * a2;
 
         float target = v->aenv.level * v->velgain;
-        float astep = (target - v->amp) * (1.f / CTRL_DIV);
+        float astep = (target - v->amp) * ainv;
 
         float ph1 = v->ph1, ph2 = v->ph2, ic1 = v->ic1, ic2 = v->ic2, amp = v->amp;
-        for (int i = 0; i < CTRL_DIV; i++) {
+        for (int i = 0; i < N; i++) {
             float x = K.mix1 * osc(K.w1, ph1, dt1, idt1, K.pw) + K.mix2 * osc(K.w2, ph2, dt2, idt2, K.pw);
             if (K.noise > 0.f) x += K.noise * rnd();
             if (K.drive > 0.f) x = softclip(x * K.drv_pre) * K.drv_post;
@@ -208,10 +221,11 @@ static DSP_HOT void va_block(float *mono)
             float y = (K.ft == 0) ? v2 : (K.ft == 1) ? v1 * k : x - k * v1 - v2;
 
             amp += astep;
-            mono[i] += y * amp;
+            dst[i] += y * amp;
         }
         v->ph1 = ph1; v->ph2 = ph2; v->ic1 = ic1; v->ic2 = ic2; v->amp = amp;
     }
+    if (hq) hb2_decim_add(&s_hb, s_os, mono, CTRL_DIV);
 }
 
 const engine_t eng_va = {

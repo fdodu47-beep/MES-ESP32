@@ -100,12 +100,13 @@ static void setup_modes(voice_t *v, const float *p, int model, float f0)
 
 static void pl_note_on(uint8_t note, uint8_t vel, const float *p)
 {
+    const int NV = vlim(VOICES);
     int idx = -1;
-    for (int i = 0; i < VOICES && idx < 0; i++) if (s_v[i].active && s_v[i].note == note) idx = i;
-    for (int i = 0; i < VOICES && idx < 0; i++) if (!s_v[i].active) idx = i;
+    for (int i = 0; i < NV && idx < 0; i++) if (s_v[i].active && s_v[i].note == note) idx = i;
+    for (int i = 0; i < NV && idx < 0; i++) if (!s_v[i].active) idx = i;
     if (idx < 0) {
         float best = 1e9f;
-        for (int i = 0; i < VOICES; i++) if (s_v[i].level < best) { best = s_v[i].level; idx = i; }
+        for (int i = 0; i < NV; i++) if (s_v[i].level < best) { best = s_v[i].level; idx = i; }
     }
     voice_t *v = &s_v[idx];
     float *buf = v->buf;

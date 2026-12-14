@@ -68,6 +68,7 @@ static void ch_trigger(voice_t *v, uint8_t note, uint8_t vel, const float *p)
 
 static void ch_note_on(uint8_t note, uint8_t vel, const float *p)
 {
+    const int NV = vlim(VOICES);
     bool any = s_ns.cnt > 0;
     ns_push(&s_ns, note, vel);
     if ((int)p[CH_ARP]) {
@@ -76,11 +77,11 @@ static void ch_note_on(uint8_t note, uint8_t vel, const float *p)
         return;
     }
     int idx = -1;
-    for (int i = 0; i < VOICES && idx < 0; i++) if (s_v[i].active && s_v[i].note == note) idx = i;
-    for (int i = 0; i < VOICES && idx < 0; i++) if (!s_v[i].active) idx = i;
+    for (int i = 0; i < NV && idx < 0; i++) if (s_v[i].active && s_v[i].note == note) idx = i;
+    for (int i = 0; i < NV && idx < 0; i++) if (!s_v[i].active) idx = i;
     if (idx < 0) {
         uint32_t oldest = UINT32_MAX;
-        for (int i = 0; i < VOICES; i++) if (s_v[i].age < oldest) { oldest = s_v[i].age; idx = i; }
+        for (int i = 0; i < NV; i++) if (s_v[i].age < oldest) { oldest = s_v[i].age; idx = i; }
     }
     ch_trigger(&s_v[idx], note, vel, p);
 }

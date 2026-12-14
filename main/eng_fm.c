@@ -78,17 +78,18 @@ static inline float wave(int w, float t)
 
 static void fm_note_on(uint8_t note, uint8_t vel, const float *p)
 {
+    const int NV = vlim(SYNTH_MAX_VOICES);
     int idx = -1;
-    for (int i = 0; i < SYNTH_MAX_VOICES && idx < 0; i++) if (s_v[i].active && s_v[i].note == note) idx = i;
-    for (int i = 0; i < SYNTH_MAX_VOICES && idx < 0; i++) if (!s_v[i].active) idx = i;
+    for (int i = 0; i < NV && idx < 0; i++) if (s_v[i].active && s_v[i].note == note) idx = i;
+    for (int i = 0; i < NV && idx < 0; i++) if (!s_v[i].active) idx = i;
     if (idx < 0) {
         uint32_t oldest = UINT32_MAX;
-        for (int i = 0; i < SYNTH_MAX_VOICES; i++)
+        for (int i = 0; i < NV; i++)
             if (!s_v[i].held && s_v[i].age < oldest) { oldest = s_v[i].age; idx = i; }
     }
     if (idx < 0) {
         uint32_t oldest = UINT32_MAX;
-        for (int i = 0; i < SYNTH_MAX_VOICES; i++) if (s_v[i].age < oldest) { oldest = s_v[i].age; idx = i; }
+        for (int i = 0; i < NV; i++) if (s_v[i].age < oldest) { oldest = s_v[i].age; idx = i; }
     }
     voice_t *v = &s_v[idx];
     if (!v->active) {
@@ -153,6 +154,10 @@ static void fm_prepare(const float *p, const synth_ctx_t *c)
     K.bend = c->bend;
 }
 
+static float    s_os[2 * CTRL_DIV];   /* Qualitätsstufe: doppelte Rate */
+static hb2_t    s_hb;
+static bool     s_hq_on;
+
 static DSP_HOT void fm_block(float *mono)
 {
     s_lfo_ph += K.p[FM_LFO_RATE] / CTRL_RATE;
@@ -160,6 +165,15 @@ static DSP_HOT void fm_block(float *mono)
     float lfo = sine_lu(s_lfo_ph);
     float trem = 1.f - K.lfo_amp * (1.f + lfo);
     float pitch = K.bend + lfo * K.lfo_pitch;
+
+    /* Qualitätsstufe (nur bei 1–2 Stimmen): 2-fach überabgetastet, weniger Aliasing bei hohem Index */
+    const bool hq = g_hq;
+    if (hq != s_hq_on) { memset(&s_hb, 0, sizeof(s_hb)); s_hq_on = hq; }
+    const int   N    = hq ? 2 * CTRL_DIV : CTRL_DIV;
+    const float osr  = hq ? 0.5f : 1.f;
+    const float ainv = hq ? 0.5f / CTRL_DIV : 1.f / CTRL_DIV;
+    float *dst = mono;
+    if (hq) { memset(s_os, 0, sizeof(s_os)); dst = s_os; }
 
     for (int vi = 0; vi < SYNTH_MAX_VOICES; vi++) {
         voice_t *v = &s_v[vi];
@@ -175,8 +189,8 @@ static DSP_HOT void fm_block(float *mono)
             /* Träger: Lautstärke; Modulator: Index in Perioden (bis ca. 2,2) */
             float target = car ? v->env[k].level * K.lvl[k] * v->velgain * K.norm * trem
                                : v->env[k].level * K.lvl[k] * K.lvl[k] * 2.2f * v->modvel;
-            step[k] = (target - v->amp[k]) * (1.f / CTRL_DIV);
-            dt[k] = fminf(f0 * K.ratio[k] / SR, 0.49f);
+            step[k] = (target - v->amp[k]) * ainv;
+            dt[k] = fminf(f0 * K.ratio[k] / SR, 0.49f) * osr;
         }
         if (!alive) { v->active = false; continue; }
 
@@ -184,7 +198,7 @@ static DSP_HOT void fm_block(float *mono)
         float a1 = v->amp[0], a2 = v->amp[1], a3 = v->amp[2], a4 = v->amp[3];
         float fb1 = v->fb1, fb2 = v->fb2, e4 = v->env[3].level;
         const int *w = K.wave;
-        for (int i = 0; i < CTRL_DIV; i++) {
+        for (int i = 0; i < N; i++) {
             a1 += step[0]; a2 += step[1]; a3 += step[2]; a4 += step[3];
             float r4 = wave(w[3], p4 + 8.f + K.fb * (fb1 + fb2));
             fb2 = fb1; fb1 = r4 * e4;
@@ -211,12 +225,14 @@ static DSP_HOT void fm_block(float *mono)
             p2 += dt[1]; if (p2 >= 1.f) p2 -= 1.f;
             p3 += dt[2]; if (p3 >= 1.f) p3 -= 1.f;
             p4 += dt[3]; if (p4 >= 1.f) p4 -= 1.f;
-            mono[i] += out;
+            dst[i] += out;
         }
         v->ph[0] = p1; v->ph[1] = p2; v->ph[2] = p3; v->ph[3] = p4;
         v->amp[0] = a1; v->amp[1] = a2; v->amp[2] = a3; v->amp[3] = a4;
         v->fb1 = fb1; v->fb2 = fb2;
     }
+
+    if (hq) hb2_decim_add(&s_hb, s_os, mono, CTRL_DIV);
 
     /* Gleichanteil der Abs/Quarter-Wellen entfernen */
     for (int i = 0; i < CTRL_DIV; i++) {
