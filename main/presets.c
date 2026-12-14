@@ -10,6 +10,7 @@
 #include "freertos/semphr.h"
 #include "synth.h"
 #include "presets.h"
+#include "seq.h"
 
 static const char *TAG = "presets";
 #define NVS_NS     "mes_presets"
@@ -195,7 +196,7 @@ bool preset_get_name(int index, char *buf, int len)
 /* ------------------------------------------------------------------ */
 static uint8_t  s_last[PRESET_BANKS];   /* Platz je Bank, 0xFF = noch keiner */
 static bool     s_last_ok, s_last_dirty;
-static uint32_t s_last_ms;
+static uint32_t s_last_ms, s_quiet_ms;
 static int      s_eng_seen = -1, s_eng_wait;
 
 static void last_init(void)
@@ -233,7 +234,10 @@ int preset_poll(uint32_t now_ms)
             s_eng_seen = e; s_eng_wait = 0;
         }
     }
-    if (s_last_dirty && now_ms - s_last_ms > 2000) {   /* gebündelt speichern, schont den Flash */
+    /* Ein Flash-Schreibvorgang hält den Cache an und damit kurz auch den Audio-Task (Spitzen bis über 200 %).
+     * Deshalb nur speichern, wenn seit 3 s nichts klingt und der Sequencer steht. */
+    if (synth_active_voices() > 0 || seq_is_playing()) s_quiet_ms = now_ms;
+    if (s_last_dirty && now_ms - s_last_ms > 2000 && now_ms - s_quiet_ms > 3000) {
         s_last_dirty = false;
         nvs_handle_t h;
         if (nvs_open(NVS_NS, NVS_READWRITE, &h) == ESP_OK) {
