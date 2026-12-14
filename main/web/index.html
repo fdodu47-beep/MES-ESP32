@@ -403,6 +403,7 @@ svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
   <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
   <p class="hint" id="fwInfo"></p>
   <p class="hint">Drehknöpfe: ziehen nach oben/unten oder Mausrad, Umschalt-Taste = fein. Doppelklick setzt einen Regler auf den Standardwert zurück. Die kleinen Zahlen sind die MIDI-CC-Nummern, CC 3 wählt die Engine. MIDI: Bank Select (CC 0 = Engine-Nummer 0–12) und Program Change 0–127 wählen die Presets. Leertaste startet/stoppt den Sequencer.</p>
+  <div style="display:flex;justify-content:flex-end;margin-top:8px"><button id="setClose2">Schließen</button></div>
 </dialog>
 
 <dialog id="dlgBank">
@@ -984,7 +985,7 @@ $('panic').onclick=()=>sendNow('panic');
 /* ---------- Einstellungen ---------- */
 let wifi={};
 $('settings').onclick=()=>{swLoad();$('wifiInfo').textContent=wifi.mode=='ap'?`Access-Point-Modus: Netz „${wifi.ssid}“, Adresse http://${wifi.ip}`:`Verbunden mit „${wifi.ssid}“ · http://${wifi.ip} · http://${wifi.host}`;$('dlgSet').showModal()};
-$('setClose').onclick=()=>$('dlgSet').close();
+$('setClose').onclick=()=>$('dlgSet').close();$('setClose2').onclick=()=>$('dlgSet').close();
 $('langSel').value=LANG;$('langSel').onchange=e=>{try{localStorage.setItem('mesLang',e.target.value)}catch(x){}location.reload()};
 $('wifiSave').onclick=()=>{const s=$('ssid').value.trim();if(!s){toast('Bitte WLAN-Name eingeben');return}sendNow(`wifi ${s}\t${$('pass').value}`)};
 $('wifiForget').onclick=()=>{if(confirm('WLAN-Zugang löschen und im Access-Point-Modus neu starten?'))sendNow('wififorget')};

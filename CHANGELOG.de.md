@@ -8,6 +8,9 @@ Weboberfläche (Kopfzeile und ⚙ Einstellungen), im Startprotokoll über die CO
 Schema: **Haupt.Neben.Korrektur**. Neue Funktionen erhöhen die mittlere Zahl, reine Fehlerbehebungen die letzte.
 Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die Hauptnummer 0.
 
+## 0.15.2 – 14.12.2026
+- **Weboberfläche:** Der Einstellungen-Dialog (⚙) hat jetzt unten einen Schließen-Knopf wie die anderen Fenster.
+
 ## 0.15.1 – 14.12.2026
 - **Weboberfläche:** Engine- und Preset-Listen blieben mit 0.15.0 leer. Ursache war sehr wahrscheinlich zu wenig zusammenhängender interner Speicher für die Statusantwort (`/api/state`, 32 KB), seit MES-Swarm Empfangspuffer und Task dazukamen. Große Antwortpuffer des Webservers und der Empfangspuffer von MES-Swarm liegen jetzt im PSRAM; die Oberfläche fragt den Status bei einem Fehler bis zu dreimal nach.
 

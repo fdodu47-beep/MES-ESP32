@@ -8,6 +8,9 @@ The current version number is in the file `VERSION`. It is built into the firmwa
 Scheme: **major.minor.patch**. New features increase the middle number, pure bug fixes the last one.
 The major number stays 0 until the hardware (panel, enclosure) is fully built and tested.
 
+## 0.15.2 – 2026-12-14
+- **Web interface:** the settings dialog (⚙) now has a close button at the bottom like the other windows.
+
 ## 0.15.1 – 2026-12-14
 - **Web interface:** engine and preset lists stayed empty with 0.15.0. Most likely cause: not enough contiguous internal memory for the status response (`/api/state`, 32 KB) since MES-Swarm added its receive buffer and task. Large response buffers of the web server and the MES-Swarm receive buffer now live in PSRAM; the interface retries loading the status up to three times.
 
