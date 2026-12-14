@@ -8,7 +8,7 @@ Weboberfläche (Kopfzeile und ⚙ Einstellungen), im Startprotokoll über die CO
 Schema: **Haupt.Neben.Korrektur**. Neue Funktionen erhöhen die mittlere Zahl, reine Fehlerbehebungen die letzte.
 Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die Hauptnummer 0.
 
-## 0.17.0 – 14.12.2026
+## 0.19.0 – 14.12.2026
 - **Schwarm-Musik (ESP32-S3):** MES-Geräte antworten einander. Jedes Gerät im Verbund meldet die Noten, die es spielt (Sequencer, Arpeggiator, Klaviatur, MIDI); Geräte mit eingeschalteter Antwort spielen darauf eine eigene Stimme. Einstellungen unter ⚙ → MES-Swarm → Schwarm-Musik:
   - **Charakter:** Echo (gleicher Ton, später), Harmonie (Terz, Quinte, Sexte oder Oktave darüber), Gegenstimme (Gegenbewegung nach unten auf dem „und“) oder Rhythmus (kurzes Motiv aus Grundton und Quinte).
   - **Wahrscheinlichkeit** (Pausen), **Verzögerung** in Sechzehnteln (1–16), **Oktavlage** (−2 bis +2 Oktaven), **Antwortketten** (Antworten auf Antworten, bis zur dritten Generation; jede Generation leiser, damit Ketten ausklingen).

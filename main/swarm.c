@@ -59,7 +59,7 @@ static const char *TAG = "swarm";
 typedef struct {
     uint32_t magic;
     uint8_t  on, role, group, prio, mode, send, accept, _r;
-    /* ab 0.17.0: Schwarm-Musik */
+    /* ab 0.19.0: Schwarm-Musik */
     uint8_t  resp, character, prob, delay, depth, root, scale;
     int8_t   octave;
 } swarm_cfg_t;

@@ -82,7 +82,7 @@ Items in priorities 2 and 3 are suggestions.
   - controls in the web interface (character per device, e.g. "echo", "harmony", "counter-voice") and a start impulse
     from the leader or from a played note.
   Done: answer logic with echo, harmony, counter-voice and rhythm, probability, delay, octave, answer chains up to
-  the third generation, shared key from the leader, settings in the web interface (0.17.0, ESP32-S3).
+  the third generation, shared key from the leader, settings in the web interface (0.19.0, ESP32-S3).
   Next: a start impulse from the leader (generative seed without a played note), density limit per bar, answers
   with their own engine or preset per device, test with three devices.
 - [ ] **MES as a controller for VCV Rack**

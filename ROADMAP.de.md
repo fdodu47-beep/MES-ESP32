@@ -86,7 +86,7 @@ Punkte in Priorität 2 und 3 sind Vorschläge.
   - Bedienung in der Weboberfläche (Charakter je Gerät, z. B. „Echo“, „Harmonie“, „Gegenstimme“) und ein Startimpuls
     vom Leiter oder von einer gespielten Note.
   Erledigt: Antwortlogik mit Echo, Harmonie, Gegenstimme und Rhythmus, Wahrscheinlichkeit, Verzögerung, Oktavlage,
-  Antwortketten bis zur dritten Generation, gemeinsame Tonart vom Leiter, Einstellungen in der Weboberfläche (0.17.0,
+  Antwortketten bis zur dritten Generation, gemeinsame Tonart vom Leiter, Einstellungen in der Weboberfläche (0.19.0,
   ESP32-S3).
   Als Nächstes: Startimpuls vom Leiter (generativer Keim ohne gespielte Note), Dichtegrenze je Takt, eigene Engine
   oder eigenes Preset für Antworten, Test mit drei Geräten.

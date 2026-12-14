@@ -254,7 +254,7 @@ Was der Schwarm macht:
   Gerät mit ihrem eigenen Pattern.
 - **Fernsteuerung:** Mit „Als Leiter Klang, Preset und Pattern an die Folger senden“ übernehmen die Folger Preset,
   Pattern und alle Reglerstände des Leiters (nur bei gleicher Firmware-Version bis auf die letzte Stelle).
-- **Schwarm-Musik** (ab 0.17.0, an jedem Gerät einstellen): Mit „Auf die Noten der anderen Geräte antworten“ spielt
+- **Schwarm-Musik** (ab 0.19.0, an jedem Gerät einstellen): Mit „Auf die Noten der anderen Geräte antworten“ spielt
   ein Gerät eine eigene Stimme zu dem, was die anderen spielen. *Charakter* wählt Echo, Harmonie, Gegenstimme oder
   Rhythmus; *Wahrscheinlichkeit* lässt Platz für Pausen, *Verzögerung* legt fest, wie viele Sechzehntel später die
   Antwort kommt, *Oktavlage* verschiebt sie um Oktaven, und *Antwortketten* erlaubt Antworten auf Antworten (bis zur
