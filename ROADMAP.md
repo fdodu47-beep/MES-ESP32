@@ -50,6 +50,7 @@ Items in priorities 2 and 3 are suggestions.
   3. Later: vocoder (8–12 bands) and a sampler (recordings in PSRAM as oscillator or granular source).
 - [ ] **MIDI in/out via UART1** (GPIO 17/18, 31 250 baud), as 5-pin DIN or 3.5 mm TRS type A – same circuit, choice of
   socket only. Incoming notes like USB MIDI; outgoing sequencer/arpeggiator notes; optional software thru.
+  Hardware draft (schematic, stripboard, parts list): [docs/MIDI.md](docs/MIDI.md).
 - [ ] **CV/gate (optional, for analogue gear and Eurorack)**
   - Simple first stage: clock/gate in and out (GPIO via transistor/voltage divider), so the sequencer can follow or
     drive external gear.

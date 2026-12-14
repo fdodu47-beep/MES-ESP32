@@ -51,7 +51,7 @@ Punkte in Priorität 2 und 3 sind Vorschläge.
   3. Später: Vocoder (8–12 Bänder) und Sampler (Aufnahmen im PSRAM als Oszillator oder Granular-Quelle).
 - [ ] **MIDI-In/Out über UART1** (GPIO 17/18, 31 250 Baud), als 5-polige DIN-Buchse oder 3,5-mm-Klinke TRS Typ A –
   gleiche Schaltung, nur andere Buchse. Eingehende Noten wie USB-MIDI; ausgehend Sequencer- und Arp-Noten; optional
-  Software-Thru.
+  Software-Thru. Hardware-Entwurf (Schaltplan, Streifenraster, Teileliste): [docs/MIDI.de.md](docs/MIDI.de.md).
 - [ ] **CV/Gate (optional, für analoge Geräte und Eurorack)**
   - Einfache erste Stufe: Clock/Gate ein und aus (GPIO über Transistor bzw. Spannungsteiler), damit der Sequencer
     externen Geräten folgen oder sie antreiben kann.
