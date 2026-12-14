@@ -261,7 +261,7 @@ static void ui_task(void *arg)
         /* Engine-Wechsel ohne Preset: zuletzt gewähltes Preset der Engine laden (sonst Platz 1) */
         int pl = preset_poll(t);
         if (pl >= 0) {
-            char msg[16];
+            char msg[24];
             snprintf(msg, sizeof(msg), "preset %d", pl);
             web_broadcast(msg);
         }
