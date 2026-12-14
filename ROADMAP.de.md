@@ -2,7 +2,7 @@
 
 **Deutsch** · [English](ROADMAP.md)
 
-Stand: 14.12.2026 · aktuelle Version: 0.15.0
+Stand: 14.12.2026 · aktuelle Version: 0.17.0
 
 Geplante Funktionen, gruppiert nach Nutzen. Die Reihenfolge innerhalb der Prioritäten ist ein Vorschlag.
 Erledigte Punkte werden abgehakt und mit der Version vermerkt, in der sie umgesetzt wurden.

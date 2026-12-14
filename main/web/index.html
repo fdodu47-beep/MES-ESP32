@@ -984,7 +984,7 @@ $('panic').onclick=()=>sendNow('panic');
 
 /* ---------- Einstellungen ---------- */
 let wifi={};
-$('settings').onclick=()=>{swLoad();$('wifiInfo').textContent=wifi.mode=='ap'?`Access-Point-Modus: Netz „${wifi.ssid}“, Adresse http://${wifi.ip}`:`Verbunden mit „${wifi.ssid}“ · http://${wifi.ip} · http://${wifi.host}`;$('dlgSet').showModal()};
+$('settings').onclick=()=>{swLoad();$('wifiInfo').textContent=wifi.mode=='ap'?`Access-Point-Modus: Netz „${wifi.ssid}“, Adresse http://${wifi.ip}`:`Verbunden mit „${wifi.ssid}“ · http://${wifi.ip} · http://${wifi.host}${wifi.alias?` · http://${wifi.alias}`:''}`;$('dlgSet').showModal()};
 $('setClose').onclick=()=>$('dlgSet').close();$('setClose2').onclick=()=>$('dlgSet').close();
 $('langSel').value=LANG;$('langSel').onchange=e=>{try{localStorage.setItem('mesLang',e.target.value)}catch(x){}location.reload()};
 $('wifiSave').onclick=()=>{const s=$('ssid').value.trim();if(!s){toast('Bitte WLAN-Name eingeben');return}sendNow(`wifi ${s}\t${$('pass').value}`)};

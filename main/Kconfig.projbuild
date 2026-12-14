@@ -9,16 +9,34 @@ menu "MES Multi-Engine Synth"
         default ""
 
     config SYNTH_AP_SSID
-        string "Name des eigenen Access Points"
-        default "MES-Synth"
+        string "Name des eigenen Access Points (ohne Gerätekennung)"
+        default "MES"
+
+    config SYNTH_AP_SSID_UNIQUE
+        bool "Gerätekennung an den Access-Point-Namen hängen (z. B. MES-129C)"
+        default y
+        help
+            Hängt die letzten 4 Hex-Stellen der MAC-Adresse an, damit mehrere Geräte bei der
+            Erstinbetriebnahme unterscheidbar sind. Dieselbe Kennung steht im Swarm-Namen und in
+            der Adresse http://<hostname>-xxxx.local.
 
     config SYNTH_AP_PASSWORD
         string "Passwort des Access Points (mind. 8 Zeichen, leer = offen)"
         default "synth1234"
 
     config SYNTH_HOSTNAME
-        string "Hostname (Oberfläche unter http://<hostname>.local)"
+        string "Hostname (Oberfläche unter http://<hostname>-xxxx.local)"
         default "mes"
+        help
+            Jedes Gerät meldet sich per mDNS als <hostname>-xxxx.local (xxxx = letzte 4 Hex-Stellen
+            der MAC-Adresse, z. B. mes-129c.local).
+
+    config SYNTH_MDNS_ALIAS
+        bool "Zusätzlich unter http://<hostname>.local antworten"
+        default y
+        help
+            Bequemer Kurzname für den Betrieb mit einem Gerät. Bei mehreren Geräten im selben Netz
+            ist er nicht eindeutig; dann die Adresse mit Gerätekennung verwenden.
 
     config SYNTH_DSP_IRAM
         bool "Zeitkritischen Klangcode ins interne RAM (IRAM) legen"

@@ -19,6 +19,11 @@ The major number stays 0 until the hardware (panel, enclosure) is fully built an
 - Audio task stack 6 KB (was 4 KB), since the effects now keep block buffers on the stack.
 - **Internal RAM:** the IRAM for the sound code costs about 16 KB of internal RAM. To compensate, the MES mini prefers PSRAM for the Wi-Fi and network stack buffers (`CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP`). The IRAM placement can be switched off with `SYNTH_DSP_IRAM` in menuconfig.
 
+## 0.17.0 – 2026-12-14
+- **Unique Wi-Fi names per device:** the access point for first setup is now called "MES-XXXX" instead of "MES-Synth", with the last 4 hex digits of the MAC address (e.g. "MES-129C", the same ID as in the swarm name "mes-129c"). Several devices can now be set up at the same time. Password unchanged: `synth1234`.
+- **Own mDNS address per device:** each device announces itself as `http://mes-xxxx.local` (e.g. `http://mes-129c.local`) and uses this name towards the router (DHCP). Previously all devices were called `mes.local`; with several devices on the network the mDNS service then renamed one to `mes-2.local` or similar. `http://mes.local` remains as a short name but is only unique with one device on the network. The settings dialog (⚙) shows both addresses.
+- **menuconfig:** new switches "append device ID to the access point name" and "also answer at http://<hostname>.local" (both on). Default access point name is now `MES`.
+
 ## 0.16.0 – 2026-12-14
 - **Web interface:** the effects (drive & chorus, delay, reverb) and master (velocity, pitch bend range, volume) have their own "Effects" tab next to synth, arpeggiator & play aids and sequencer, and like those can be opened in their own window (↗). The synth page now shows only the engine panel. Direct link: `http://mes.local/#fx`.
 
