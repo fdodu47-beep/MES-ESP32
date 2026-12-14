@@ -2,7 +2,7 @@
 
 Entwurf · [English](CV-GATE.md)
 
-Eine Zusatzplatine, die MES mini (ESP32-S3) über den vorhandenen I²C-Bus und sechs freie GPIOs mit Modularsystemen verbindet. Sie läuft am USB-Netz des ESP32 oder am Eurorack-Bus und lässt sich komplett auf Lochraster aufbauen. Die Schaltung ist berechnet, aber noch nicht aufgebaut.
+Eine Zusatzplatine, die MES mini (ESP32-S3) oder MES pro (ESP32-P4) über den vorhandenen I²C-Bus und sechs freie GPIOs mit Modularsystemen verbindet. Sie läuft am USB-Netz des ESP32 oder am Eurorack-Bus und lässt sich komplett auf Lochraster aufbauen. Die Schaltung ist berechnet, aber noch nicht aufgebaut.
 
 ![Blockschaltbild](cv-gate/block.svg)
 
@@ -42,6 +42,24 @@ Beide Quellen speisen über Schottky-Dioden dieselben Schienen. JP1 schaltet den
 | 11 / 12 | Gate In 1 / 2 | GPIO15 / GPIO16 |
 
 I²C-Adressen: MCP4728 0x60, ADS1115 0x48. Die Pins kollidieren nicht mit Display (GPIO9–14), LEDs (GPIO38/48) und dem geplanten MIDI-UART (GPIO17/18).
+
+#### Belegung für MES pro (ESP32-P4)
+
+Die Platine funktioniert unverändert auch mit dem Waveshare ESP32-P4-WIFI6-Touch-LCD-4.3. Nur das Kabel und die Pins in der Firmware ändern sich. Die Belegung der 40-poligen Stiftleiste ist anders als beim S3, daher braucht es ein Dupont-Kabel oder ein kleines Adapterplättchen (2×20-Buchse auf 2×6-Stecker).
+
+| J2 | Signal | P4-Stiftleiste |
+| --- | --- | --- |
+| 1 | 3V3 | Pin 2 |
+| 2 / 4 | GND | Pin 5 / Pin 10 |
+| 3 | 5V | Pin 1 |
+| 5 / 6 | SDA / SCL | Pin 4 (GPIO7) / Pin 6 (GPIO8) |
+| 7 / 8 | Gate Out 1 / 2 | Pin 15 (GPIO21) / Pin 17 (GPIO22) |
+| 9 / 10 | Gate Out 3 / 4 | Pin 16 (GPIO28) / Pin 20 (GPIO29) |
+| 11 / 12 | Gate In 1 / 2 | Pin 22 (GPIO30) / Pin 24 (GPIO31) |
+
+- GPIO34–38 sind Strapping-Pins des P4 (GPIO35 = BOOT-Taste) und bleiben frei, damit Gates den Start nicht stören.
+- Frei bleiben GPIO2–5, 32 und 46–52 für die I²S-Leitungen der [Audio-Erweiterung](AUDIO-EXTENSION.de.md) und MIDI über UART. Pin 21/23 (GPIO24/25) und 25/27 sind USB.
+- Der I²C-Bus auf GPIO7/8 ist mit Touch-Controller GT911 (0x5D oder 0x14), Codec ES8311 (0x18) und ggf. Kamera (0x36) geteilt; DAC und ADC kollidieren damit nicht. Den Bus per I²C-Scan prüfen: Der ES7210 kann je nach Bestückung auf 0x40–0x43 liegen, also auch auf 0x41 wie der 8Encoder.
 
 ### CV-Ausgang unipolar 0–10 V
 

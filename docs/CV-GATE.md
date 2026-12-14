@@ -2,7 +2,7 @@
 
 Draft · [Deutsch](CV-GATE.de.md)
 
-An add-on board that connects MES mini (ESP32-S3) to modular systems through the existing I²C bus and six free GPIOs. It runs from the ESP32's USB supply or from the Eurorack bus and can be built entirely on perfboard. The circuit is calculated but has not been built yet. Labels inside the drawings are in German.
+An add-on board that connects MES mini (ESP32-S3) or MES pro (ESP32-P4) to modular systems through the existing I²C bus and six free GPIOs. It runs from the ESP32's USB supply or from the Eurorack bus and can be built entirely on perfboard. The circuit is calculated but has not been built yet. Labels inside the drawings are in German.
 
 ![Block diagram](cv-gate/block.svg)
 
@@ -42,6 +42,24 @@ Both sources feed the same rails through Schottky diodes. JP1 enables the DC/DC 
 | 11 / 12 | Gate in 1 / 2 | GPIO15 / GPIO16 |
 
 I²C addresses: MCP4728 0x60, ADS1115 0x48. The pins don't clash with the display (GPIO9–14), LEDs (GPIO38/48) or the planned MIDI UART (GPIO17/18).
+
+#### Pinout for MES pro (ESP32-P4)
+
+The board works unchanged with the Waveshare ESP32-P4-WIFI6-Touch-LCD-4.3. Only the cable and the firmware pins change. The 40-pin header is laid out differently from the S3, so use Dupont wires or a small adapter (2×20 socket to 2×6 header).
+
+| J2 | Signal | P4 header |
+| --- | --- | --- |
+| 1 | 3V3 | pin 2 |
+| 2 / 4 | GND | pin 5 / pin 10 |
+| 3 | 5V | pin 1 |
+| 5 / 6 | SDA / SCL | pin 4 (GPIO7) / pin 6 (GPIO8) |
+| 7 / 8 | Gate out 1 / 2 | pin 15 (GPIO21) / pin 17 (GPIO22) |
+| 9 / 10 | Gate out 3 / 4 | pin 16 (GPIO28) / pin 20 (GPIO29) |
+| 11 / 12 | Gate in 1 / 2 | pin 22 (GPIO30) / pin 24 (GPIO31) |
+
+- GPIO34–38 are P4 strapping pins (GPIO35 = BOOT button) and stay free so gates can't disturb boot.
+- GPIO2–5, 32 and 46–52 stay free for the I²S lines of the [audio extension](AUDIO-EXTENSION.md) and MIDI over UART. Pins 21/23 (GPIO24/25) and 25/27 are USB.
+- The I²C bus on GPIO7/8 is shared with the GT911 touch controller (0x5D or 0x14), the ES8311 codec (0x18) and the camera if fitted (0x36); the DAC and ADC don't clash. Run an I²C scan: depending on the board, the ES7210 can sit at 0x40–0x43, possibly 0x41 like the 8Encoder.
 
 ### CV out, unipolar 0–10 V
 
