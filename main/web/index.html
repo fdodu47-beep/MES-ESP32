@@ -396,6 +396,10 @@ svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
   <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
     <button id="logClear">Leeren</button><button id="logSave" class="on">Herunterladen (CSV)</button>
   </div>
+  <p class="hint">Leistungstest: spielt selbst Leerlauf, zwei Klänge je Engine (darunter der rechenintensivste Werksklang) mit einem 6-Ton-Akkord und den Sequencer durch (ca. 7 Minuten), zeichnet dabei auf und lädt am Ende die CSV-Datei herunter. Vorher USB-Audio am Rechner öffnen (z. B. DAW), damit auch die Reserve gemessen wird; diesen Tab offen lassen.</p>
+  <div style="display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap">
+    <span class="hint" id="ptInfo" style="margin:0"></span><button id="ptRun">Leistungstest starten</button>
+  </div>
   <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
   <h3>Firmware-Update</h3>
   <p class="hint" id="otaInfo">Installiert: –</p>
@@ -607,6 +611,9 @@ const EN={
 'Jedes Gerät meldet die Noten, die es spielt (Sequencer, Arpeggiator, Klaviatur, MIDI). Geräte mit eingeschalteter Antwort spielen darauf eine eigene Stimme, im Raster des gemeinsamen Takts, wenn der Sequencer läuft. Antworten werden ebenfalls gemeldet; „Antwortketten“ legt fest, wie weit das weitergeht. Mit Wahrscheinlichkeit unter 100 % bleibt Platz für Pausen.':'Every device reports the notes it plays (sequencer, arpeggiator, keyboard, MIDI). Devices with answering switched on play their own voice in response, on the grid of the shared clock when the sequencer is running. Answers are reported too; “Answer chains” sets how far this goes. A probability below 100 % leaves room for rests.','Aufzeichnen (jede Sekunde CPU, Reserve, Stimmen, Engine, Preset)':'Record (CPU, reserve, voices, engine, preset every second)',
 'Aus. Das Protokoll bleibt nur in diesem Browser-Tab und wird erst beim Herunterladen als Datei gespeichert.':'Off. The log stays in this browser tab and is only saved as a file when you download it.',
 'Leeren':'Clear','Herunterladen (CSV)':'Download (CSV)','Das Protokoll ist leer':'The log is empty',
+'Leistungstest: spielt selbst Leerlauf, zwei Klänge je Engine (darunter der rechenintensivste Werksklang) mit einem 6-Ton-Akkord und den Sequencer durch (ca. 7 Minuten), zeichnet dabei auf und lädt am Ende die CSV-Datei herunter. Vorher USB-Audio am Rechner öffnen (z. B. DAW), damit auch die Reserve gemessen wird; diesen Tab offen lassen.':
+ 'Performance test: plays idle, two sounds per engine (including the most demanding factory sound) with a 6-note chord and the sequencer by itself (about 7 minutes), records meanwhile and downloads the CSV file at the end. Open USB audio on the computer first (e.g. DAW) so the reserve is measured too; keep this tab open.',
+'Leistungstest starten':'Start performance test','Leistungstest abbrechen':'Cancel performance test','Leistungstest fertig, CSV wird heruntergeladen':'Performance test finished, downloading CSV','Leistungstest abgebrochen':'Performance test cancelled',
 'Firmware-Update':'Firmware update','Nach Update suchen':'Check for updates','Herunterladen und installieren':'Download and install',
 'Datei wählen …':'Choose file …','Installieren':'Install','Installiert: –':'Installed: –','oder':'or',
 'Die Suche fragt bei GitHub nach (dafür braucht der Rechner Internet, im Access-Point-Modus also nicht möglich). Alternativ eine Firmware-Datei wählen:':
@@ -739,7 +746,7 @@ const EN_RX=[
  [/^Wiederhergestellt: (\d+) Presets, (\d+) Patterns\.$/,'Restored: $1 presets, $2 patterns.'],
  [/^Bank (\d+) \((.*)\): vorhandene Plätze mit gleicher Nummer werden überschrieben\. Fortfahren\?$/,'Bank $1 ($2): existing slots with the same number will be overwritten. Continue?'],
  [/^Die Datei ist eine Bank für „(.*)“\. Trotzdem in Bank (\d+) \((.*)\) laden\? Parameter mit anderen Namen werden auf Standard gesetzt\.$/,'The file is a bank for “$1”. Load it into bank $2 ($3) anyway? Parameters with other names are set to default.'],
- [/^(\d+): leer$/,'$1: empty'],[/^(\d+)  – leer –$/,'$1  – empty –'],[/^Bank (\d+): (.*)$/,'Bank $1: $2'],
+ [/^(\d+): leer$/,'$1: empty'],[/^Schritt (\d+) von (\d+): (.*)$/,(m,a,b,r)=>`Step ${a} of ${b}: `+r.replace('Leerlauf','idle').replace('Akkord','chord').replace('Sequencer','sequencer')],[/^(\d+)  – leer –$/,'$1  – empty –'],[/^Bank (\d+): (.*)$/,'Bank $1: $2'],
  [/^Pattern auf Platz (\d+) gespeichert(.*)$/,(m,n,r)=>`Pattern saved to slot ${n}`+r.replace('(nur in der Vorschau)','(preview only)')],
  [/^Preset auf Platz (\d+) gespeichert(.*)$/,(m,n,r)=>`Preset saved to slot ${n}`+r.replace('(nur in der Vorschau)','(preview only)')],
  [/^Speicherplatz (\d+) ist leer$/,'Slot $1 is empty'],[/^⚠ (.*)$/,(m,r)=>'⚠ '+tr(r)],
@@ -1151,6 +1158,30 @@ $('logSave').onclick=()=>{if(!LOG.length){toast('Das Protokoll ist leer');return
   const txt=head.join('\n')+'\n'+cols.join(';')+'\n'+LOG.map(r=>r.map(q).join(';')).join('\n')+'\n';
   const d=new Date(),f=`mes-protokoll-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}-${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}.csv`;
   const u=URL.createObjectURL(new Blob(['﻿'+txt],{type:'text/csv;charset=utf-8'}));const l=document.createElement('a');l.href=u;l.download=f;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)};
+/* Leistungstest: läuft im Browser und steuert das Gerät über dieselben Befehle wie die Oberfläche */
+const PT_PRESETS=[[0,127],[128,219,188],[256,257],[384,498],[512,632],[640,705],[768,778],[896,924],[1024,1146],[1152,1262],[1280,1301],[1408,1511],[1536,1623],[1664,1774]];
+const PT_CHORD=[48,55,60,64,67,72];
+let ptRun=false;
+const ptWait=ms=>new Promise(r=>{const t0=Date.now(),iv=setInterval(()=>{if(!ptRun||Date.now()-t0>=ms){clearInterval(iv);r()}},100)});
+async function perfTest(){
+  const steps=[['Leerlauf',async()=>{sendNow('panic');await ptWait(30000)}]];
+  for(const b of PT_PRESETS)for(const n of b)steps.push([`Akkord, Preset ${n}`,async()=>{
+    sendNow('load '+n);await ptWait(1500);
+    sendNow(PT_CHORD.map(k=>`n ${k} 100`).join('\n'));await ptWait(8000);
+    sendNow(PT_CHORD.map(k=>`n ${k} 0`).join('\n'));await ptWait(2500)}]);
+  steps.push(['Sequencer',async()=>{sendNow('seq play');await ptWait(30000);sendNow('seq stop');await ptWait(2000)}]);
+  const prev=cur,was=logOn;
+  ptRun=true;$('ptRun').textContent=tr('Leistungstest abbrechen');
+  LOG=[];logT0=Date.now();if(!logOn){logOn=true;$('logOn').checked=true}logLastEng=-1;logRow('Leistungstest Start');logInfo();
+  for(let i=0;i<steps.length&&ptRun;i++){
+    $('ptInfo').textContent=tr(`Schritt ${i+1} von ${steps.length}: ${steps[i][0]}`);logEvent('Test: '+steps[i][0]);await steps[i][1]()}
+  sendNow('panic');sendNow('seq stop');
+  const ok=ptRun;ptRun=false;$('ptRun').textContent=tr('Leistungstest starten');$('ptInfo').textContent='';
+  logRow(ok?'Leistungstest Ende':'Leistungstest abgebrochen');
+  if(prev>=0)sendNow('load '+prev);
+  if(!was){logOn=false;$('logOn').checked=false}logInfo();
+  if(ok){toast(tr('Leistungstest fertig, CSV wird heruntergeladen'));$('logSave').onclick()}else toast(tr('Leistungstest abgebrochen'))}
+$('ptRun').onclick=()=>{if(ptRun){ptRun=false;return}if(!ws||ws.readyState!=1){toast('Keine Verbindung');return}perfTest()};
 try{if(localStorage.getItem('mesLog')){logOn=true;$('logOn').checked=true;logT0=Date.now();setTimeout(()=>{logRow('Aufzeichnung an');},0)}}catch(e){}
 setTimeout(logInfo,0);
 
