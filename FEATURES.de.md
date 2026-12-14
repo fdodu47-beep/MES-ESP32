@@ -40,6 +40,7 @@ zu jeder Engine stehen im `README.de.md`.
 | **Firmware-Update über WLAN** | Updateprüfung bei GitHub und Einspielen direkt aus der Weboberfläche oder aus einer Datei; zwei App-Bereiche, bei Fehlern läuft die bisherige Firmware weiter; SHA-256-Prüfung, nur MES-Firmware für den jeweiligen Chip (ESP32-S3 bzw. ESP32-P4), automatische Sicherung vorab, Probelauf mit automatischer Rückkehr; Presets, Patterns und WLAN bleiben. |
 | **Bedienpanel (optional)** | M5Stack 8Encoder und 1,3"-Display ST7789, werden beim Start automatisch erkannt. Kontrastreiche Anzeige mit Großansicht des gedrehten Reglers; Farben in der Weboberfläche umkehrbar. Startbild mit DoeKlong-Logo und Firmware-Version. |
 | **MES-Swarm** | Mehrere MES-Geräte per Funk (ESP-NOW, ohne Router) im gemeinsamen Takt: Leiter gibt Tempo, Start/Stopp und Position vor, verteilt Live-Noten (reihum, Layer, Split) und steuert auf Wunsch Preset, Pattern und Regler der Folger. Vorerst nur MES mini (ESP32-S3). |
+| **Schwarm-Musik** | Geräte im Verbund antworten mit eigener Stimme auf die Noten der anderen: Echo, Harmonie, Gegenstimme oder Rhythmus, mit Wahrscheinlichkeit, Verzögerung, Oktavlage und Antwortketten, in gemeinsamer Tonart vom Leiter und im Raster des Schwarm-Takts. |
 | **Vorschau ohne Gerät** | `docs/webinterface-vorschau.html` spielt die echte Klangerzeugung im Browser (WebAssembly). |
 
 ## Diagnose

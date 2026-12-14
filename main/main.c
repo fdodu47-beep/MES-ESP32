@@ -82,11 +82,16 @@ int audio_engine_pct(void)
 static void seq_note_out(uint8_t st, uint8_t n, uint8_t v)
 {
     synth_perf_t p;
-    if (!perf_midi_out()) return;
     synth_get_perf(&p);
-    if (!p.arp_on) usb_midi_send(st, n, v);
+    if (p.arp_on) return;
+    swarm_note_played(st, n, v);          /* MES-Swarm: die anderen Geräte können antworten */
+    if (perf_midi_out()) usb_midi_send(st, n, v);
 }
-static void arp_note_out(uint8_t st, uint8_t n, uint8_t v) { if (perf_midi_out()) usb_midi_send(st, n, v); }
+static void arp_note_out(uint8_t st, uint8_t n, uint8_t v)
+{
+    swarm_note_played(st, n, v);
+    if (perf_midi_out()) usb_midi_send(st, n, v);
+}
 
 /* Pattern-Kette: der Sequencer fordert kurz vor Ende das nächste Pattern an; geladen wird in der UI-Task */
 static volatile int s_chain_req = -1;

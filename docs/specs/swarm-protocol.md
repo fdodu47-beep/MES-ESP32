@@ -2,7 +2,7 @@
 
 > Copy for reference. The authoritative version lives in the [doeklong-common](https://github.com/fdodu47-beep/doeklong-common/tree/main/specs) repository.
 
-Draft 0.2 · [Deutsch](swarm-protocol.de.md)
+Draft 0.3 · [Deutsch](swarm-protocol.de.md)
 
 MES-Swarm links several MES devices (MES mini, MES pro, later also the MES Bridge in VCV Rack) over radio. The devices
 run on the same clock, one device can spread notes across all of them and remote-control the others. **Audio is not
@@ -68,6 +68,8 @@ number it has already seen. Unknown types are ignored.
 | `13` | SYNC_RESP | leader | target (u32), t1 (u64), t2 (u64, leader time on receipt), t3 (u64, leader time when sending) | reply to SYNC_REQ |
 | `20` | NOTE | leader | target (u32, 0 = all), status (u8, MIDI note on/off with channel), note (u8), velocity (u8) | immediately |
 | `21` | VOICEMAP | leader | mode (u8: 0 off, 1 round robin, 2 layer, 3 split), count (u8), per member: ID (u32), voices (u8), lowest note (u8), highest note (u8) | on change and every 5 s |
+| `22` | PLAYED | all | note (u8), velocity (u8, 1–127), generation (u8: 0 = played by a person or the sequencer, 1–3 = answer) | for every note on the device itself plays, sent within 5 ms |
+| `23` | KEY | leader | root (u8, 0 = C … 11 = B), scale (u8: 0 major, 1 minor, 2 dorian, 3 major pentatonic, 4 minor pentatonic, 5 chromatic) | right after VOICEMAP |
 | `30` | PARAM | leader | target (u32), parameter (u16, index as in `synth.h`), value (f32) | on change, at most 30 times per second per parameter |
 | `31` | PRESET | leader | target (u32), engine (u8), bank (u8), slot (u8) | on change |
 | `32` | PATTERN | leader | target (u32), pattern index (u16) | on change |
@@ -106,6 +108,32 @@ The leader receives notes (keyboard, DAW, sequencer, arpeggiator) and spreads th
 
 A note off always goes to the device that received the note on. Note offs are repeated once after 20 ms (flag
 *repeat*), because ESP-NOW broadcasts are not acknowledged. A duplicate note off does no harm.
+
+## Swarm music: devices answer each other
+
+Besides spreading notes, every device can answer what the others play. Each device plays its own voice; the swarm
+becomes a small ensemble.
+
+1. **Listening:** every device reports the notes it plays with PLAYED (keyboard, DAW, sequencer, arpeggiator and its
+   own answers). Note offs are not sent. A device never answers its own packets.
+2. **Key:** the leader sends its key with KEY. Followers use the leader's key; without a leader every device uses its
+   own setting. Answers are always snapped to this scale.
+3. **Answering:** a device with answering switched on rolls against its probability (0–100 %) for every PLAYED it
+   hears. If it answers, it schedules notes according to its character:
+
+   | Character | Answer |
+   | --- | --- |
+   | Echo | the same note after *delay* sixteenths |
+   | Harmony | a third, fifth, sixth or octave above (2, 4, 5 or 7 scale steps), after *delay* |
+   | Counter | two notes moving downwards (2–4 scale steps below, then one more), on the offbeat after *delay* |
+   | Rhythm | a short motif of root, fifth and root on varying sixteenths, starting after *delay* |
+
+   An octave shift of −2 to +2 applies on top. *Delay* is 1–16 sixteenths.
+4. **Timing:** while the swarm clock runs, answers land on the sixteenth grid of the leader (position from the clock
+   model). Without a running clock the device counts sixteenths from the moment it heard the note, at its own tempo.
+5. **Generations:** an answer is reported with PLAYED and generation + 1, so other devices can answer it in turn. A
+   device only answers notes whose generation is below its depth (1–3). Each generation is quieter (85 %, 70 %, 55 %
+   of the velocity, at least 20), so chains fade out and cannot grow without limit.
 
 ## Security
 

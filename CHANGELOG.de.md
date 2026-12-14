@@ -8,6 +8,15 @@ Weboberfläche (Kopfzeile und ⚙ Einstellungen), im Startprotokoll über die CO
 Schema: **Haupt.Neben.Korrektur**. Neue Funktionen erhöhen die mittlere Zahl, reine Fehlerbehebungen die letzte.
 Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die Hauptnummer 0.
 
+## 0.17.0 – 14.12.2026
+- **Schwarm-Musik (ESP32-S3):** MES-Geräte antworten einander. Jedes Gerät im Verbund meldet die Noten, die es spielt (Sequencer, Arpeggiator, Klaviatur, MIDI); Geräte mit eingeschalteter Antwort spielen darauf eine eigene Stimme. Einstellungen unter ⚙ → MES-Swarm → Schwarm-Musik:
+  - **Charakter:** Echo (gleicher Ton, später), Harmonie (Terz, Quinte, Sexte oder Oktave darüber), Gegenstimme (Gegenbewegung nach unten auf dem „und“) oder Rhythmus (kurzes Motiv aus Grundton und Quinte).
+  - **Wahrscheinlichkeit** (Pausen), **Verzögerung** in Sechzehnteln (1–16), **Oktavlage** (−2 bis +2 Oktaven), **Antwortketten** (Antworten auf Antworten, bis zur dritten Generation; jede Generation leiser, damit Ketten ausklingen).
+  - **Tonart und Skala** (Dur, Moll, Dorisch, Pentatonik, chromatisch) gibt der Leiter vor; Antworten bleiben immer in der Skala.
+  - Läuft der Schwarm-Takt, fallen Antworten auf das Sechzehntelraster des Leiters.
+- **Protokoll:** Entwurf 0.3 mit den neuen Paketen PLAYED (`22`) und KEY (`23`), siehe `docs/specs/swarm-protocol.de.md`.
+- **PC-Test:** Antwortlogik (Skala, Tonumfang, Kettenende, Wahrscheinlichkeit) in `test/swarm_test.c`.
+
 ## 0.16.0 – 14.12.2026
 - **Weboberfläche:** Die Effekte (Drive & Chorus, Delay, Hall) und Master (Velocity, Pitchbend-Bereich, Lautstärke) haben einen eigenen Reiter „Effekte“ neben Synth, Arpeggiator & Spielhilfen und Sequencer, wie diese auch als eigenes Fenster (↗). Die Synth-Seite zeigt nur noch das Bedienfeld der Engine. Direktaufruf: `http://mes.local/#fx`.
 

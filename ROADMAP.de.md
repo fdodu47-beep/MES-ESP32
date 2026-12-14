@@ -85,7 +85,11 @@ Punkte in Priorität 2 und 3 sind Vorschläge.
     Schwarm nicht ins Dauerfeuer gerät;
   - Bedienung in der Weboberfläche (Charakter je Gerät, z. B. „Echo“, „Harmonie“, „Gegenstimme“) und ein Startimpuls
     vom Leiter oder von einer gespielten Note.
-  Anknüpfungspunkt: der generative Teil der Ambient-Engine.
+  Erledigt: Antwortlogik mit Echo, Harmonie, Gegenstimme und Rhythmus, Wahrscheinlichkeit, Verzögerung, Oktavlage,
+  Antwortketten bis zur dritten Generation, gemeinsame Tonart vom Leiter, Einstellungen in der Weboberfläche (0.17.0,
+  ESP32-S3).
+  Als Nächstes: Startimpuls vom Leiter (generativer Keim ohne gespielte Note), Dichtegrenze je Takt, eigene Engine
+  oder eigenes Preset für Antworten, Test mit drei Geräten.
 - [ ] **MES als Controller für VCV Rack**
   Stufe 1: Controller-Modus, 8 Encoder senden MIDI-CC 16–31 auf Kanal 16 (Zuordnung in VCV mit MIDI-Map).
   Stufe 2: Modul „MES Bridge“ im DoeKlong-VCV-Plugin mit SysEx-Rückmeldung fürs Display.

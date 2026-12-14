@@ -2,7 +2,7 @@
 
 > Kopie zur Orientierung. Die maßgebliche Fassung liegt im Repo [doeklong-common](https://github.com/fdodu47-beep/doeklong-common/tree/main/specs).
 
-Entwurf 0.2 · [English](swarm-protocol.md)
+Entwurf 0.3 · [English](swarm-protocol.md)
 
 MES-Swarm verbindet mehrere MES-Geräte (MES mini, MES pro, später auch die MES Bridge in VCV Rack) per Funk zu
 einem Verbund. Die Geräte laufen im gleichen Takt, ein Gerät kann Noten auf alle verteilen und die anderen
@@ -69,6 +69,8 @@ oder bereits gesehener Nummer. Unbekannte Typen werden ignoriert.
 | `13` | SYNC_RESP | Leiter | Ziel (u32), t1 (u64), t2 (u64, Leiterzeit beim Empfang), t3 (u64, Leiterzeit beim Senden) | Antwort auf SYNC_REQ |
 | `20` | NOTE | Leiter | Ziel (u32, 0 = alle), Status (u8, MIDI Note On/Off mit Kanal), Note (u8), Velocity (u8) | sofort |
 | `21` | VOICEMAP | Leiter | Modus (u8: 0 aus, 1 reihum, 2 Layer, 3 Split), Anzahl (u8), je Mitglied: ID (u32), Stimmen (u8), unterste Note (u8), oberste Note (u8) | bei Änderung und alle 5 s |
+| `22` | PLAYED | alle | Note (u8), Velocity (u8, 1–127), Generation (u8: 0 = von Hand oder Sequencer gespielt, 1–3 = Antwort) | für jedes Note-On, das das Gerät selbst spielt, spätestens nach 5 ms gesendet |
+| `23` | KEY | Leiter | Grundton (u8, 0 = C … 11 = H), Skala (u8: 0 Dur, 1 Moll, 2 Dorisch, 3 Dur-Pentatonik, 4 Moll-Pentatonik, 5 chromatisch) | direkt nach VOICEMAP |
 | `30` | PARAM | Leiter | Ziel (u32), Parameter (u16, Index wie in `synth.h`), Wert (f32) | bei Änderung, höchstens 30-mal pro Sekunde je Parameter |
 | `31` | PRESET | Leiter | Ziel (u32), Engine (u8), Bank (u8), Platz (u8) | bei Änderung |
 | `32` | PATTERN | Leiter | Ziel (u32), Pattern-Index (u16) | bei Änderung |
@@ -107,6 +109,34 @@ Der Leiter nimmt Noten an (Tastatur, DAW, Sequencer, Arpeggiator) und verteilt s
 
 Ein Note-Off geht immer an das Gerät, das das Note-On bekommen hat. Note-Offs werden nach 20 ms einmal wiederholt
 (Flag *Wiederholung*), weil eine Rundsendung über ESP-NOW nicht bestätigt wird. Ein doppeltes Note-Off schadet nicht.
+
+## Schwarm-Musik: Geräte antworten einander
+
+Neben dem Verteilen von Noten kann jedes Gerät auf das antworten, was die anderen spielen. Jedes Gerät spielt seine
+eigene Stimme; der Schwarm wird zu einem kleinen Ensemble.
+
+1. **Zuhören:** Jedes Gerät meldet die Noten, die es spielt, mit PLAYED (Tastatur, DAW, Sequencer, Arpeggiator und
+   eigene Antworten). Note-Offs werden nicht gesendet. Auf eigene Pakete antwortet ein Gerät nie.
+2. **Tonart:** Der Leiter sendet seine Tonart mit KEY. Folger übernehmen die Tonart des Leiters; ohne Leiter gilt die
+   eigene Einstellung. Antworten werden immer auf diese Skala gerundet.
+3. **Antworten:** Ein Gerät mit eingeschalteter Antwort würfelt für jedes gehörte PLAYED gegen seine
+   Wahrscheinlichkeit (0–100 %). Antwortet es, plant es Noten nach seinem Charakter:
+
+   | Charakter | Antwort |
+   | --- | --- |
+   | Echo | derselbe Ton nach *Verzögerung* Sechzehnteln |
+   | Harmonie | Terz, Quinte, Sexte oder Oktave darüber (2, 4, 5 oder 7 Skalenstufen), nach *Verzögerung* |
+   | Gegenstimme | zwei Töne in Gegenbewegung nach unten (2–4 Skalenstufen tiefer, dann eine weitere), auf dem „und“ nach *Verzögerung* |
+   | Rhythmus | ein kurzes Motiv aus Grundton, Quinte und Grundton auf wechselnden Sechzehnteln, ab *Verzögerung* |
+
+   Dazu kommt eine Oktavlage von −2 bis +2. Die *Verzögerung* beträgt 1–16 Sechzehntel.
+4. **Timing:** Läuft der Schwarm-Takt, fallen Antworten auf das Sechzehntelraster des Leiters (Position aus dem
+   Taktmodell). Ohne laufenden Takt zählt das Gerät die Sechzehntel ab dem Moment, in dem es die Note gehört hat, mit
+   seinem eigenen Tempo.
+5. **Generationen:** Eine Antwort wird mit PLAYED und Generation + 1 gemeldet, sodass andere Geräte wiederum darauf
+   antworten können. Ein Gerät antwortet nur auf Noten, deren Generation unter seiner Tiefe (1–3) liegt. Jede
+   Generation ist leiser (85 %, 70 %, 55 % der Velocity, mindestens 20), damit Ketten ausklingen und nicht endlos
+   wachsen.
 
 ## Sicherheit
 

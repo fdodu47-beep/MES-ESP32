@@ -81,7 +81,10 @@ Items in priorities 2 and 3 are suggestions.
     (echo, canon, counter-rhythm), answer probability, density and rests, so the swarm does not run into constant fire;
   - controls in the web interface (character per device, e.g. "echo", "harmony", "counter-voice") and a start impulse
     from the leader or from a played note.
-  Starting point: the generative part of the Ambient engine.
+  Done: answer logic with echo, harmony, counter-voice and rhythm, probability, delay, octave, answer chains up to
+  the third generation, shared key from the leader, settings in the web interface (0.17.0, ESP32-S3).
+  Next: a start impulse from the leader (generative seed without a played note), density limit per bar, answers
+  with their own engine or preset per device, test with three devices.
 - [ ] **MES as a controller for VCV Rack**
   Stage 1: controller mode, 8 encoders send MIDI CC 16–31 on channel 16 (mapping in VCV with MIDI-Map).
   Stage 2: module "MES Bridge" in the DoeKlong VCV plugin with SysEx feedback for the display.

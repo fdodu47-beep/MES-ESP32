@@ -64,6 +64,8 @@ int sw_encode(const sw_msg_t *m, uint8_t *out, int cap)
         for (int i = 0; i < n; i++) { w32(&b, v->m[i].id); w8(&b, v->m[i].voices); w8(&b, v->m[i].lo); w8(&b, v->m[i].hi); }
         break;
     }
+    case SW_PLAYED: w8(&b, m->u.played.note); w8(&b, m->u.played.vel); w8(&b, m->u.played.gen); break;
+    case SW_KEY: w8(&b, m->u.key.root); w8(&b, m->u.key.scale); break;
     case SW_PARAM: w32(&b, m->u.param.target); w16(&b, m->u.param.param); wf(&b, m->u.param.value); break;
     case SW_PRESET:
         w32(&b, m->u.preset.target); w8(&b, m->u.preset.engine); w8(&b, m->u.preset.bank); w8(&b, m->u.preset.slot);
@@ -119,6 +121,14 @@ bool sw_decode(const uint8_t *in, int len, sw_msg_t *m)
         for (int i = 0; i < v->count; i++) { v->m[i].id = r32(&b); v->m[i].voices = r8(&b); v->m[i].lo = r8(&b); v->m[i].hi = r8(&b); }
         break;
     }
+    case SW_PLAYED:
+        m->u.played.note = r8(&b); m->u.played.vel = r8(&b); m->u.played.gen = r8(&b);
+        if (m->u.played.note > 127 || m->u.played.vel > 127 || !m->u.played.vel) return false;
+        break;
+    case SW_KEY:
+        m->u.key.root = r8(&b); m->u.key.scale = r8(&b);
+        if (m->u.key.root > 11 || m->u.key.scale >= SW_NUM_SCALES) return false;
+        break;
     case SW_PARAM:
         m->u.param.target = r32(&b); m->u.param.param = r16(&b); m->u.param.value = rf(&b);
         if (!isfinite(m->u.param.value)) return false;
@@ -339,4 +349,122 @@ uint32_t sw_alloc_note_off(sw_alloc_t *a, uint8_t note)
     int k = index_of(a, o);
     if (k >= 0 && a->active[k]) a->active[k]--;
     return o;
+}
+
+/* ------------------------------------------------------------------ */
+/* Schwarm-Musik                                                       */
+/* ------------------------------------------------------------------ */
+static const int8_t s_scales[SW_NUM_SCALES][13] = {   /* Stufen in Halbtönen, -1 = Ende */
+    {0, 2, 4, 5, 7, 9, 11, -1}, {0, 2, 3, 5, 7, 8, 10, -1}, {0, 2, 3, 5, 7, 9, 10, -1},
+    {0, 2, 4, 7, 9, -1}, {0, 3, 5, 7, 10, -1}, {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, -1},
+};
+
+static int scale_len(uint8_t scale)
+{
+    const int8_t *s = s_scales[scale % SW_NUM_SCALES];
+    int n = 0;
+    while (n < 12 && s[n] >= 0) n++;
+    return n;
+}
+
+static int clamp_note(int n) { while (n < 0) n += 12; while (n > 127) n -= 12; return n; }
+
+/* Stufe (Oktave * Länge + Index) der höchsten Skalennote <= note */
+static int note_to_degree(int note, uint8_t root, uint8_t scale)
+{
+    const int8_t *s = s_scales[scale % SW_NUM_SCALES];
+    int len = scale_len(scale);
+    int rel = note - (root % 12);
+    int oct = rel >= 0 ? rel / 12 : -((11 - rel) / 12);
+    int pc = rel - oct * 12, idx = 0;
+    for (int i = 0; i < len; i++) if (s[i] <= pc) idx = i;
+    return oct * len + idx;
+}
+
+static int degree_to_note(int deg, uint8_t root, uint8_t scale)
+{
+    const int8_t *s = s_scales[scale % SW_NUM_SCALES];
+    int len = scale_len(scale);
+    int oct = deg >= 0 ? deg / len : -((len - 1 - deg) / len);
+    int idx = deg - oct * len;
+    return (root % 12) + oct * 12 + s[idx];
+}
+
+uint8_t sw_scale_snap(uint8_t note, uint8_t root, uint8_t scale)
+{
+    int lo = degree_to_note(note_to_degree(note, root, scale), root, scale);
+    int hi = degree_to_note(note_to_degree(note, root, scale) + 1, root, scale);
+    return (uint8_t)clamp_note(note - lo <= hi - note ? lo : hi);
+}
+
+uint8_t sw_scale_step(uint8_t note, int deg, uint8_t root, uint8_t scale)
+{
+    int d = note_to_degree(sw_scale_snap(note, root, scale), root, scale) + deg;
+    return (uint8_t)clamp_note(degree_to_note(d, root, scale));
+}
+
+static uint32_t xs(uint32_t *r) { *r ^= *r << 13; *r ^= *r >> 17; *r ^= *r << 5; return *r; }
+
+bool sw_respond(const sw_resp_cfg_t *c, uint8_t note, uint8_t vel, uint8_t gen, uint32_t rnd, sw_answer_t *out)
+{
+    memset(out, 0, sizeof(*out));
+    uint32_t r = rnd ? rnd : 0x9E3779B9u;
+    int depth = c->depth < 1 ? 1 : c->depth > SW_MAX_GEN ? SW_MAX_GEN : c->depth;
+    if (gen >= depth || note > 127 || !vel) return false;
+    if ((int)(xs(&r) % 100u) >= (c->prob > 100 ? 100 : c->prob)) return false;
+
+    int delay = c->delay < 1 ? 1 : c->delay > 16 ? 16 : c->delay;
+    int oct = c->octave < -2 ? -2 : c->octave > 2 ? 2 : c->octave;
+    int base = sw_scale_snap(note, c->root, c->scale);
+    /* jede Generation etwas leiser, damit Ketten ausklingen */
+    int v = vel * (gen == 0 ? 85 : gen == 1 ? 70 : 55) / 100;
+    if (v < 20) v = 20;
+    out->gen = (uint8_t)(gen + 1);
+    out->len = 3;                                       /* 3/32 = punktierte Sechzehntel */
+
+    switch (c->character % SW_NUM_CHARS) {
+    case SW_CHAR_ECHO:                                  /* gleicher Ton, später */
+        out->n = 1;
+        out->note[0] = (uint8_t)clamp_note(base + 12 * oct);
+        out->at[0] = (uint8_t)delay;
+        out->vel[0] = (uint8_t)v;
+        break;
+    case SW_CHAR_HARMONY: {                             /* Terz, Quinte, Sexte oder Oktave darüber */
+        static const int8_t degs[4] = { 2, 4, 5, 7 };
+        int d = degs[xs(&r) % 4];
+        out->n = 1;
+        out->note[0] = (uint8_t)clamp_note(sw_scale_step((uint8_t)base, d, c->root, c->scale) + 12 * oct);
+        out->at[0] = (uint8_t)delay;
+        out->vel[0] = (uint8_t)v;
+        out->len = 6;
+        break;
+    }
+    case SW_CHAR_COUNTER: {                             /* Gegenbewegung nach unten, auf der Zählzeit „und“ */
+        static const int8_t degs[3] = { -2, -3, -4 };
+        int d = degs[xs(&r) % 3];
+        out->n = 2;
+        out->note[0] = (uint8_t)clamp_note(sw_scale_step((uint8_t)base, d, c->root, c->scale) + 12 * oct);
+        out->note[1] = (uint8_t)clamp_note(sw_scale_step((uint8_t)base, d - 1, c->root, c->scale) + 12 * oct);
+        out->at[0] = (uint8_t)(delay + 1);
+        out->at[1] = (uint8_t)(delay + 3);
+        out->vel[0] = (uint8_t)v;
+        out->vel[1] = (uint8_t)(v * 85 / 100);
+        break;
+    }
+    default: {                                          /* Rhythmus: kurzes Motiv aus Grundton und Quinte */
+        static const uint8_t pat[4][3] = { {0, 1, 2}, {0, 2, 3}, {0, 1, 3}, {0, 3, 4} };
+        const uint8_t *p = pat[xs(&r) % 4];
+        int fifth = sw_scale_step((uint8_t)base, 4, c->root, c->scale);
+        out->n = 3;
+        for (int i = 0; i < 3; i++) {
+            out->note[i] = (uint8_t)clamp_note((i == 1 ? fifth : base) + 12 * oct);
+            out->at[i] = (uint8_t)(delay + p[i]);
+            out->vel[i] = (uint8_t)(i == 0 ? v : v * 75 / 100);
+        }
+        out->len = 2;
+        break;
+    }
+    }
+    for (int i = 0; i < out->n; i++) if (out->vel[i] < 1) out->vel[i] = 1;
+    return true;
 }

@@ -8,6 +8,15 @@ The current version number is in the file `VERSION`. It is built into the firmwa
 Scheme: **major.minor.patch**. New features increase the middle number, pure bug fixes the last one.
 The major number stays 0 until the hardware (panel, enclosure) is fully built and tested.
 
+## 0.17.0 – 2026-12-14
+- **Swarm music (ESP32-S3):** MES devices answer each other. Every device in the swarm reports the notes it plays (sequencer, arpeggiator, keyboard, MIDI); devices with answering switched on play their own voice in response. Settings under ⚙ → MES-Swarm → Swarm music:
+  - **Character:** echo (same note later), harmony (third, fifth, sixth or octave above), counter-voice (moving downwards on the offbeat) or rhythm (short motif of root and fifth).
+  - **Probability** (rests), **delay** in sixteenths (1–16), **octave** (−2 to +2), **answer chains** (answers to answers, up to the third generation; each generation is quieter so chains fade out).
+  - **Key and scale** (major, minor, dorian, pentatonic, chromatic) set by the leader; answers always stay in the scale.
+  - While the swarm clock runs, answers land on the leader's sixteenth grid.
+- **Protocol:** draft 0.3 with the new packets PLAYED (`22`) and KEY (`23`), see `docs/specs/swarm-protocol.md`.
+- **PC test:** answer logic (scale, range, chain end, probability) in `test/swarm_test.c`.
+
 ## 0.16.0 – 2026-12-14
 - **Web interface:** the effects (drive & chorus, delay, reverb) and master (velocity, pitch bend range, volume) have their own "Effects" tab next to synth, arpeggiator & play aids and sequencer, and like those can be opened in their own window (↗). The synth page now shows only the engine panel. Direct link: `http://mes.local/#fx`.
 
