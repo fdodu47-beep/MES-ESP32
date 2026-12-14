@@ -8,6 +8,9 @@ Weboberfläche (Kopfzeile und ⚙ Einstellungen), im Startprotokoll über die CO
 Schema: **Haupt.Neben.Korrektur**. Neue Funktionen erhöhen die mittlere Zahl, reine Fehlerbehebungen die letzte.
 Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die Hauptnummer 0.
 
+## 0.20.0 – 14.12.2026
+- **Automatischer Leistungstest:** ⚙ Einstellungen → Leistungsprotokoll → „Leistungstest starten“. Der Test spielt in etwa 7 Minuten selbst 30 s Leerlauf, je Engine zwei Klänge (den ersten der Bank und den rechenintensivsten Werksklang, bei Mono 3-OSC drei) mit einem gehaltenen 6-Ton-Akkord und 30 s Sequencer, zeichnet dabei das Leistungsprotokoll auf und lädt am Ende die CSV-Datei herunter. Danach ist wieder das vorherige Preset geladen. Abbrechen ist jederzeit möglich. USB-Audio sollte am Rechner offen sein, damit auch die Reserve gemessen wird.
+
 ## 0.19.0 – 14.12.2026
 - **Schwarm-Musik (ESP32-S3):** MES-Geräte antworten einander. Jedes Gerät im Verbund meldet die Noten, die es spielt (Sequencer, Arpeggiator, Klaviatur, MIDI); Geräte mit eingeschalteter Antwort spielen darauf eine eigene Stimme. Einstellungen unter ⚙ → MES-Swarm → Schwarm-Musik:
   - **Charakter:** Echo (gleicher Ton, später), Harmonie (Terz, Quinte, Sexte oder Oktave darüber), Gegenstimme (Gegenbewegung nach unten auf dem „und“) oder Rhythmus (kurzes Motiv aus Grundton und Quinte).

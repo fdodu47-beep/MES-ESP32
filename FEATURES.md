@@ -48,7 +48,7 @@ in `README.md`.
 | Feature | Description |
 |---|---|
 | **Load display** | Header: CPU load, buffer reserve, dropouts; tooltip with engine, chorus, delay, reverb and rest share and longest block. |
-| **Performance log** | Optional under ⚙ Settings: one entry per second with load (split into engine, chorus, delay, reverb and rest), reserve, voices, memory, engine, preset and sequencer, plus events such as preset changes and control moves; download as CSV. |
+| **Performance log** | Optional under ⚙ Settings: one entry per second with load (split into engine, chorus, delay, reverb and rest), reserve, voices, memory, engine, preset and sequencer, plus events such as preset changes and control moves; download as CSV. An automatic performance test (about 7 minutes) plays idle, two sounds per engine and the sequencer by itself and downloads the log. |
 | **Boot log** | Via the COM port (115200 baud): version, status, load and dropouts every 2 s. |
 | **Version display** | Firmware version right in the header next to "MES", build time in the tooltip and under ⚙ Settings. |
 

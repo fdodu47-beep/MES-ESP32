@@ -8,6 +8,9 @@ The current version number is in the file `VERSION`. It is built into the firmwa
 Scheme: **major.minor.patch**. New features increase the middle number, pure bug fixes the last one.
 The major number stays 0 until the hardware (panel, enclosure) is fully built and tested.
 
+## 0.20.0 – 2026-12-14
+- **Automatic performance test:** ⚙ Settings → Performance log → "Start performance test". In about 7 minutes the test plays 30 s of idle, two sounds per engine (the first of the bank and the most demanding factory sound, three for Mono 3-OSC) with a held 6-note chord and 30 s of sequencer by itself, records the performance log meanwhile and downloads the CSV file at the end. The previous preset is loaded again afterwards. It can be cancelled at any time. USB audio should be open on the computer so the reserve is measured too.
+
 ## 0.19.0 – 2026-12-14
 - **Swarm music (ESP32-S3):** MES devices answer each other. Every device in the swarm reports the notes it plays (sequencer, arpeggiator, keyboard, MIDI); devices with answering switched on play their own voice in response. Settings under ⚙ → MES-Swarm → Swarm music:
   - **Character:** echo (same note later), harmony (third, fifth, sixth or octave above), counter-voice (moving downwards on the offbeat) or rhythm (short motif of root and fifth).
