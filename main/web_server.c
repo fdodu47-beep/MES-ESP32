@@ -26,7 +26,7 @@
  *     preset <nr>            aktuelles Preset
  *     presets                Preset-Liste neu laden (/api/state)
  *     stat <stimmen> <usb> <stream> <cpu%> <spitze%> <aussetzer gesamt> <aussetzer letzte s>
- *          <reserve frames> <freier RAM KB> <min. freier RAM KB> <laufzeit s> <engine%>
+ *          <reserve frames> <freier RAM KB> <min. freier RAM KB> <laufzeit s> <engine%> <chorus%> <delay%> <hall%>
  *     seqstep <n>            aktueller Schritt (-1 = gestoppt)
  *     seq ...                Änderung am Pattern (wie oben), seqreload = /api/seq neu laden
  *     swarm                  MES-Swarm hat sich geändert, /api/swarm neu laden
@@ -680,13 +680,14 @@ static void push_task(void *arg)
         }
         if (++tick >= 40) {   /* ca. 1x pro Sekunde */
             tick = 0;
-            int cpu, peak, res; uint32_t ur_tot, ur_last;
+            int cpu, peak, res, le, lc, ld, lr; uint32_t ur_tot, ur_last;
             audio_stats(&cpu, &peak, &ur_tot, &ur_last, &res);
-            snprintf(buf, sizeof(buf), "stat %d %d %d %d %d %" PRIu32 " %" PRIu32 " %d %u %u %" PRIu32 " %d",
+            audio_load_pct(&le, &lc, &ld, &lr);
+            snprintf(buf, sizeof(buf), "stat %d %d %d %d %d %" PRIu32 " %" PRIu32 " %d %u %u %" PRIu32 " %d %d %d %d",
                      synth_active_voices(), usb_is_mounted(), usb_audio_is_streaming(), cpu, peak, ur_tot, ur_last, res,
                      (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
                      (unsigned)(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL) / 1024),
-                     (uint32_t)(esp_timer_get_time() / 1000000), audio_engine_pct());
+                     (uint32_t)(esp_timer_get_time() / 1000000), le, lc, ld, lr);
             web_broadcast(buf);
         }
     }

@@ -228,8 +228,10 @@ void synth_panic(void);
 
 /* Rendert `frames` Stereo-Frames (interleaved int16). frames muss Vielfaches von 16 sein. */
 void synth_render(int16_t *out, int frames);
-/* Seit dem letzten Aufruf in der Engine (ohne Effekte) verbrachte Zeit in µs */
-uint32_t synth_take_engine_us(void);
+/* Rechenzeit seit dem letzten Aufruf in CPU-Takten, aufgeteilt nach Engine und Effekten
+ * (der Rest der Gesamtlast sind Ausgang, Sequencer, MIDI und Unterbrechungen) */
+enum { SYNTH_LOAD_ENGINE, SYNTH_LOAD_CHORUS, SYNTH_LOAD_DELAY, SYNTH_LOAD_REVERB, SYNTH_LOAD_N };
+void synth_take_load(uint32_t *cyc);   /* SYNTH_LOAD_N Werte */
 
 /* Statistik */
 int synth_active_voices(void);

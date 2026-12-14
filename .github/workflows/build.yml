@@ -21,7 +21,7 @@ jobs:
       - name: Kompilieren und Demo rendern
         run: |
           E="main/synth.c $(ls main/eng_*.c | tr '\n' ' ')"
-          F="-O2 -Wall -Wextra -Werror -std=gnu11 -DSYNTH_HOST -Imain"
+          F="-O2 -Wall -Wextra -Werror -std=gnu11 -DSYNTH_HOST -Imain -fno-math-errno -freciprocal-math -fno-signed-zeros -fno-trapping-math"
           gcc $F test/host_test.c $E -lm -o host_test
           ./host_test klangdemo.wav
           gcc $F test/engines_demo.c $E -lm -o engines_demo

@@ -311,15 +311,15 @@ Beim ersten `build` lädt der Komponenten-Manager TinyUSB, mDNS und led_strip au
 
 In `menuconfig` → „MES Multi-Engine Synth“ kannst du einstellen:
 - WLAN-Name/-Passwort (optional, geht auch später in der Oberfläche)
-- Name und Passwort des eigenen Access Points (Standard: `MES-Synth` / `synth1234`)
-- Hostname (Standard: `mes` → `http://mes.local`)
+- Name und Passwort des eigenen Access Points (Standard: `MES` + Gerätekennung, z. B. `MES-129C` / `synth1234`; die Kennung lässt sich abschalten)
+- Hostname (Standard: `mes` → `http://mes-129c.local`, zusätzlich `http://mes.local`, abschaltbar)
 - GPIOs der RGB-LED (Standard: 38 und 48, passt zu beiden Board-Revisionen)
 
 ## Erste Schritte
 
 1. Firmware flashen, dann die **USB**-Buchse mit dem Rechner verbinden. Die UART-Buchse darf zusätzlich stecken, wenn du das Log sehen willst.
 2. Der Rechner erkennt „MES“ als Audio-Eingang und als MIDI-Gerät.
-3. **WLAN:** Ohne gespeicherten Zugang öffnet der Synth den Access Point `MES-Synth` (Passwort `synth1234`). Verbinde dich damit und öffne `http://192.168.4.1`. Unter ⚙ trägst du dein Heim-WLAN ein, danach ist der Synth unter `http://mes.local` erreichbar. Klappt `.local` nicht (manche Android-Geräte), nimm die IP aus dem Log oder dem Einstellungsdialog.
+3. **WLAN:** Ohne gespeicherten Zugang öffnet der Synth den Access Point `MES-XXXX` (Passwort `synth1234`, `XXXX` = letzte 4 Hex-Stellen der MAC-Adresse, z. B. `MES-129C`). Verbinde dich damit und öffne `http://192.168.4.1`. Unter ⚙ trägst du dein Heim-WLAN ein, danach ist der Synth unter `http://mes-xxxx.local` erreichbar (z. B. `http://mes-129c.local`, dieselbe Kennung wie im Swarm-Namen). Mit nur einem Gerät im Netz geht auch `http://mes.local`. Klappt `.local` nicht (manche Android-Geräte), nimm die IP aus dem Log oder dem Einstellungsdialog.
 4. **DAW:** eine Audiospur mit Eingang „MES“ (Stereo) anlegen und Monitoring einschalten. Eine MIDI-Spur mit Ausgang „MES“ (bzw. „MES MIDI“) anlegen.
 
 ### Bedienung am Gerät

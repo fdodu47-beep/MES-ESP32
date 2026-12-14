@@ -47,7 +47,7 @@ Bis dahin über **Datei wählen …** `esp32p4_usb_synth.bin` oder `esp32p4-usb-
    Reagiert die Leiste an der falschen Stelle (gespiegelt/vertauscht), bitte beschreiben, wo.
 3. **USB-Audio/MIDI**: zweites Kabel an **„USB OTG“**. Erkennt der Rechner „MES“ als Soundkarte und MIDI-Gerät?
    Klingt es sauber? Die Kopfzeile der Weboberfläche zeigt CPU-Last und Reserve.
-4. **WLAN**: Access Point „MES-Synth“ (Passwort `synth1234`) taucht auf? http://192.168.4.1 öffnen, dann ins Heimnetz
+4. **WLAN**: Access Point „MES-XXXX“ (Passwort `synth1234`) taucht auf? http://192.168.4.1 öffnen, dann ins Heimnetz
    wechseln und http://mes.local testen.
 5. **Konsole** (falls etwas nicht geht): an „USB TO UART“ z. B. mit dem Flasher-Fenster oder PuTTY (115200 Baud) die
    Startmeldungen lesen. Interessant sind Zeilen mit `display`, `usb`, `wifi`, `esp_hosted` und die Chip-Revision.

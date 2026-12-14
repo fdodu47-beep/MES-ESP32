@@ -153,7 +153,7 @@ static void fm_prepare(const float *p, const synth_ctx_t *c)
     K.bend = c->bend;
 }
 
-static void fm_block(float *mono)
+static DSP_HOT void fm_block(float *mono)
 {
     s_lfo_ph += K.p[FM_LFO_RATE] / CTRL_RATE;
     if (s_lfo_ph >= 1.f) s_lfo_ph -= 1.f;

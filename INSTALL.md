@@ -33,10 +33,10 @@ If the board had other firmware before, click **Erase Flash** once first.
 
 ## 3. Web interface
 
-1. Connect to the Wi-Fi network **"MES-Synth"**, password **`synth1234`**.
+1. Connect to the Wi-Fi network **"MES-XXXX"**, password **`synth1234`**. `XXXX` are the last 4 hex digits of the MAC address, e.g. "MES-129C", so several devices can be told apart during first setup. The name is also shown in the boot log on the COM port.
 2. Open **http://192.168.4.1** in the browser.
 3. Play on the on-screen keyboard or start a sequencer pattern. The sound arrives at the computer over USB.
-4. Use the **gear (⚙ Settings)** to connect the board to your home network. After that it is reachable at **http://mes.local**.
+4. Use the **gear (⚙ Settings)** to connect the board to your home network. After that it is reachable at **http://mes-xxxx.local** (e.g. http://mes-129c.local, same ID as the access point, lower case). With only one device on the network **http://mes.local** works too; with several devices this short name is not unique.
 
 ## 4. MIDI
 
@@ -68,7 +68,7 @@ The header shows **"CPU x % · reserve y ms"**, i.e. how busy the synth is. Norm
 |---|---|
 | The browser finds no port | Use a data cable, repeat download mode (hold BOOT, press RST), try another USB port on the computer |
 | The computer does not detect "MES" | The cable is on "COM" instead of "USB", or RST was not pressed after flashing |
-| The Wi-Fi network "MES-Synth" does not appear | Press RST once and wait 10 seconds |
+| The Wi-Fi network "MES-XXXX" does not appear | Press RST once and wait 10 seconds |
 | Clicks | Increase the buffer in the DAW, set the delay mix to 0 for a test |
 
 If you run into problems, a photo of the board or the message from the flasher window helps, e.g. in an issue on GitHub.
