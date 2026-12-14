@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 230"  width="800" height="230" role="img" aria-label="Versorgung und Stecker J1 zum ESP32"><style>.w{fill:none;stroke:#1d2330;stroke-width:1.6;stroke-linejoin:round}
+.sym,.box{fill:#fff;stroke:#1d2330;stroke-width:1.6}
+.plate{stroke:#1d2330;stroke-width:2.4;fill:none}.plate.fill{fill:#1d2330}
+.arrow{fill:#1d2330}.dot{fill:#1d2330}.term{fill:#fff;stroke:#1d2330;stroke-width:1.6}
+text{font-family:Inter,Helvetica,Arial,sans-serif}
+.lbl{font-size:13px;font-weight:600;fill:#1d2330}.val{font-size:12px;fill:#4a5163}
+.pin{font-size:11px;fill:#6b7280}.pinin{font-size:11px;fill:#1d2330}
+.net{font-size:12.5px;font-weight:600;fill:#b4531a}.note{font-size:11.5px;fill:#6b7280;font-style:italic}
+.pcb{fill:#efe4c9;stroke:#c8b88f}.strip{fill:#e0a868;opacity:.55}.stripbot{opacity:.9}
+.hole{fill:#fff;stroke:#9c7a45;stroke-width:.8}
+.cut circle{fill:#fff;stroke:#c0392b;stroke-width:2}.cut path{stroke:#c0392b;stroke-width:2.2}
+.ax{font-size:10px;fill:#8a7a5a;text-anchor:middle}
+.ic{fill:#2b2f3a}.notch{fill:#efe4c9}.dot{fill:#1d2330}
+.board .lbl{font-size:10.5px}.board .val{font-size:9px}.lbl.c{fill:#fff;text-anchor:middle}.lbl.e,.pl.e{text-anchor:end}
+.hdr{fill:#2b2f3a}.tr{fill:#2b2f3a}.lead{stroke:#888;stroke-width:1.6}
+.res{fill:#d8c39a;stroke:#8a6d3b}.dio{fill:#c9502e}.band{fill:#222}.cap{fill:#e2a33b}.elko{fill:#2c4f8a}.elkoneg{fill:none;stroke:#cfd8e8;stroke-width:3}
+.pad{fill:#c0c0c0;stroke:#777;stroke-width:.8}.pl{font-size:9.5px;fill:#1d2330;font-weight:600}
+.wire{stroke-width:3;stroke-linecap:round;fill:none}.wire.w3v3{stroke:#d1342f}.wire.wgnd{stroke:#1d2330}.wl{font-size:9.5px;fill:#555}
+.pl.inv{fill:#fff;font-size:8.5px}
+</style><rect width="100%" height="100%" fill="#ffffff"/><rect x="470" y="30" width="90" height="170" class="box"/><text x="515.0" y="111.0" class="lbl" text-anchor="middle">J1</text><text x="515.0" y="127.0" class="val" text-anchor="middle">zum ESP32</text><text x="464" y="49" class="pin" text-anchor="end">1</text><text x="464" y="89" class="pin" text-anchor="end">2</text><text x="464" y="129" class="pin" text-anchor="end">3</text><text x="464" y="169" class="pin" text-anchor="end">4</text><path d="M470 55L380 55" class="w"/><circle cx="380" cy="55" r="4.5" class="term"/><text x="370" y="59" class="net" text-anchor="end">TX</text><path d="M470 135L380 135" class="w"/><circle cx="380" cy="135" r="4.5" class="term"/><text x="370" y="139" class="net" text-anchor="end">RX</text><path d="M470 95L130 95" class="w"/><path d="M130 95L130 81" class="w"/><path d="M121 81H139" class="plate"/><text x="130" y="75" class="net" text-anchor="middle">+3V3</text><circle cx="130" cy="95" r="3.5" class="dot"/><path d="M470 175L130 175" class="w"/><circle cx="130" cy="175" r="3.5" class="dot"/><path d="M130 175L130 185" class="w"/><path d="M120 185H140" class="plate"/><circle cx="210" cy="95" r="3.5" class="dot"/><circle cx="210" cy="175" r="3.5" class="dot"/><circle cx="300" cy="95" r="3.5" class="dot"/><circle cx="300" cy="175" r="3.5" class="dot"/><path d="M210 95L210 131.0" class="w"/><path d="M210 139.0L210 175" class="w"/><path d="M198 131.0H222" class="plate"/><path d="M198 139.0H222" class="plate"/><text x="227" y="133.0" class="lbl" text-anchor="start">C1</text><text x="227" y="147.0" class="val" text-anchor="start">100 nF</text><path d="M300 95L300 131.0" class="w"/><path d="M300 139.0L300 175" class="w"/><path d="M288 131.0H312" class="plate"/><rect x="288" y="137.0" width="24" height="5" class="plate fill"/><text x="282" y="129.0" class="val" text-anchor="middle">+</text><path d="M300 142.0L300 175" class="w"/><text x="317" y="133.0" class="lbl" text-anchor="start">C2</text><text x="317" y="147.0" class="val" text-anchor="start">10 µF</text><text x="570" y="59" class="net" text-anchor="start">GPIO17</text><text x="570" y="99" class="net" text-anchor="start">3V3</text><text x="570" y="139" class="net" text-anchor="start">GPIO18</text><text x="570" y="179" class="net" text-anchor="start">GND</text></svg>
