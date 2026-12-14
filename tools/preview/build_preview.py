@@ -151,9 +151,12 @@ function audio(){
   return starting}
 ['pointerdown','keydown'].forEach(t=>addEventListener(t,()=>audio(),{capture:true}));
 
-function setEngine(e){const old=Math.round(V[0]);V[0]=e;if(e!==old)for(let i=EB;i<64;i++)V[i]=D.engines[e][i-EB].def;
+const LASTP={};   /* zuletzt gewähltes Preset je Engine (wie presets.c) */
+function setEngine(e){const old=Math.round(V[0]);
+  if(e!==old){const f=LASTP[e]??0;for(const k of [f,...Array.from({length:BS},(_,i)=>i).filter(i=>i!==f)]){const r=loadPreset(e*BS+k);if(r){emit(r);return}}}
+  V[0]=e;if(e!==old)for(let i=EB;i<64;i++)V[i]=D.engines[e][i-EB].def;
   post({t:'all',v:V});let s='';V.forEach((v,i)=>s+=`p ${i} ${v}\n`);emit(s)}
-function loadPreset(i){const p=PR[i];if(!p)return false;V=p.vals.slice();V[0]=Math.floor(i/BS);ST.cur=i;post({t:'all',v:V});
+function loadPreset(i){const p=PR[i];if(!p)return false;V=p.vals.slice();V[0]=Math.floor(i/BS);ST.cur=i;LASTP[Math.floor(i/BS)]=i%BS;post({t:'all',v:V});
   let s='';V.forEach((v,k)=>s+=`p ${k} ${v}\n`);return s+'preset '+i}
 
 class FakeWS{

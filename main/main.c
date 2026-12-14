@@ -258,6 +258,14 @@ static void ui_task(void *arg)
             pressed_ms = 0;
         }
 
+        /* Engine-Wechsel ohne Preset: zuletzt gewähltes Preset der Engine laden (sonst Platz 1) */
+        int pl = preset_poll(t);
+        if (pl >= 0) {
+            char msg[16];
+            snprintf(msg, sizeof(msg), "preset %d", pl);
+            web_broadcast(msg);
+        }
+
         /* Pattern-Kette und Spielhilfen */
         int cr = __atomic_exchange_n(&s_chain_req, -1, __ATOMIC_ACQ_REL);
         if (cr >= 0) pattern_queue(cr);

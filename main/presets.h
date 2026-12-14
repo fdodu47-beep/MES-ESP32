@@ -1,5 +1,6 @@
 #pragma once
 #include <stddef.h>
+#include <stdint.h>
 #include <stdbool.h>
 #include "esp_err.h"
 #include "synth.h"
@@ -23,6 +24,9 @@ bool      preset_get(int index, char *name, int name_len, float *values);
 /* Löscht den Platz in NVS (ein Werksklang ist danach wieder sichtbar). */
 esp_err_t preset_erase(int index);
 int       preset_current(void);            /* globale Nummer, -1 = keiner */
+/* Regelmäßig aufrufen (Hauptschleife): merkt das zuletzt gewählte Preset je Engine (NVS) und lädt es nach einem
+ * Engine-Wechsel ohne Preset; fehlt es, Platz 1. Rückgabe: geladene Nummer oder -1. */
+int       preset_poll(uint32_t now_ms);
 /* JSON-Array mit 128 Einträgen einer Bank: Name oder null */
 size_t    preset_list_json(int bank, char *buf, size_t cap);
 bool      preset_get_name(int index, char *buf, int len);
