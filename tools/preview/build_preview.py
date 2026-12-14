@@ -127,8 +127,8 @@ function onMsg(m){if(m.t=='step'){if(SQ.playing||m.s<0)emit('seqstep '+m.s);
   else if(m.t=='voices')voices=m.n}
 let QUEUED=null;
 function queueNext(i){QUEUED=i;post({t:'next',s:Object.assign(JSON.parse(JSON.stringify(PAT[i])),{slot:i})});emit('seqqueued '+i)}
-const PF={arp:0,arpmode:0,arprate:3,arpoct:1,arpgate:0.5,arplatch:0,layer:0,split:60,layeroct:0,layerlvl:1,layerb:-1,layerbname:'',layereng:-1,midiout:0,learnarm:-1,learn:[]};
-const PFK=['arp','arpmode','arprate','arpoct','arpgate','arplatch','layer','split','layeroct','layerlvl'];
+const PF={arp:0,arpmode:0,arprate:3,arpoct:1,arpgate:0.5,arplatch:0,layer:0,split:60,layeroct:0,layerlvl:1,layerb:-1,layerbname:'',layereng:-1,midiout:0,fxoff:0,learnarm:-1,learn:[]};
+const PFK=['arp','arpmode','arprate','arpoct','arpgate','arplatch','layer','split','layeroct','layerlvl','fxoff'];
 const IMPORTS={env:{exp:Math.exp,pow:Math.pow,log:Math.log,sin:Math.sin,cos:Math.cos,tan:Math.tan}};
 const wasmBytes=()=>Uint8Array.from(atob(WASM),c=>c.charCodeAt(0));
 async function viaWorklet(){

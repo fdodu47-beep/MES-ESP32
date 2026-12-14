@@ -13,7 +13,7 @@ zu jeder Engine stehen im `README.de.md`.
 | Funktion | Kurzbeschreibung |
 |---|---|
 | **14 Engines** | Poly VA, Mono 3-OSC, Acid Bass, Poly DCO, FM 4-OP, Drums, String Machine, Wavetable, Macro Osc, Saiten & Mallets, Orgel, Chiptune, Ambient, Modular. Umschalten in der Weboberfläche, am Panel, per MIDI-CC 3 oder über ein Preset. |
-| **Effekte** | Drive, Chorus (I / II / I+II), Stereo-Ping-Pong-Delay bis 0,75 s, Hall (Freeverb-Prinzip); gelten für alle Engines. |
+| **Effekte** | Drive, Chorus (I / II / I+II), Stereo-Ping-Pong-Delay bis 0,75 s, Hall (Freeverb-Prinzip); gelten für alle Engines. Chorus, Delay und Hall lassen sich global ausschalten (für externe Effektgeräte). |
 | **Ambient & Drone** | Sich selbst bewegende Klangflächen (Drift, Filterbewegung, Textur, Kammfilter, Shimmer, Hold) und ein generativer Teil, der rund um den gehaltenen Ton eigene Noten einer Tonleiter spielt. |
 | **Spielhilfen** | Velocity-Empfindlichkeit, Pitchbend-Bereich, Modwheel, Sustain-Pedal, Glide/Slide in den Mono-Engines, Arpeggio in Chiptune. |
 | **Modular-Engine** | 8 Modulplätze mit 17 Modultypen (VCO, Rauschen, Filter, VCA, ADSR, LFO, Mixer, S&H, Slew, Quantizer, Wavefolder, Comb/Karplus, Ringmod, Clock-Teiler, Abschwächer), in einer Rack-Ansicht mit Kabeln verbunden; die Stimmenzahl passt sich der Patch-Größe an; Patches sind Presets. |

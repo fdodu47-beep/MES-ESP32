@@ -22,6 +22,7 @@ typedef struct {
 
 static perf_cfg_t s_cfg;
 static bool       s_dirty, s_learn_dirty;
+static uint8_t    s_fx_off;          /* interne Effekte aus (eigener NVS-Eintrag, damit "cfg" gleich bleibt) */
 static uint32_t   s_dirty_ms;
 static char       s_msg[48];
 static void     (*s_lcd_hook)(bool);
@@ -56,12 +57,15 @@ void perf_init(void)
         n = sizeof(l);
         if (nvs_get_blob(h, "learn", l, &n) == ESP_OK && n == sizeof(l))
             for (int i = 0; i < 128; i++) synth_learn_set((uint8_t)i, l[i]);
+        nvs_get_u8(h, "fxoff", &s_fx_off);
         nvs_close(h);
     }
     s_cfg.magic = PERF_MAGIC;
     synth_set_perf(&s_cfg.p);
     synth_get_perf(&s_cfg.p);   /* begrenzte Werte übernehmen */
     apply_layer_b();
+    synth_set_fx_off(s_fx_off != 0);
+    ESP_LOGI(TAG, "Interne Effekte %s", s_fx_off ? "aus" : "an");
     ESP_LOGI(TAG, "Arp %s, Layer-Modus %d, Sound B %d, MIDI-Ausgang %s", s_cfg.p.arp_on ? "an" : "aus",
              s_cfg.p.layer_mode, s_cfg.layer_b, s_cfg.midi_out ? "an" : "aus");
 }
@@ -83,6 +87,7 @@ bool perf_set(const char *k, float v)
     else if (!strcmp(k, "layeroct")) p->layer_oct = (int8_t)i;
     else if (!strcmp(k, "layerlvl")) p->layer_level = v;
     else if (!strcmp(k, "midiout"))  s_cfg.midi_out = i != 0;
+    else if (!strcmp(k, "fxoff"))   { s_fx_off = i != 0; synth_set_fx_off(s_fx_off); }
     else if (!strcmp(k, "lcdflip")) { s_cfg.lcd_flip = i != 0; if (s_lcd_hook) s_lcd_hook(s_cfg.lcd_flip); }
     else if (!strcmp(k, "layerb")) {
         s_cfg.layer_b = (int16_t)(i >= 0 && i < PRESET_TOTAL ? i : -1);
@@ -112,10 +117,10 @@ size_t perf_json(char *b, size_t cap)
     size_t n = snprintf(b, cap,
         "{\"arp\":%d,\"arpmode\":%d,\"arprate\":%d,\"arpoct\":%d,\"arpgate\":%.2f,\"arplatch\":%d,"
         "\"layer\":%d,\"split\":%d,\"layeroct\":%d,\"layerlvl\":%.2f,\"layerb\":%d,\"layerbname\":\"%s\",\"layereng\":%d,"
-        "\"midiout\":%d,\"lcdflip\":%d,\"learnarm\":%d,\"learn\":[",
+        "\"midiout\":%d,\"lcdflip\":%d,\"fxoff\":%d,\"learnarm\":%d,\"learn\":[",
         p->arp_on, p->arp_mode, p->arp_rate, p->arp_oct, (double)p->arp_gate, p->arp_latch,
         p->layer_mode, p->split, p->layer_oct, (double)p->layer_level, s_cfg.layer_b, bname, synth_layer_engine(),
-        s_cfg.midi_out, s_cfg.lcd_flip, synth_learn_armed());
+        s_cfg.midi_out, s_cfg.lcd_flip, s_fx_off, synth_learn_armed());
     bool first = true;
     for (int i = 0; i < 128 && n < cap; i++) {
         int prm = synth_learn_get((uint8_t)i);
@@ -141,7 +146,7 @@ const char *perf_poll(void)
     if ((s_dirty || s_learn_dirty) && now_ms() - s_dirty_ms > 2000) {
         nvs_handle_t h;
         if (nvs_open("perf", NVS_READWRITE, &h) == ESP_OK) {
-            if (s_dirty) nvs_set_blob(h, "cfg", &s_cfg, sizeof(s_cfg));
+            if (s_dirty) { nvs_set_blob(h, "cfg", &s_cfg, sizeof(s_cfg)); nvs_set_u8(h, "fxoff", s_fx_off); }
             if (s_learn_dirty) {
                 int8_t l[128];
                 for (int i = 0; i < 128; i++) l[i] = (int8_t)synth_learn_get((uint8_t)i);

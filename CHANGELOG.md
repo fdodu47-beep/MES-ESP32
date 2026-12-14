@@ -8,6 +8,15 @@ The current version number is in the file `VERSION`. It is built into the firmwa
 Scheme: **major.minor.patch**. New features increase the middle number, pure bug fixes the last one.
 The major number stays 0 until the hardware (panel, enclosure) is fully built and tested.
 
+## 0.21.0 – 2026-12-14
+- **Internal effects can be switched off:** Effects tab → "Internal effects": chorus, delay and reverb are not computed at all, regardless of the preset, for example when using external effects units. The setting applies to the device and is saved. When switched back on, the effects start with empty buffers.
+- **Fewer clicks and load spikes** (from the first automatic performance test):
+  - **Modular:** every note cleared 64 KB of comb filter buffers in PSRAM, an engine change even 384 KB. That took several milliseconds and pushed the reserve down to 1.4 ms. The buffers now count as silent until first written; the sound is bit-identical.
+  - **Ambient and Strings & Mallets:** an engine change no longer clears the shimmer or string buffers (64 KB and 48 KB), also bit-identical.
+  - **Engine change:** the old engine fades out over 10 ms instead of being cut off mid-note.
+  - **Dropout count:** the buffer is checked after every rendered block, not only on wake-up, so dropouts during a long block are counted too.
+- **Faster organ:** the partials come from a recursion on a rotating fundamental instead of nine table lookups per voice and sample. The spectrum differs by at most 0.01 dB. The organ loop now also runs from IRAM.
+
 ## 0.20.0 – 2026-12-14
 - **Automatic performance test:** ⚙ Settings → Performance log → "Start performance test". In about 7 minutes the test plays 30 s of idle, two sounds per engine (the first of the bank and the most demanding factory sound, three for Mono 3-OSC) with a held 6-note chord and 30 s of sequencer by itself, records the performance log meanwhile and downloads the CSV file at the end. The previous preset is loaded again afterwards. It can be cancelled at any time. USB audio should be open on the computer so the reserve is measured too.
 

@@ -78,7 +78,7 @@ static void pl_reset(void)
 {
     for (int i = 0; i < VOICES; i++) s_v[i].buf = s_mem ? s_mem + i * KS_LEN : NULL;
     pl_kill();
-    if (s_mem) memset(s_mem, 0, sizeof(float) * KS_LEN * VOICES);
+    /* Saitenpuffer nicht löschen: note_on füllt sie ohnehin neu (spart 8 KB je Stimme im PSRAM beim Wechsel) */
 }
 
 static void setup_modes(voice_t *v, const float *p, int model, float f0)

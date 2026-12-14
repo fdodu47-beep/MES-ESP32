@@ -8,6 +8,15 @@ Weboberfläche (Kopfzeile und ⚙ Einstellungen), im Startprotokoll über die CO
 Schema: **Haupt.Neben.Korrektur**. Neue Funktionen erhöhen die mittlere Zahl, reine Fehlerbehebungen die letzte.
 Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die Hauptnummer 0.
 
+## 0.21.0 – 14.12.2026
+- **Interne Effekte abschaltbar:** Effekte-Reiter → „Interne Effekte“: Chorus, Delay und Hall werden gar nicht mehr gerechnet, unabhängig vom Preset, etwa für externe Effektgeräte. Die Einstellung gilt für das Gerät und bleibt gespeichert. Beim Wiedereinschalten starten die Effekte mit leeren Puffern.
+- **Weniger Knackser und Lastspitzen** (Auswertung des ersten automatischen Leistungstests):
+  - **Modular:** Jeder Anschlag löschte 64 KB Kammfilter-Puffer im PSRAM, ein Engine-Wechsel sogar 384 KB. Das kostete mehrere Millisekunden und drückte die Reserve auf 1,4 ms. Die Puffer gelten jetzt bis zum ersten Schreiben als still, der Klang ist bitgleich.
+  - **Ambient und Saiten & Mallets:** Beim Engine-Wechsel wird der Shimmer- bzw. Saitenpuffer nicht mehr gelöscht (64 KB bzw. 48 KB), ebenfalls bitgleich.
+  - **Engine-Wechsel:** Die alte Engine wird über 10 ms ausgeblendet, statt mitten im Ton abzubrechen.
+  - **Aussetzerzählung:** Der Puffer wird nach jedem gerechneten Block geprüft, nicht nur beim Wecken. So zählen auch Aussetzer während eines langen Blocks.
+- **Orgel schneller:** Die Teiltöne entstehen per Rekursion aus einem rotierenden Grundton statt aus neun Tabellenzugriffen je Stimme und Sample. Der Klang weicht im Spektrum höchstens um 0,01 dB ab. Die Orgel-Schleife liegt jetzt ebenfalls im IRAM.
+
 ## 0.20.0 – 14.12.2026
 - **Automatischer Leistungstest:** ⚙ Einstellungen → Leistungsprotokoll → „Leistungstest starten“. Der Test spielt in etwa 7 Minuten selbst 30 s Leerlauf, je Engine zwei Klänge (den ersten der Bank und den rechenintensivsten Werksklang, bei Mono 3-OSC drei) mit einem gehaltenen 6-Ton-Akkord und 30 s Sequencer, zeichnet dabei das Leistungsprotokoll auf und lädt am Ende die CSV-Datei herunter. Danach ist wieder das vorherige Preset geladen. Abbrechen ist jederzeit möglich. USB-Audio sollte am Rechner offen sein, damit auch die Reserve gemessen wird.
 

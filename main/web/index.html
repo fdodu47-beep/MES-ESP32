@@ -610,6 +610,8 @@ const EN={
 'Lage':'Register','Tonart (gibt der Leiter vor)':'Key (set by the leader)','Dur':'Major','Moll':'Minor','Pentatonik Dur':'Major pentatonic','Pentatonik Moll':'Minor pentatonic','Chromatisch':'Chromatic',
 'Jedes Gerät meldet die Noten, die es spielt (Sequencer, Arpeggiator, Klaviatur, MIDI). Geräte mit eingeschalteter Antwort spielen darauf eine eigene Stimme, im Raster des gemeinsamen Takts, wenn der Sequencer läuft. Antworten werden ebenfalls gemeldet; „Antwortketten“ legt fest, wie weit das weitergeht. Mit Wahrscheinlichkeit unter 100 % bleibt Platz für Pausen.':'Every device reports the notes it plays (sequencer, arpeggiator, keyboard, MIDI). Devices with answering switched on play their own voice in response, on the grid of the shared clock when the sequencer is running. Answers are reported too; “Answer chains” sets how far this goes. A probability below 100 % leaves room for rests.','Aufzeichnen (jede Sekunde CPU, Reserve, Stimmen, Engine, Preset)':'Record (CPU, reserve, voices, engine, preset every second)',
 'Aus. Das Protokoll bleibt nur in diesem Browser-Tab und wird erst beim Herunterladen als Datei gespeichert.':'Off. The log stays in this browser tab and is only saved as a file when you download it.',
+'Interne Effekte':'Internal effects','Chorus, Delay und Hall ausschalten (für externe Effektgeräte)':'Switch off chorus, delay and reverb (for external effects units)',
+'Chorus, Delay und Hall werden gar nicht mehr gerechnet, unabhängig vom Preset (spart Rechenzeit, z. B. bei externen Effektgeräten). Gilt für das Gerät, nicht je Preset.':'Chorus, delay and reverb are not computed at all, regardless of the preset (saves CPU time, e.g. with external effects units). Applies to the device, not per preset.',
 'Leeren':'Clear','Herunterladen (CSV)':'Download (CSV)','Das Protokoll ist leer':'The log is empty',
 'Leistungstest: spielt selbst Leerlauf, zwei Klänge je Engine (darunter der rechenintensivste Werksklang) mit einem 6-Ton-Akkord und den Sequencer durch (ca. 7 Minuten), zeichnet dabei auf und lädt am Ende die CSV-Datei herunter. Vorher USB-Audio am Rechner öffnen (z. B. DAW), damit auch die Reserve gemessen wird; diesen Tab offen lassen.':
  'Performance test: plays idle, two sounds per engine (including the most demanding factory sound) with a 6-note chord and the sequencer by itself (about 7 minutes), records meanwhile and downloads the CSV file at the end. Open USB audio on the computer first (e.g. DAW) so the reserve is measured too; keep this tab open.',
@@ -906,6 +908,10 @@ function build(){
       graphs.push({t:'flt',cut,res:nm.find(n=>/(reso|emph)$/.test(n)),svf:nm.includes('flt_type'),el:sv.querySelector('path')})}
   }
   const fx=$('fx');fx.innerHTML='';const cards={};
+  {const c=document.createElement('div');c.className='card';
+   c.innerHTML='<h2>Interne Effekte</h2><label title="Chorus, Delay und Hall werden gar nicht mehr gerechnet, unabhängig vom Preset (spart Rechenzeit, z. B. bei externen Effektgeräten). Gilt für das Gerät, nicht je Preset."><input id="fxOff" type="checkbox"> Chorus, Delay und Hall ausschalten (für externe Effektgeräte)</label>';
+   fx.appendChild(c);c.querySelector('#fxOff').onchange=e=>perfSet('fxoff',e.target.checked?1:0);
+   try{if(PF)c.querySelector('#fxOff').checked=!!PF.fxoff}catch(e){}}
   for(const p of P){   /* gemeinsame Parameter (Effekte und Master) haben eine eigene Seite */
     if(p.id==0||p.id>=EBASE)continue;
     if(!cards[p.group]){const c=document.createElement('div');c.className='card';c.innerHTML=`<h2>${p.group}</h2>`;fx.appendChild(c);cards[p.group]=c}
@@ -1533,6 +1539,7 @@ function perfRender(){if(!PF)return;
   $('layWarn').textContent=PF.layer&&PF.layerb<0?'Sound B wählen':PF.layer&&bEng==engine?'Sound B nutzt dieselbe Engine wie A – B ist stumm':'';
   $('midiOut').checked=!!PF.midiout;
   $('lcdFlip').checked=!!PF.lcdflip;
+  if($('fxOff'))$('fxOff').checked=!!PF.fxoff;
   const ll=$('learnList');ll.innerHTML='';
   for(const [cc,pid] of PF.learn){const c=document.createElement('span');c.className='chip';const pp=P[pid];
     c.innerHTML=`CC ${cc} → ${pp&&pp.label?pp.label:'#'+pid}<button title="Zuordnung löschen">✕</button>`;c.querySelector('button').onclick=()=>sendNow(`unlearn ${pid}`);ll.appendChild(c)}

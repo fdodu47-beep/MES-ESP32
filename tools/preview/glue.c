@@ -35,6 +35,7 @@ __attribute__((export_name("perf_set"))) void perf_set_(int k, float v)
     case 4: s_pf.arp_gate = v; break;          case 5: s_pf.arp_latch = i != 0; break;
     case 6: s_pf.layer_mode = (uint8_t)i; break; case 7: s_pf.split = (uint8_t)i; break;
     case 8: s_pf.layer_oct = (int8_t)i; break; case 9: s_pf.layer_level = v; break;
+    case 10: synth_set_fx_off(i != 0); return;
     default: return;
     }
     synth_set_perf(&s_pf);

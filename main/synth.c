@@ -279,6 +279,31 @@ void synth_set_layer_params(const float *v)
 
 int  synth_layer_engine(void) { return s_curB; }
 void synth_set_tempo(float bpm) { if (bpm >= 20.f && bpm <= 400.f) s_tempo = bpm; }
+
+static volatile bool s_fx_off;
+static bool          s_fx_was_off;   /* gehört dem Audio-Task */
+bool synth_fx_off(void) { return s_fx_off; }
+void synth_set_fx_off(bool off)
+{
+    if (off == s_fx_off) return;
+    if (off) { s_fx_off = true; return; }
+    /* Wiedereinschalten: erst die Puffer leeren (der Audio-Task fasst sie nicht an, solange s_fx_off gilt),
+     * sonst klängen Reste von vor dem Ausschalten nach */
+    SYNTH_YIELD(); SYNTH_YIELD();
+    if (s_dlen) { memset(s_dl, 0, s_dlen * sizeof(float)); memset(s_dr, 0, s_dlen * sizeof(float)); }
+    memset(s_ch, 0, sizeof(s_ch));
+    if (s_rev_ok) {
+        for (int i = 0; i < REV_COMBS; i++) {
+            memset(s_cL[i].buf, 0, s_cL[i].len * sizeof(float)); s_cL[i].store = 0.f;
+            memset(s_cR[i].buf, 0, s_cR[i].len * sizeof(float)); s_cR[i].store = 0.f;
+        }
+        for (int i = 0; i < REV_APS; i++) {
+            memset(s_aL[i].buf, 0, s_aL[i].len * sizeof(float));
+            memset(s_aR[i].buf, 0, s_aR[i].len * sizeof(float));
+        }
+    }
+    s_fx_off = false;
+}
 void synth_set_note_out(void (*fn)(uint8_t, uint8_t, uint8_t)) { s_note_out = fn; }
 
 void synth_learn_arm(int param) { s_learn_arm = (param >= 0 && param < NUM_PARAMS) ? param : -1; }
@@ -325,8 +350,21 @@ static void voice_off(uint8_t n)
     if (s_curB >= 0) { int m = b_note(n); if (m >= 0) s_engines[s_curB]->note_off((uint8_t)m, s_pb_cur); }
 }
 
+/* Engine-Wechsel: die alte Engine klingt FADE_LEN Samples lang aus, statt hart abzubrechen (Knacken) */
+#define FADE_LEN 480                       /* 10 ms */
+static int   s_fade = -1, s_fade_left;     /* ausklingende Engine, -1 = keine */
+static float s_pfade[NUM_PARAMS];          /* ihre letzten Parameter */
+static float s_plast[NUM_PARAMS];          /* Parameter des letzten Blocks */
+
+static void fade_stop(void)
+{
+    if (s_fade >= 0 && s_fade != s_cur && s_fade != s_curB) s_engines[s_fade]->kill();
+    s_fade = -1;
+}
+
 static void all_engines(int what)   /* 0 = kill, 1 = release_all */
 {
+    if (!what) fade_stop();
     const engine_t *a = s_engines[s_cur];
     if (what) a->release_all(); else a->kill();
     if (s_curB >= 0) { if (what) s_engines[s_curB]->release_all(); else s_engines[s_curB]->kill(); }
@@ -634,6 +672,11 @@ int synth_active_voices(void)
 /* PC-Test: zählt ungültige Werte (NaN/unendlich) im Ausgang */
 static unsigned s_host_bad;
 unsigned synth_host_bad(void) { unsigned n = s_host_bad; s_host_bad = 0; return n; }
+/* PC-Test: welche Effekte gerade rechnen (Bit 0 Chorus, 1 Delay, 2 Hall) */
+int synth_host_fx_awake(void)
+{
+    return (s_ch_quiet <= CH_LEN) | (s_dly_quiet < s_dlen) << 1 | (s_rev_quiet < s_rev_maxlen) << 2;
+}
 #endif
 
 /* Rechenzeit je Teil in CPU-Takten, für die Lastanzeige */
@@ -655,6 +698,7 @@ static void layer_update(void)
         int e = (int)s_pb[P_ENGINE];
         if (e >= 0 && e < NUM_ENGINES && e != s_cur) want = e;   /* dieselbe Engine kann nicht zweimal laufen */
     }
+    if (want >= 0 && want == s_fade) fade_stop();
     if (want != s_curB) {
         if (s_curB >= 0 && s_curB != s_cur) s_engines[s_curB]->kill();
         s_curB = want;
@@ -681,10 +725,18 @@ DSP_HOT void synth_render(int16_t *out, int frames)
         }
     }
 
-    /* Engine gewechselt? Alte sofort stumm, neue frisch starten */
+    /* Engine gewechselt? Alte klingt kurz aus (s_fade), neue startet frisch */
     int e = cur_engine();
     if (e != s_cur) {
-        if (s_cur != s_curB) s_engines[s_cur]->kill();
+        fade_stop();
+        if (s_cur != s_curB && s_cur != e) {
+            if (s_engines[s_cur]->active()) {
+                s_fade = s_cur; s_fade_left = FADE_LEN;
+                memcpy(s_pfade, s_plast, sizeof(s_pfade));
+            } else {
+                s_engines[s_cur]->kill();
+            }
+        }
         if (e == s_curB) s_curB = -1;            /* B lief auf dieser Engine: B aus, A übernimmt */
         s_cur = e;
         s_engines[e]->reset();
@@ -710,6 +762,12 @@ DSP_HOT void synth_render(int16_t *out, int frames)
 
     synth_ctx_t ctx = { .bend = s_bend * p[P_BEND_RANGE], .mod = s_mod, .tempo = s_tempo };
     eng->prepare(p, &ctx);
+    memcpy(s_plast, p, sizeof(s_plast));
+    const engine_t *engF = s_fade >= 0 ? s_engines[s_fade] : NULL;
+    if (engF) {
+        synth_ctx_t cf = { .bend = s_bend * s_pfade[P_BEND_RANGE], .mod = s_mod, .tempo = s_tempo };
+        engF->prepare(s_pfade, &cf);
+    }
 
     const float fb = p[P_DLY_FB], dmix = p[P_DLY_MIX];
     const float vol = p[P_VOLUME] * p[P_VOLUME];               /* annähernd logarithmisch */
@@ -730,6 +788,12 @@ DSP_HOT void synth_render(int16_t *out, int frames)
     const float rev_fb = 0.7f + 0.28f * p[P_REV_SIZE];
     const float rev_d1 = 0.4f * p[P_REV_DAMP], rev_d2 = 1.f - rev_d1;
 
+    const bool fx_off = s_fx_off;
+    if (s_fx_was_off && !fx_off) {   /* Puffer sind geleert: Effekte schlafen, bis etwas klingt */
+        s_ch_quiet = CH_LEN + 1; s_dly_quiet = s_dlen; s_rev_quiet = s_rev_maxlen;
+    }
+    s_fx_was_off = fx_off;
+
     for (int base = 0; base < frames; base += CTRL_DIV) {
         float mono[CTRL_DIV] = {0};
         if (s_perf.arp_on) arp_tick(CTRL_DIV);
@@ -739,6 +803,15 @@ DSP_HOT void synth_render(int16_t *out, int frames)
             float mb[CTRL_DIV] = {0};
             engB->block(mb);
             for (int i = 0; i < CTRL_DIV; i++) mono[i] += mb[i] * lvlB;
+        }
+        if (engF && s_fade >= 0) {
+            float mf[CTRL_DIV] = {0};
+            engF->block(mf);
+            for (int i = 0; i < CTRL_DIV; i++) {
+                mono[i] += mf[i] * ((float)s_fade_left * (1.f / FADE_LEN));
+                if (s_fade_left > 0) s_fade_left--;
+            }
+            if (s_fade_left <= 0) { fade_stop(); engF = NULL; }
         }
         uint32_t c1 = SYNTH_CYC();
         s_cyc[SYNTH_LOAD_ENGINE] += c1 - c0;
@@ -752,7 +825,7 @@ DSP_HOT void synth_render(int16_t *out, int frames)
         const bool quiet = pk < FX_QUIET;   /* Eingang still (oder ungültig) */
 
         /* Chorus: Mono → Stereo. Schläft, wenn der Eingang länger als der Puffer still ist. */
-        if (ch_mode) {
+        if (ch_mode && !fx_off) {
             s_ch_quiet = quiet ? s_ch_quiet + CTRL_DIV : 0;
             if (s_ch_quiet <= CH_LEN) {
                 for (int i = 0; i < CTRL_DIV; i++) {
@@ -780,7 +853,7 @@ DSP_HOT void synth_render(int16_t *out, int frames)
          * Bei Anteil 0 wird nur der Eingang mitgeschrieben (ohne Lesen und Rückkopplung), damit beim
          * Aufdrehen gleich die letzten Töne nachklingen statt Reste von früher. */
         if (!quiet) s_dly_quiet = 0;
-        if (s_dlen && s_dly_quiet < s_dlen) {
+        if (s_dlen && !fx_off && s_dly_quiet < s_dlen) {
             if (dmix > 0.f) {
                 float opk = 0.f;
                 for (int i = 0; i < CTRL_DIV; i++) {
@@ -812,7 +885,7 @@ DSP_HOT void synth_render(int16_t *out, int frames)
         s_cyc[SYNTH_LOAD_DELAY] += c3 - c2;
 
         /* Hall. Schläft, wenn Eingang und Ausklang länger als der längste Puffer still sind. */
-        if (rev_mix > 0.f) {
+        if (rev_mix > 0.f && !fx_off) {
             float rp = 0.f;
             for (int i = 0; i < CTRL_DIV; i++) { float a = fabsf(L[i]) + fabsf(R[i]); if (a > rp) rp = a; }
             if (rp >= FX_QUIET) s_rev_quiet = 0;

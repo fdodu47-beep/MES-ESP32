@@ -260,6 +260,10 @@ void synth_set_layer_params(const float *values);
 int  synth_layer_engine(void);
 /* Tempo für den Arpeggiator (BPM), z. B. vom Sequencer oder der MIDI-Clock */
 void synth_set_tempo(float bpm);
+/* Interne Effekte (Chorus, Delay, Hall) global aus, unabhängig vom Preset (für externe Effektgeräte).
+ * Beim Wiedereinschalten werden die Effektpuffer geleert. Nicht aus dem Audio-Task aufrufen. */
+void synth_set_fx_off(bool off);
+bool synth_fx_off(void);
 /* Vom Arpeggiator erzeugte Noten zusätzlich melden (z. B. als MIDI an den Rechner). Läuft im Audio-Task. */
 void synth_set_note_out(void (*fn)(uint8_t status, uint8_t note, uint8_t vel));
 

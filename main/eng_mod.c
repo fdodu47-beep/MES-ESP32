@@ -110,6 +110,7 @@ typedef struct {
     float a, b;                      /* weitere Zustände (z. B. Hüllkurve, S&H-Wert) */
     uint8_t stage, prev_trig, cnt;
     int   w;                         /* Schreibposition Comb */
+    int   fill;                      /* Comb: so viele Samples sind seit dem Anschlag geschrieben, ältere gelten als 0 */
 } mstate_t;
 
 typedef struct {
@@ -153,10 +154,11 @@ static void voice_clear(voice_t *v)
     memcpy(v->comb, c, sizeof(c));
 }
 
+/* Comb-Puffer werden nicht gelöscht (6 x 8 x 8 KB im PSRAM, das kostete beim Anschlag mehrere ms):
+ * voice_clear setzt fill auf 0, und der Comb liest alles, was älter ist, als Stille. */
 static void md_kill(void)
 {
     for (int i = 0; i < VOICES; i++) voice_clear(&s_v[i]);
-    if (s_comb_mem) memset(s_comb_mem, 0, (size_t)VOICES * MOD_SLOTS * COMB_LEN * sizeof(float));
 }
 static void md_reset(void) { md_kill(); }
 
@@ -176,7 +178,6 @@ static void md_note_on(uint8_t note, uint8_t vel, const float *p)
         voice_clear(v);
         for (int m = 0; m < MOD_SLOTS; m++) {
             v->m[m].ph = (rnd() + 1.f) * 0.5f;          /* LFOs frei laufend */
-            if (v->comb[m]) memset(v->comb[m], 0, COMB_LEN * sizeof(float));
         }
     }
     v->active = v->held = true;
@@ -463,7 +464,7 @@ static void audio_block(voice_t *v, int m, float clk_gate)
         float f = note_hz((float)v->note + K.bend + roundf(k[0] * 48.f - 24.f));
         float d = clampf(SR / f, 2.f, (float)(COMB_LEN - 2));
         float fb = 0.995f * k[1], damp = 0.05f + 0.9f * (1.f - k[2]);
-        int w = s->w;
+        int w = s->w, fill = s->fill;
         for (int i = 0; i < CTRL_DIV; i++) {
             float x = A ? A[i] : 0.f;
             if (!A && s->cnt) {                                      /* ohne Eingang: Anzupfen bei Anschlag (eine Periode Rauschen) */
@@ -475,13 +476,22 @@ static void audio_block(voice_t *v, int m, float clk_gate)
             int i0 = (int)rp; float fr = rp - (float)i0;
             if (i0 >= COMB_LEN) i0 -= COMB_LEN;
             int i1 = i0 + 1; if (i1 >= COMB_LEN) i1 = 0;
-            float y = buf[i0] + (buf[i1] - buf[i0]) * fr;
+            float b0, b1;
+            if (fill >= COMB_LEN) { b0 = buf[i0]; b1 = buf[i1]; }
+            else {                                                   /* noch nicht geschriebene Stellen = Stille */
+                int age = w - i0;
+                if (age <= 0) age += COMB_LEN;
+                b0 = age <= fill ? buf[i0] : 0.f;
+                b1 = age - 1 <= fill ? buf[i1] : 0.f;
+            }
+            float y = b0 + (b1 - b0) * fr;
             s->s1 += (y - s->s1) * damp;
             buf[w] = x + s->s1 * fb + 1e-20f;
             if (++w >= COMB_LEN) w = 0;
+            if (fill < COMB_LEN) fill++;
             o[i] = y;
         }
-        s->w = w;
+        s->w = w; s->fill = fill;
         break;
     }
     case MT_RING: {
