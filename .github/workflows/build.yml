@@ -64,11 +64,31 @@ jobs:
           retention-days: 1  # kurz halten: Dateien liegen im Release bzw. Branch, spart Actions-Speicher
           path: webinterface-vorschau.html
 
+  stamp:
+    # Versionskennung: Releases (main) tragen nur die Nummer aus VERSION, manuell gebaute Testfirmware
+    # zusätzlich "-test-HHMM" (Bauzeit, deutsche Zeit), damit man Testbuilds in der Weboberfläche unterscheiden kann
+    name: Versionskennung
+    runs-on: ubuntu-latest
+    outputs:
+      ver: ${{ steps.v.outputs.ver }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: v
+        run: |
+          V="$(head -n1 VERSION | tr -d '\r\n ')"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ github.ref }}" != "refs/heads/main" ]; then
+            V="$V-test-$(TZ=Europe/Berlin date +%H%M)"
+          fi
+          echo "ver=$V" >> "$GITHUB_OUTPUT"
+
   firmware:
     name: Firmware bauen (ESP32-S3)
+    needs: stamp
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      - name: Versionskennung setzen
+        run: echo "${{ needs.stamp.outputs.ver }}" > VERSION
       - name: ESP-IDF Build
         uses: espressif/esp-idf-ci-action@v1
         with:
@@ -93,9 +113,12 @@ jobs:
 
   firmware-p4:
     name: Firmware bauen (ESP32-P4, Waveshare 4,3")
+    needs: stamp
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      - name: Versionskennung setzen
+        run: echo "${{ needs.stamp.outputs.ver }}" > VERSION
       - name: ESP-IDF Build
         uses: espressif/esp-idf-ci-action@v1
         with:
@@ -189,7 +212,7 @@ jobs:
     # Manuell gebaute Branches (Testfirmware vor dem Release): beide Firmwares in Branch "firmware-test" ablegen,
     # damit sie ohne Artefakt-Download direkt über github.com abrufbar sind. Die Update-Suche nutzt nur "firmware".
     name: Testfirmware ablegen
-    needs: [firmware, firmware-p4]
+    needs: [stamp, firmware, firmware-p4]
     if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
@@ -208,7 +231,7 @@ jobs:
           cp /tmp/s3/esp32-usb-synth-komplett.bin /tmp/s3/esp32_usb_synth.bin .
           cp /tmp/p4/esp32p4-usb-synth-komplett.bin /tmp/p4/esp32p4_usb_synth.bin .
           sha256sum *.bin > SHA256SUMS.txt
-          printf 'MES Testfirmware %s (kein Release)\nBranch: %s\nCommit: %s\nBuilt: %s UTC\n' "$(cat "$GITHUB_WORKSPACE/VERSION")" "$GITHUB_REF_NAME" "$GITHUB_SHA" "$(date -u '+%Y-%m-%d %H:%M')" > VERSION.txt
+          printf 'MES Testfirmware %s (kein Release)\nBranch: %s\nCommit: %s\nBuilt: %s UTC\n' "${{ needs.stamp.outputs.ver }}" "$GITHUB_REF_NAME" "$GITHUB_SHA" "$(date -u '+%Y-%m-%d %H:%M')" > VERSION.txt
           git init -q -b firmware-test
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
