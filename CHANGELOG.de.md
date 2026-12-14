@@ -8,6 +8,9 @@ Weboberfläche (Kopfzeile und ⚙ Einstellungen), im Startprotokoll über die CO
 Schema: **Haupt.Neben.Korrektur**. Neue Funktionen erhöhen die mittlere Zahl, reine Fehlerbehebungen die letzte.
 Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die Hauptnummer 0.
 
+## 0.16.0 – 14.12.2026
+- **Weboberfläche:** Die Effekte (Drive & Chorus, Delay, Hall) und Master (Velocity, Pitchbend-Bereich, Lautstärke) haben einen eigenen Reiter „Effekte“ neben Synth, Arpeggiator & Spielhilfen und Sequencer, wie diese auch als eigenes Fenster (↗). Die Synth-Seite zeigt nur noch das Bedienfeld der Engine. Direktaufruf: `http://mes.local/#fx`.
+
 ## 0.15.2 – 14.12.2026
 - **Weboberfläche:** Der Einstellungen-Dialog (⚙) hat jetzt unten einen Schließen-Knopf wie die anderen Fenster.
 
