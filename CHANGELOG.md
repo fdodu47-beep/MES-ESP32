@@ -8,6 +8,15 @@ The current version number is in the file `VERSION`. It is built into the firmwa
 Scheme: **major.minor.patch**. New features increase the middle number, pure bug fixes the last one.
 The major number stays 0 until the hardware (panel, enclosure) is fully built and tested.
 
+## 0.19.0 – 2026-12-14
+- **Swarm music (ESP32-S3):** MES devices answer each other. Every device in the swarm reports the notes it plays (sequencer, arpeggiator, keyboard, MIDI); devices with answering switched on play their own voice in response. Settings under ⚙ → MES-Swarm → Swarm music:
+  - **Character:** echo (same note later), harmony (third, fifth, sixth or octave above), counter-voice (moving downwards on the offbeat) or rhythm (short motif of root and fifth).
+  - **Probability** (rests), **delay** in sixteenths (1–16), **octave** (−2 to +2), **answer chains** (answers to answers, up to the third generation; each generation is quieter so chains fade out).
+  - **Key and scale** (major, minor, dorian, pentatonic, chromatic) set by the leader; answers always stay in the scale.
+  - While the swarm clock runs, answers land on the leader's sixteenth grid.
+- **Protocol:** draft 0.3 with the new packets PLAYED (`22`) and KEY (`23`), see `docs/specs/swarm-protocol.md`.
+- **PC test:** answer logic (scale, range, chain end, probability) in `test/swarm_test.c`.
+
 ## 0.18.0 – 2026-12-14
 - **Lower idle load (performance stages 0 and 1):** no audible change in sound; compared on the PC across all 1792 factory sounds (level at most 0.03 dB, spectrum at most 0.2 dB difference).
   - **Effects sleep while nothing plays:** chorus, delay and reverb pause as soon as input and tail are below -120 dB and resume immediately with the next note. With mix 0 the delay no longer runs; it only records the input so that it repeats the latest notes as soon as it is turned up.

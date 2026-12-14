@@ -34,7 +34,7 @@ static void test_packets(void)
 
     /* Hin und zurück für alle Typen */
     const uint8_t types[] = { SW_HELLO, SW_BYE, SW_BEAT, SW_TRANSPORT, SW_SYNC_REQ, SW_SYNC_RESP, SW_NOTE, SW_VOICEMAP,
-                              SW_PARAM, SW_PRESET, SW_PATTERN, SW_PANIC };
+                              SW_PARAM, SW_PRESET, SW_PATTERN, SW_PANIC, SW_PLAYED, SW_KEY };
     for (size_t k = 0; k < sizeof(types); k++) {
         sw_msg_t a = { 0 }, b;
         a.h.type = types[k]; a.h.group = 7; a.h.src = 0x12345678; a.h.seq = 999;
@@ -48,6 +48,8 @@ static void test_packets(void)
         if (types[k] == SW_PARAM) { a.u.param.param = 12; a.u.param.value = 0.25f; }
         if (types[k] == SW_PRESET) { a.u.preset.bank = 3; a.u.preset.slot = 9; }
         if (types[k] == SW_PATTERN) { a.u.pattern.index = 300; }
+        if (types[k] == SW_PLAYED) { a.u.played.note = 61; a.u.played.vel = 90; a.u.played.gen = 2; }
+        if (types[k] == SW_KEY) { a.u.key.root = 9; a.u.key.scale = SW_SCALE_DORIAN; }
         n = sw_encode(&a, buf, sizeof(buf));
         CHECK(n >= SW_HDR_LEN && n <= SW_MAX_PACKET, "Typ %02X: Länge %d", types[k], n);
         CHECK(sw_decode(buf, n, &b), "Typ %02X lässt sich nicht lesen", types[k]);
@@ -57,6 +59,8 @@ static void test_packets(void)
         if (types[k] == SW_VOICEMAP) CHECK(b.u.voicemap.count == 2 && b.u.voicemap.m[1].id == 77 && b.u.voicemap.m[1].hi == 127, "VOICEMAP");
         if (types[k] == SW_PARAM) CHECK(b.u.param.param == 12 && b.u.param.value == 0.25f, "PARAM");
         if (types[k] == SW_PATTERN) CHECK(b.u.pattern.index == 300, "PATTERN");
+        if (types[k] == SW_PLAYED) CHECK(b.u.played.note == 61 && b.u.played.vel == 90 && b.u.played.gen == 2, "PLAYED");
+        if (types[k] == SW_KEY) CHECK(b.u.key.root == 9 && b.u.key.scale == SW_SCALE_DORIAN, "KEY");
         /* abgeschnittene Pakete werden verworfen */
         if (n > SW_HDR_LEN) CHECK(!sw_decode(buf, n - 1, &b), "Typ %02X: abgeschnitten angenommen", types[k]);
     }
@@ -234,6 +238,57 @@ static void test_alloc(void)
     CHECK(sw_alloc_note_on(&a, 60) == 0 && sw_alloc_note_off(&a, 60) == 0, "Layer: an alle");
 }
 
+/* Schwarm-Musik: Skalen und Antworten */
+static bool in_scale(int note, int root, int scale)
+{
+    static const int8_t sc[SW_NUM_SCALES][13] = { {0,2,4,5,7,9,11,-1}, {0,2,3,5,7,8,10,-1}, {0,2,3,5,7,9,10,-1},
+        {0,2,4,7,9,-1}, {0,3,5,7,10,-1}, {0,1,2,3,4,5,6,7,8,9,10,11,-1} };
+    int pc = ((note - root) % 12 + 12) % 12;
+    for (int i = 0; sc[scale][i] >= 0; i++) if (sc[scale][i] == pc) return true;
+    return false;
+}
+
+static void test_respond(void)
+{
+    CHECK(sw_scale_snap(61, 0, SW_SCALE_MAJOR) == 60 || sw_scale_snap(61, 0, SW_SCALE_MAJOR) == 62, "Snap C#");
+    CHECK(sw_scale_snap(64, 0, SW_SCALE_MAJOR) == 64, "Snap E bleibt");
+    CHECK(sw_scale_step(60, 2, 0, SW_SCALE_MAJOR) == 64, "C + Terz = E");
+    CHECK(sw_scale_step(60, 4, 0, SW_SCALE_MAJOR) == 67, "C + Quinte = G");
+    CHECK(sw_scale_step(60, 7, 0, SW_SCALE_MAJOR) == 72, "C + Oktave");
+    CHECK(sw_scale_step(60, -2, 0, SW_SCALE_MAJOR) == 57, "C - Terz = A");
+    CHECK(sw_scale_step(57, 2, 9, SW_SCALE_MINOR) == 60, "a-Moll: A + Terz = C");
+    CHECK(sw_scale_step(5, -9, 0, SW_SCALE_MAJOR) <= 127, "unten bleibt im Bereich");
+
+    sw_resp_cfg_t c = { SW_CHAR_HARMONY, 100, 4, 2, 0, 9, SW_SCALE_MINOR };
+    sw_answer_t a;
+    int total = 0;
+    for (int ch = 0; ch < SW_NUM_CHARS; ch++) {
+        c.character = (uint8_t)ch;
+        for (uint32_t r = 1; r < 200; r++) {
+            int note = 36 + (int)(r * 7 % 60);
+            if (!sw_respond(&c, (uint8_t)note, 100, 0, r * 2654435761u, &a)) { CHECK(0, "Charakter %d antwortet nicht", ch); continue; }
+            total++;
+            CHECK(a.n >= 1 && a.n <= SW_ANSWER_MAX && a.gen == 1, "Charakter %d: Antwort", ch);
+            for (int i = 0; i < a.n; i++) {
+                CHECK(in_scale(a.note[i], 9, SW_SCALE_MINOR), "Charakter %d: Note %d nicht in a-Moll", ch, a.note[i]);
+                CHECK(a.at[i] >= 4 && a.at[i] <= 4 + 4, "Charakter %d: Einsatz %d", ch, a.at[i]);
+                CHECK(a.vel[i] >= 1 && a.vel[i] <= 127, "Velocity");
+                CHECK(abs(a.note[i] - note) <= 14, "Charakter %d: Sprung von %d nach %d zu groß", ch, note, a.note[i]);
+            }
+        }
+    }
+    CHECK(total == SW_NUM_CHARS * 199, "Antworten: %d", total);
+    /* Ketten enden: Generation 2 bei Tiefe 2 antwortet nicht mehr */
+    CHECK(!sw_respond(&c, 60, 100, 2, 7, &a), "Kette endet nicht");
+    CHECK(sw_respond(&c, 60, 100, 1, 7, &a) && a.gen == 2 && a.vel[0] < 100, "zweite Generation leiser");
+    /* Wahrscheinlichkeit */
+    c.prob = 0;
+    CHECK(!sw_respond(&c, 60, 100, 0, 7, &a), "Wahrscheinlichkeit 0 antwortet");
+    c.prob = 50; int yes = 0;
+    for (uint32_t r = 1; r < 2001; r++) yes += sw_respond(&c, 60, 100, 0, r * 2654435761u, &a);
+    CHECK(yes > 850 && yes < 1150, "Wahrscheinlichkeit 50 %%: %d von 2000", yes);
+}
+
 int main(void)
 {
     synth_init();
@@ -241,6 +296,7 @@ int main(void)
     test_sync();
     test_elect();
     test_alloc();
+    test_respond();
     test_leader_pos();
     test_join();
     test_follow();

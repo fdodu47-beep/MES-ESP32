@@ -19,6 +19,7 @@ void   swarm_audio_pre(int64_t now_us) { (void)now_us; }
 void   swarm_audio_post(int64_t now_us, int64_t block_us) { (void)now_us; (void)block_us; }
 bool   swarm_route_note(uint8_t status, uint8_t note, uint8_t vel) { (void)status; (void)note; (void)vel; return true; }
 bool   swarm_following(void) { return false; }
+void   swarm_note_played(uint8_t status, uint8_t note, uint8_t vel) { (void)status; (void)note; (void)vel; }
 bool   swarm_command(const char *key, int value) { (void)key; (void)value; return false; }
 size_t swarm_status_json(char *buf, size_t cap) { int n = snprintf(buf, cap, "{\"available\":false}"); return n < 0 ? 0 : (size_t)n; }
 bool   swarm_poll_changed(void) { return false; }
@@ -58,16 +59,21 @@ static const char *TAG = "swarm";
 typedef struct {
     uint32_t magic;
     uint8_t  on, role, group, prio, mode, send, accept, _r;
+    /* ab 0.19.0: Schwarm-Musik */
+    uint8_t  resp, character, prob, delay, depth, root, scale;
+    int8_t   octave;
 } swarm_cfg_t;
+#define CFG_SIZE_V1 12                          /* Einstellungen bis 0.16 (ohne Schwarm-Musik) */
 
-static swarm_cfg_t s_cfg = { CFG_MAGIC, 0, SW_ROLE_AUTO, 0, 100, SW_MAP_OFF, 0, 1, 0 };
+static swarm_cfg_t s_cfg = { CFG_MAGIC, 0, SW_ROLE_AUTO, 0, 100, SW_MAP_OFF, 0, 1, 0,
+                             0, SW_CHAR_HARMONY, 60, 4, 2, 0, SW_SCALE_MINOR, 0 };
 
 static void cfg_load(void)
 {
     nvs_handle_t h;
     if (nvs_open("swarm", NVS_READONLY, &h) != ESP_OK) return;
-    swarm_cfg_t c; size_t n = sizeof(c);
-    if (nvs_get_blob(h, "cfg", &c, &n) == ESP_OK && n == sizeof(c) && c.magic == CFG_MAGIC) s_cfg = c;
+    swarm_cfg_t c = s_cfg; size_t n = sizeof(c);
+    if (nvs_get_blob(h, "cfg", &c, &n) == ESP_OK && (n == sizeof(c) || n == CFG_SIZE_V1) && c.magic == CFG_MAGIC) s_cfg = c;
     nvs_close(h);
 }
 
@@ -116,6 +122,18 @@ static bool        s_offset_ok;
 /* Leiter */
 static sw_alloc_t  s_alloc;
 static bool        s_alloc_dirty = true;
+
+/* Schwarm-Musik */
+static uint8_t  s_lkey_root = 0xFF, s_lkey_scale;  /* Tonart vom Leiter (0xFF = keine) */
+static uint32_t s_rnd = 0x2545F491u;
+typedef struct { uint8_t note, vel, gen; } played_t;
+static played_t s_played[32];                      /* hier gespielte Noten, swarm_task meldet sie */
+static int      s_played_w, s_played_r;
+static portMUX_TYPE s_played_mux = portMUX_INITIALIZER_UNLOCKED;
+typedef struct { int64_t due; uint8_t note, vel, gen, on; } ans_t;
+static ans_t    s_ans[32];                         /* geplante Antworten (Note an/aus), spielt der Audio-Task */
+static portMUX_TYPE s_ans_mux = portMUX_INITIALIZER_UNLOCKED;
+static int      s_answers_total;
 
 /* Wiederholungen (TRANSPORT, Note-Off) */
 typedef struct { int64_t due; uint8_t len; uint8_t data[40]; } rep_t;
@@ -318,6 +336,112 @@ static void update_roles(int64_t now)
 }
 
 /* ------------------------------------------------------------------ */
+/* Schwarm-Musik                                                       */
+/* ------------------------------------------------------------------ */
+static void push_played(uint8_t note, uint8_t vel, uint8_t gen)
+{
+    taskENTER_CRITICAL(&s_played_mux);
+    int next = (s_played_w + 1) & 31;
+    if (next != s_played_r) { s_played[s_played_w] = (played_t){ note, vel, gen }; s_played_w = next; }
+    taskEXIT_CRITICAL(&s_played_mux);
+}
+
+void swarm_note_played(uint8_t status, uint8_t note, uint8_t vel)
+{
+    if (s_act == ACT_OFF || (status & 0xF0) != 0x90 || !vel) return;
+    push_played(note & 127, vel & 127, 0);
+}
+
+/* hier gespielte Noten an die anderen melden (swarm_task) */
+static void send_played(void)
+{
+    for (;;) {
+        played_t pl;
+        bool got = false;
+        taskENTER_CRITICAL(&s_played_mux);
+        if (s_played_r != s_played_w) { pl = s_played[s_played_r]; s_played_r = (s_played_r + 1) & 31; got = true; }
+        taskEXIT_CRITICAL(&s_played_mux);
+        if (!got) break;
+        sw_msg_t m = { 0 };
+        m.u.played.note = pl.note; m.u.played.vel = pl.vel; m.u.played.gen = pl.gen;
+        send_msg(&m, SW_PLAYED);
+    }
+}
+
+static void key_now(uint8_t *root, uint8_t *scale)
+{
+    if (s_act == ACT_FOLLOWER && s_lkey_root < 12) { *root = s_lkey_root; *scale = s_lkey_scale; }
+    else { *root = s_cfg.root % 12; *scale = s_cfg.scale % SW_NUM_SCALES; }
+}
+
+/* Raster des gemeinsamen Takts: Position in Ticks zur eigenen Zeit t. false = kein laufender Takt. */
+static bool grid_pos(int64_t t, double *pos, double *tpus)
+{
+    if (s_act == ACT_FOLLOWER && s_clock.valid && s_clock.running) {
+        *pos = sw_clock_pos(&s_clock, t);
+        *tpus = s_clock.ticks_per_us;
+        return true;
+    }
+    snap_t sn;
+    if (snap_read(&sn) && sn.playing && sn.bpm > 0.f) {
+        *tpus = (double)sn.bpm * SW_PPQN / 60e6;
+        *pos = sn.pos + (double)(t - sn.t_end) * *tpus;
+        return true;
+    }
+    return false;
+}
+
+static void ans_put(int64_t due, uint8_t note, uint8_t vel, uint8_t gen, uint8_t on)
+{
+    taskENTER_CRITICAL(&s_ans_mux);
+    for (int i = 0; i < 32; i++)
+        if (!s_ans[i].due) { s_ans[i] = (ans_t){ due, note, vel, gen, on }; break; }
+    taskEXIT_CRITICAL(&s_ans_mux);
+}
+
+/* Auf eine gehörte Note antworten: Antwort im Raster des gemeinsamen Takts planen (sonst nach dem Tempo) */
+static void respond(const sw_played_t *pl, int64_t heard_t)
+{
+    if (!s_cfg.resp) return;
+    sw_resp_cfg_t c = { s_cfg.character, s_cfg.prob, s_cfg.delay, s_cfg.depth, s_cfg.octave, 0, 0 };
+    key_now(&c.root, &c.scale);
+    s_rnd = s_rnd * 1664525u + 1013904223u + (uint32_t)heard_t;
+    sw_answer_t a;
+    if (!sw_respond(&c, pl->note, pl->vel, pl->gen, s_rnd, &a)) return;
+    double pos = 0., tpus = 0.;
+    bool grid = grid_pos(heard_t, &pos, &tpus);
+    if (!grid || tpus <= 0.) { tpus = (double)seq_tempo() * SW_PPQN / 60e6; }
+    double step_us = 6. / tpus;                       /* ein Sechzehntel */
+    for (int i = 0; i < a.n; i++) {
+        int64_t due;
+        if (grid) {
+            double target = (floor(pos / 6.) + a.at[i]) * 6.;
+            due = heard_t + (int64_t)((target - pos) / tpus);
+        } else {
+            due = heard_t + (int64_t)(a.at[i] * step_us);
+        }
+        int64_t off = due + (int64_t)(a.len * step_us / 2.);
+        ans_put(due, a.note[i], a.vel[i], a.gen, 1);
+        ans_put(off, a.note[i], 0, a.gen, 0);
+    }
+    s_answers_total++;
+}
+
+/* Audio-Task: fällige Antworten spielen */
+static void play_answers(int64_t now)
+{
+    for (int i = 0; i < 32; i++) {
+        ans_t a = { 0 };
+        taskENTER_CRITICAL(&s_ans_mux);
+        if (s_ans[i].due && s_ans[i].due <= now) { a = s_ans[i]; s_ans[i].due = 0; }
+        taskEXIT_CRITICAL(&s_ans_mux);
+        if (!a.due) continue;
+        if (a.on) { synth_midi(0x90, a.note, a.vel); push_played(a.note, a.vel, a.gen); }
+        else synth_midi(0x80, a.note, 0);
+    }
+}
+
+/* ------------------------------------------------------------------ */
 /* Pakete auswerten                                                    */
 /* ------------------------------------------------------------------ */
 static bool for_me(uint32_t target) { return target == 0 || target == s_id; }
@@ -360,6 +484,7 @@ static void handle_packet(const rx_item_t *it)
         return;
     }
     if (m.h.type == SW_PANIC) { synth_panic(); memset(s_lnotes, 0, sizeof(s_lnotes)); return; }
+    if (m.h.type == SW_PLAYED) { if (s_act != ACT_OFF) respond(&m.u.played, it->t); return; }
 
     if (s_act == ACT_LEADER) {
         if (m.h.type == SW_SYNC_REQ) {
@@ -393,6 +518,11 @@ static void handle_packet(const rx_item_t *it)
         if (!s_offset_ok) break;
         sw_clock_transport(&s_clock, &m.u.transport, s_last_bpm, s_offset);
         clock_publish();
+        break;
+    case SW_KEY:
+        if (s_lkey_root != m.u.key.root || s_lkey_scale != m.u.key.scale) s_changed = true;
+        s_lkey_root = m.u.key.root;
+        s_lkey_scale = m.u.key.scale;
         break;
     case SW_NOTE:
         if (!for_me(m.u.note.target)) break;
@@ -497,16 +627,28 @@ static void leader_voicemap(int64_t now)
     s_alloc_dirty = false;
     s_last_map_t = now;
     send_msg(&m, SW_VOICEMAP);
+    memset(&m, 0, sizeof(m));
+    m.u.key.root = s_cfg.root % 12;                    /* gemeinsame Tonart für die Schwarm-Musik */
+    m.u.key.scale = s_cfg.scale % SW_NUM_SCALES;
+    send_msg(&m, SW_KEY);
+}
+
+static void announce_live(uint8_t status, uint8_t note, uint8_t vel)
+{
+    synth_perf_t p;
+    synth_get_perf(&p);
+    if (!p.arp_on) swarm_note_played(status, note, vel);   /* mit Arpeggiator meldet er seine eigenen Noten */
 }
 
 bool swarm_route_note(uint8_t status, uint8_t note, uint8_t vel)
 {
-    if (s_act != ACT_LEADER || s_cfg.mode == SW_MAP_OFF) return true;
+    if (s_act != ACT_LEADER || s_cfg.mode == SW_MAP_OFF) { announce_live(status, note, vel); return true; }
     bool on = (status & 0xF0) == 0x90 && vel;
     uint32_t target;
     taskENTER_CRITICAL(&s_alloc_mux);
     target = on ? sw_alloc_note_on(&s_alloc, note) : sw_alloc_note_off(&s_alloc, note);
     taskEXIT_CRITICAL(&s_alloc_mux);
+    if (target == s_id || target == 0) announce_live(status, note, vel);
     if (target == s_id) return true;                   /* spielt nur hier */
     sw_msg_t m = { 0 };
     m.u.note.target = target;
@@ -607,6 +749,8 @@ static void swarm_task(void *arg)
             }
         }
         xSemaphoreGive(s_lock);
+        if (s_act != ACT_OFF) send_played();
+        else { taskENTER_CRITICAL(&s_played_mux); s_played_r = s_played_w; taskEXIT_CRITICAL(&s_played_mux); }
         send_repeats(now);
     }
 }
@@ -616,6 +760,8 @@ static void swarm_task(void *arg)
 /* ------------------------------------------------------------------ */
 void swarm_audio_pre(int64_t now_us)
 {
+    if (!s_started) return;
+    play_answers(now_us);
     if (s_act != ACT_FOLLOWER) {
         if (s_gen.playing) sw_gen_reset(&s_gen);
         return;
@@ -705,6 +851,14 @@ bool swarm_command(const char *key, int v)
     else if (!strcmp(key, "mode"))   { s_cfg.mode = (uint8_t)(v < 0 || v > 3 ? 0 : v); s_alloc_dirty = true; }
     else if (!strcmp(key, "send"))   s_cfg.send = v != 0;
     else if (!strcmp(key, "accept")) s_cfg.accept = v != 0;
+    else if (!strcmp(key, "resp"))   s_cfg.resp = v != 0;
+    else if (!strcmp(key, "char"))   s_cfg.character = (uint8_t)(v < 0 || v >= SW_NUM_CHARS ? 0 : v);
+    else if (!strcmp(key, "prob"))   s_cfg.prob = (uint8_t)(v < 0 ? 0 : v > 100 ? 100 : v);
+    else if (!strcmp(key, "delay"))  s_cfg.delay = (uint8_t)(v < 1 ? 1 : v > 16 ? 16 : v);
+    else if (!strcmp(key, "depth"))  s_cfg.depth = (uint8_t)(v < 1 ? 1 : v > SW_MAX_GEN ? SW_MAX_GEN : v);
+    else if (!strcmp(key, "oct"))    s_cfg.octave = (int8_t)(v < -2 ? -2 : v > 2 ? 2 : v);
+    else if (!strcmp(key, "root"))   { s_cfg.root = (uint8_t)(v < 0 || v > 11 ? 0 : v); s_alloc_dirty = true; }
+    else if (!strcmp(key, "scale"))  { s_cfg.scale = (uint8_t)(v < 0 || v >= SW_NUM_SCALES ? 0 : v); s_alloc_dirty = true; }
     else if (!strcmp(key, "panic"))  { sw_msg_t m = { 0 }; send_msg(&m, SW_PANIC); synth_panic(); }
     else ok = false;
     if (ok && strcmp(key, "panic")) cfg_save();
@@ -720,13 +874,19 @@ size_t swarm_status_json(char *b, size_t cap)
     esp_wifi_get_channel(&ch, &sc);
     xSemaphoreTake(s_lock, portMAX_DELAY);
     int64_t now = esp_timer_get_time();
+    uint8_t kr, ks;
+    key_now(&kr, &ks);
     size_t n = (size_t)snprintf(b, cap,
         "{\"available\":true,\"on\":%d,\"ok\":%d,\"role\":%u,\"group\":%u,\"prio\":%u,\"mode\":%u,\"send\":%u,\"accept\":%u,"
         "\"id\":\"%08" PRIx32 "\",\"name\":\"%s\",\"channel\":%u,\"ap\":%d,\"act\":\"%s\",\"leader\":\"%08" PRIx32 "\","
-        "\"synced\":%d,\"offset\":%lld,\"rtt\":%lld,\"members\":[",
+        "\"synced\":%d,\"offset\":%lld,\"rtt\":%lld,"
+        "\"resp\":%u,\"char\":%u,\"prob\":%u,\"delay\":%u,\"depth\":%u,\"oct\":%d,\"root\":%u,\"scale\":%u,"
+        "\"kroot\":%u,\"kscale\":%u,\"answers\":%d,\"members\":[",
         s_cfg.on, s_espnow_ok, s_cfg.role, s_cfg.group, s_cfg.prio, s_cfg.mode, s_cfg.send, s_cfg.accept,
         s_id, s_name, ch, wifi_is_ap_mode(), ACT_NAMES[s_act], s_leader,
-        s_offset_ok, (long long)s_offset, (long long)s_rtt);
+        s_offset_ok, (long long)s_offset, (long long)s_rtt,
+        s_cfg.resp, s_cfg.character, s_cfg.prob, s_cfg.delay, s_cfg.depth, s_cfg.octave, s_cfg.root, s_cfg.scale,
+        kr, ks, s_answers_total);
     for (int i = 0; i < s_nmembers && n < cap; i++) {
         const sw_member_t *m = &s_members[i];
         n += (size_t)snprintf(b + n, cap - n,

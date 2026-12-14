@@ -4,6 +4,7 @@
  *   - gemeinsamer Takt: der Leiter gibt Tempo, Start/Stopp und Position vor, Folger ziehen ihren Sequencer nach
  *   - Noten verteilen: reihum, als Layer oder Split auf alle Geräte
  *   - Fernsteuerung: Preset, Pattern und Parameter vom Leiter auf die Folger
+ *   - Schwarm-Musik: jedes Gerät meldet seine Noten, die anderen antworten mit Intervallen und Rhythmen
  *
  * Funk, Task und Einstellungen; das Protokoll selbst steht in swarm_proto.c. Ohne CONFIG_MES_SWARM
  * (z. B. ESP32-P4, solange ESP-NOW über den ESP32-C6 nicht geprüft ist) sind alle Funktionen leer.
@@ -27,6 +28,9 @@ void swarm_audio_post(int64_t now_us, int64_t block_us);
 
 /* Live-Noten (USB-MIDI, Weboberfläche) beim Leiter verteilen. Rückgabe: true = auch hier spielen. */
 bool swarm_route_note(uint8_t status, uint8_t note, uint8_t vel);
+
+/* Schwarm-Musik: hier gespielte Note (Sequencer, Arpeggiator) an die anderen melden. Aus jedem Task erlaubt. */
+void swarm_note_played(uint8_t status, uint8_t note, uint8_t vel);
 
 /* true, solange der Takt vom Schwarm kommt (MIDI-Clock vom Rechner wird dann ignoriert) */
 bool swarm_following(void);

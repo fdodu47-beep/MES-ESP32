@@ -21,11 +21,12 @@ extern "C" {
 #define SW_MAX_MEMBERS  8
 #define SW_NAME_LEN     16
 #define SW_PPQN         24               /* Ticks pro Viertel, wie MIDI-Clock */
+#define SW_MAX_GEN      3                /* Schwarm-Musik: höchstens so viele Antworten auf Antworten */
 
 enum {
     SW_HELLO = 0x01, SW_BYE = 0x02,
     SW_BEAT = 0x10, SW_TRANSPORT = 0x11, SW_SYNC_REQ = 0x12, SW_SYNC_RESP = 0x13,
-    SW_NOTE = 0x20, SW_VOICEMAP = 0x21,
+    SW_NOTE = 0x20, SW_VOICEMAP = 0x21, SW_PLAYED = 0x22, SW_KEY = 0x23,
     SW_PARAM = 0x30, SW_PRESET = 0x31, SW_PATTERN = 0x32,
     SW_PANIC = 0x7F,
 };
@@ -56,6 +57,8 @@ typedef struct { uint32_t target; uint64_t t1, t2, t3; } sw_sync_resp_t;
 typedef struct { uint32_t target; uint8_t status, note, vel; } sw_note_t;
 typedef struct { uint32_t id; uint8_t voices, lo, hi; } sw_map_entry_t;
 typedef struct { uint8_t mode, count; sw_map_entry_t m[SW_MAX_MEMBERS]; } sw_voicemap_t;
+typedef struct { uint8_t note, vel, gen; } sw_played_t;          /* Schwarm-Musik: hier gespielte Note */
+typedef struct { uint8_t root, scale; } sw_key_t;                 /* gemeinsame Tonart und Skala */
 typedef struct { uint32_t target; uint16_t param; float value; } sw_param_t;
 typedef struct { uint32_t target; uint8_t engine, bank, slot; } sw_preset_t;
 typedef struct { uint32_t target; uint16_t index; } sw_pattern_t;
@@ -70,6 +73,8 @@ typedef struct {
         sw_sync_resp_t sync_resp;
         sw_note_t      note;
         sw_voicemap_t  voicemap;
+        sw_played_t    played;
+        sw_key_t       key;
         sw_param_t     param;
         sw_preset_t    preset;
         sw_pattern_t   pattern;
@@ -155,6 +160,36 @@ void sw_alloc_members(sw_alloc_t *a, const uint32_t *ids, int n);
 uint32_t sw_alloc_note_on(sw_alloc_t *a, uint8_t note);
 /* Ziel des Note-Offs: dasselbe Gerät wie beim Note-On; 0 = alle */
 uint32_t sw_alloc_note_off(sw_alloc_t *a, uint8_t note);
+
+/* ---------- Schwarm-Musik: auf gehörte Noten antworten ---------- */
+enum { SW_CHAR_ECHO = 0, SW_CHAR_HARMONY = 1, SW_CHAR_COUNTER = 2, SW_CHAR_RHYTHM = 3, SW_NUM_CHARS };
+enum { SW_SCALE_MAJOR = 0, SW_SCALE_MINOR, SW_SCALE_DORIAN, SW_SCALE_PENTA_MAJOR, SW_SCALE_PENTA_MINOR,
+       SW_SCALE_CHROMATIC, SW_NUM_SCALES };
+
+typedef struct {
+    uint8_t character;   /* SW_CHAR_* */
+    uint8_t prob;        /* Antwortwahrscheinlichkeit in % */
+    uint8_t delay;       /* Verzögerung in Sechzehnteln, 1..16 */
+    uint8_t depth;       /* auf Antworten bis zu dieser Generation antworten, 1..SW_MAX_GEN */
+    int8_t  octave;      /* Lage der Antwort, -2..+2 */
+    uint8_t root, scale; /* Tonart (0 = C) und Skala */
+} sw_resp_cfg_t;
+
+#define SW_ANSWER_MAX 3
+typedef struct {
+    int     n;                       /* Anzahl Noten der Antwort (0 = keine) */
+    uint8_t note[SW_ANSWER_MAX], vel[SW_ANSWER_MAX];
+    uint8_t at[SW_ANSWER_MAX];       /* Einsatz in Sechzehnteln nach der gehörten Note */
+    uint8_t len;                     /* Länge je Note in Zweiunddreißigsteln */
+    uint8_t gen;                     /* Generation der Antwort (gehört + 1) */
+} sw_answer_t;
+
+/* Note auf die nächste Stufe der Skala ziehen */
+uint8_t sw_scale_snap(uint8_t note, uint8_t root, uint8_t scale);
+/* Note um deg Stufen der Skala verschieben (deg darf negativ sein) */
+uint8_t sw_scale_step(uint8_t note, int deg, uint8_t root, uint8_t scale);
+/* Antwort auf eine gehörte Note; rnd = Zufallszahl. false = keine Antwort (Zufall, Generation, Grenzen). */
+bool sw_respond(const sw_resp_cfg_t *c, uint8_t note, uint8_t vel, uint8_t gen, uint32_t rnd, sw_answer_t *out);
 
 #ifdef __cplusplus
 }

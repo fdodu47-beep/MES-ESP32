@@ -254,6 +254,13 @@ Was der Schwarm macht:
   Gerät mit ihrem eigenen Pattern.
 - **Fernsteuerung:** Mit „Als Leiter Klang, Preset und Pattern an die Folger senden“ übernehmen die Folger Preset,
   Pattern und alle Reglerstände des Leiters (nur bei gleicher Firmware-Version bis auf die letzte Stelle).
+- **Schwarm-Musik** (ab 0.19.0, an jedem Gerät einstellen): Mit „Auf die Noten der anderen Geräte antworten“ spielt
+  ein Gerät eine eigene Stimme zu dem, was die anderen spielen. *Charakter* wählt Echo, Harmonie, Gegenstimme oder
+  Rhythmus; *Wahrscheinlichkeit* lässt Platz für Pausen, *Verzögerung* legt fest, wie viele Sechzehntel später die
+  Antwort kommt, *Oktavlage* verschiebt sie um Oktaven, und *Antwortketten* erlaubt Antworten auf Antworten (bis zur
+  dritten, jede leiser). *Tonart* und Skala gibt der Leiter für alle vor. Einfacher Einstieg: Der Leiter spielt ein
+  sparsames Sequencer-Pattern, Folger 1 auf Harmonie mit Verzögerung 4, Folger 2 auf Echo eine Oktave tiefer mit
+  Verzögerung 8.
 
 Protokoll und Paketformat: [docs/specs/swarm-protocol.de.md](docs/specs/swarm-protocol.de.md).
 

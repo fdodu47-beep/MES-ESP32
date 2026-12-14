@@ -253,6 +253,12 @@ What the swarm does:
   pattern.
 - **Remote control:** with "As leader, send sound, preset and pattern to the followers", the followers take over the
   leader's preset, pattern and all control values (only with the same firmware version apart from the last digit).
+- **Swarm music** (from 0.19.0, set on each device): with "Answer the notes of the other devices" a device plays its
+  own voice in response to what the others play. *Character* chooses echo, harmony, counter-voice or rhythm;
+  *probability* leaves room for rests, *delay* sets how many sixteenths later the answer comes, *octave* moves it up or
+  down, and *answer chains* allows answers to answers (up to the third, each quieter). The leader sets *key* and
+  scale for everyone. A simple start: leader plays a sparse sequencer pattern, follower 1 on harmony with delay 4,
+  follower 2 on echo one octave lower with delay 8.
 
 Protocol and packet format: [docs/specs/swarm-protocol.md](docs/specs/swarm-protocol.md).
 

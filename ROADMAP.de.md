@@ -75,6 +75,22 @@ Punkte in Priorität 2 und 3 sind Vorschläge.
   Erledigt: Umsetzung für den ESP32-S3 mit Einstellungen in der Weboberfläche (0.15.0).
   Als Nächstes: Taktabweichung mit zwei Geräten messen (Aufnahme beider USB-Ausgänge), ESP-NOW über esp_hosted am
   ESP32-P4 prüfen (sonst UDP-Multicast), Status am Display des MES mini, Split-Bereiche einstellbar.
+- [ ] **Schwarm-Musik: Geräte antworten einander** (Idee aus dem Brainstorming)
+  Mehrere MES-Geräte finden sich per Funk ohne Router. Jedes spielt eine eigene Stimme, hört die Noten der anderen
+  und antwortet mit Intervallen und Rhythmen, sodass ein generatives Zusammenspiel entsteht.
+  Baut auf MES-Swarm auf (Funk, gemeinsamer Takt, Gruppen sind vorhanden). Neu wären:
+  - ein Pakettyp, mit dem jedes Gerät seine gespielten Noten meldet (nicht nur der Leiter);
+  - gemeinsame Tonart und Skala, vorgegeben vom Leiter;
+  - je Gerät eine Antwort-Logik: Intervall zur gehörten Note (Terz, Quinte, Oktave … innerhalb der Skala),
+    Verzögerung in Schritten (Echo, Kanon, Gegenrhythmus), Antwortwahrscheinlichkeit, Dichte und Pausen, damit der
+    Schwarm nicht ins Dauerfeuer gerät;
+  - Bedienung in der Weboberfläche (Charakter je Gerät, z. B. „Echo“, „Harmonie“, „Gegenstimme“) und ein Startimpuls
+    vom Leiter oder von einer gespielten Note.
+  Erledigt: Antwortlogik mit Echo, Harmonie, Gegenstimme und Rhythmus, Wahrscheinlichkeit, Verzögerung, Oktavlage,
+  Antwortketten bis zur dritten Generation, gemeinsame Tonart vom Leiter, Einstellungen in der Weboberfläche (0.19.0,
+  ESP32-S3).
+  Als Nächstes: Startimpuls vom Leiter (generativer Keim ohne gespielte Note), Dichtegrenze je Takt, eigene Engine
+  oder eigenes Preset für Antworten, Test mit drei Geräten.
 - [ ] **MES als Controller für VCV Rack**
   Stufe 1: Controller-Modus, 8 Encoder senden MIDI-CC 16–31 auf Kanal 16 (Zuordnung in VCV mit MIDI-Map).
   Stufe 2: Modul „MES Bridge“ im DoeKlong-VCV-Plugin mit SysEx-Rückmeldung fürs Display.
