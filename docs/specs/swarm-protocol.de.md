@@ -2,7 +2,7 @@
 
 > Kopie zur Orientierung. Die maßgebliche Fassung liegt im Repo [doeklong-common](https://github.com/fdodu47-beep/doeklong-common/tree/main/specs).
 
-Entwurf 0.1 · [English](swarm-protocol.md)
+Entwurf 0.2 · [English](swarm-protocol.md)
 
 MES-Swarm verbindet mehrere MES-Geräte (MES mini, MES pro, später auch die MES Bridge in VCV Rack) per Funk zu
 einem Verbund. Die Geräte laufen im gleichen Takt, ein Gerät kann Noten auf alle verteilen und die anderen
@@ -74,8 +74,8 @@ oder bereits gesehener Nummer. Unbekannte Typen werden ignoriert.
 | `32` | PATTERN | Leiter | Ziel (u32), Pattern-Index (u16) | bei Änderung |
 | `7F` | PANIC | alle | – | alle Noten aus auf allen Geräten |
 
-Ziel `0` heißt „alle Folger“. PARAM wird nur angenommen, wenn die Firmware-Hauptversion im HELLO von Leiter und
-Folger gleich ist, denn der Parameter-Index kann sich zwischen Hauptversionen ändern.
+Ziel `0` heißt „alle Folger“. PARAM, PRESET und PATTERN werden nur angenommen, wenn Haupt- und Nebenversion der
+Firmware im HELLO von Leiter und Folger gleich sind, denn der Parameter-Index kann sich zwischen Versionen ändern.
 
 ## Taktsynchronisation
 
@@ -84,11 +84,16 @@ Folger gleich ist, denn der Parameter-Index kann sich zwischen Hauptversionen ä
    Versatz = ((t2 − t1) + (t3 − t4)) / 2, Laufzeit = (t4 − t1) − (t3 − t2).
    Von den letzten 8 Messungen zählt die mit der kürzesten Laufzeit.
 2. **Taktfolge:** Aus BEAT kennt der Folger, welcher Tick zu welcher Leiterzeit gehört. Er rechnet das in seine eigene
-   Zeit um und zieht seine Sequencer-Uhr sanft nach: Korrektur des Tempos um höchstens ±2 %, Abweichung je Viertel zu
-   einem Zehntel ausgeglichen. Ist die Abweichung größer als 50 ms, springt er direkt auf die richtige Position.
-3. **Start und Stopp:** Der Leiter legt den Startzeitpunkt 100 ms in die Zukunft und sendet TRANSPORT. Alle Geräte
-   starten zur selben Leiterzeit, auch wenn ein Paket etwas später ankommt.
-4. Swarm ist für den Sequencer eine Taktquelle wie MIDI-Clock. Kommt gleichzeitig MIDI-Clock von der DAW, hat sie
+   Zeit um und gibt in jedem Audioblock (1 ms) die fälligen Ticks an seinen Sequencer, wie eine MIDI-Clock. Liegt er
+   zurück, holt er höchstens 3 Ticks je Block auf; liegt er vorn, wartet er. Ist die Abweichung größer als ein Viertel
+   (24 Ticks), springt er direkt auf die richtige Position. BEAT-Pakete werden erst nach dem ersten Zeitabgleich
+   ausgewertet.
+3. **Start und Stopp:** TRANSPORT nennt den Startzeitpunkt beim Leiter. Ein Folger, bei dem das Paket einige
+   Millisekunden später ankommt, holt diese Ticks sofort auf. Ein Start in der Zukunft ist ebenfalls erlaubt: Der Folger
+   wartet dann bis zu diesem Zeitpunkt.
+4. **Einstieg:** Kommt ein Folger in einen laufenden Schwarm, setzt er mit dem nächsten Sechzehntel ein, das zur
+   Position des Leiters passt (Schritt = Tick / 6 modulo Pattern-Länge).
+5. Swarm ist für den Sequencer eine Taktquelle wie MIDI-Clock. Kommt gleichzeitig MIDI-Clock von der DAW, hat sie
    beim Leiter Vorrang; der Leiter gibt den Takt der DAW an den Schwarm weiter.
 
 ## Noten verteilen
@@ -137,6 +142,7 @@ Pattern 5:
 
 - Reicht esp_hosted auf dem MES pro (ESP32-P4 mit ESP32-C6) ESP-NOW durch, und wie viel Verzögerung kommt über SDIO
   dazu? Erst messen, dann zwischen ESP-NOW und UDP entscheiden.
+- Swing wirkt bisher nur beim Leiter; Folger spielen gerade Sechzehntel, solange sie dem Takt folgen.
 - Wie stabil ist der Takt, wenn das WLAN gleichzeitig die Weboberfläche bedient? Messung mit zwei Geräten und einem
   Oszilloskop an je einem Gate-Ausgang oder per Aufnahme beider USB-Ausgänge.
 - Sollen Patterns selbst (nicht nur der Index) übertragen werden? Ein Pattern ist größer als ein Paket und bräuchte

@@ -5,6 +5,7 @@
  *   USB-C (native USB): Audio (UAC2, 48 kHz Stereo) + MIDI zum Rechner
  *   WLAN:               Weboberfläche unter http://mes.local
  *   Sequencer:          16 Schritte, startet per Oberfläche oder MIDI-Start/Clock
+ *   MES-Swarm:          mehrere Geräte per ESP-NOW im gemeinsamen Takt (swarm.c)
  *   BOOT-Taste:         kurz = nächstes Preset, 1-4 s = Panic, >5 s = WLAN zurücksetzen
  *   RGB-LED:            Blau blinkend = Access Point, Türkis = WLAN ok,
  *                       Grün = Audio läuft, kurz Weiß = Note
@@ -35,6 +36,7 @@
 #include "web_server.h"
 #include "panel_task.h"
 #include "perf.h"
+#include "swarm.h"
 
 static const char *TAG = "main";
 
@@ -92,8 +94,11 @@ static void seq_chain_req(int idx) { s_chain_req = idx; }
 
 static inline void render_block(int16_t *blk)
 {
-    uint32_t t0 = (uint32_t)esp_timer_get_time();
+    int64_t now = esp_timer_get_time();
+    uint32_t t0 = (uint32_t)now;
+    swarm_audio_pre(now);                 /* MES-Swarm-Folger: Takt des Leiters an den Sequencer */
     seq_process(AUDIO_BLOCK);
+    swarm_audio_post(now, AUDIO_BLOCK * 1000000LL / SYNTH_SAMPLE_RATE);
     synth_set_tempo(seq_tempo());
     synth_render(blk, AUDIO_BLOCK);
     uint32_t dt = (uint32_t)esp_timer_get_time() - t0;
@@ -157,7 +162,7 @@ static int s_bank_sel = -1;   /* per MIDI Bank Select (CC 0) gewählte Bank, -1 
 static void on_midi(uint8_t status, uint8_t d1, uint8_t d2)
 {
     if (status >= 0xF8) {                     /* MIDI-Clock, Start, Stop → Sequencer */
-        seq_midi_realtime(status);
+        if (!swarm_following()) seq_midi_realtime(status);   /* als MES-Swarm-Folger gilt der Takt des Leiters */
         return;
     }
     if ((status & 0xF0) == 0xB0 && (d1 == 0 || d1 == 32)) {   /* Bank Select: CC 0 = Bank (Engine) */
@@ -175,6 +180,8 @@ static void on_midi(uint8_t status, uint8_t d1, uint8_t d2)
         return;
     }
     if ((status & 0xF0) == 0x90 && d2) s_last_note_ms = (uint32_t)(xTaskGetTickCount() * portTICK_PERIOD_MS);
+    /* MES-Swarm-Leiter: Noten auf die Geräte verteilen (false = spielt ein anderes Gerät) */
+    if ((status & 0xE0) == 0x80 && !swarm_route_note(status, d1, d2)) return;
     synth_midi(status, d1, d2);
 }
 
@@ -283,6 +290,7 @@ void app_main(void)
     xTaskCreatePinnedToCore(ui_task, "ui", 4096, NULL, 3, NULL, 0);
 
     mes_wifi_start();
+    swarm_start();
     web_server_start();
     panel_task_start();
 

@@ -233,6 +233,29 @@ Dimensions vary by 1–2 mm between manufacturers: **measure with calipers befor
 
 > Note: the enclosure does not need shielding. A metal front panel must not touch any open contacts; the underside of the DevKitC has solder joints, hence the spacers.
 
+## MES-Swarm: several devices linked
+
+From 0.15.0 (for now only MES mini with ESP32-S3), several MES devices play together. They talk to each other directly
+over ESP-NOW, no router needed. Audio is not transmitted: every device outputs its own sound.
+
+1. On every device, switch on **⚙ Settings → MES-Swarm → Link with other MES devices** and choose the same **group**.
+2. Set one device to **Leader** (or all to **Automatic**: then the one with the highest priority becomes leader).
+3. All devices must use the same Wi-Fi channel: connect all to the same router or leave all in access point mode
+   (channel 6).
+
+What the swarm does:
+
+- **Clock:** start, stop, tempo and position of the sequencer come from the leader. If the leader follows MIDI clock
+  from the DAW, the whole swarm follows. Followers ignore MIDI clock from the computer.
+- **Spreading notes** (set on the leader): *round robin* gives each new note to the device with the fewest sounding
+  notes (more voices), *layer* sends each note to all, *split* divides the keyboard by pitch across the devices.
+  Live notes from USB MIDI and from the web keyboard are spread; the sequencers run on every device with their own
+  pattern.
+- **Remote control:** with "As leader, send sound, preset and pattern to the followers", the followers take over the
+  leader's preset, pattern and all control values (only with the same firmware version apart from the last digit).
+
+Protocol and packet format: [docs/specs/swarm-protocol.md](docs/specs/swarm-protocol.md).
+
 ## Firmware update over Wi-Fi (OTA)
 
 From version 0.10.0 on, new firmware can be installed without switching cables: **⚙ Settings → Firmware update**.
@@ -380,6 +403,8 @@ main/
   gfx.c/.h, font_data.c graphics and fonts
   wifi.c/.h             Wi-Fi (home network / access point), mDNS
   web_server.c/.h       HTTP + WebSocket, firmware update (POST /api/ota)
+  swarm.c/.h            MES-Swarm: ESP-NOW, roles, clock, note spreading, remote control
+  swarm_proto.c/.h      MES-Swarm protocol (platform-independent)
   web/index.html        web interface, German/English (embedded into the firmware)
   main.c                tasks, BOOT button, status LED
 partitions.csv          partition table (1 MB NVS, two app partitions of 3 MB for updates over Wi-Fi)
@@ -389,6 +414,7 @@ test/seq_demo.c         PC test of the sequencer (all 1792 factory patterns, han
 test/perf_test.c        PC test of the play aids (arpeggiator modes, latch, layer/split, MIDI learn)
 test/mod_test.c         PC test of the modular engine (every module type with every input, voices, load)
 test/engines_demo.c     PC test of all engines (level, stability, processing time, WAV)
+test/swarm_test.c       PC test of MES-Swarm (packets, time sync, clock with the real sequencer)
 test/presets_check.c    PC test of all factory sounds (level, clipping, hanging notes, invalid values)
 test/demo_sounds.c      audio demo docs/MES-demo-sounds.mp3 (4 patterns per engine)
 tools/gen_font.py       generates main/font_data.c (DejaVu Sans, Bitstream Vera licence)

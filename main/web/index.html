@@ -235,6 +235,7 @@ svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
   <span id="usb" class="pill">USB –</span>
   <span id="cpu" class="pill" title="Rechenlast der Klangerzeugung (Mittel / Spitze) und Aussetzer">CPU –</span>
   <span id="voices" class="pill">0 Stimmen</span>
+  <span id="swpill" class="pill" hidden title="MES-Swarm: mehrere MES-Geräte im Verbund – Einstellungen (⚙)">Swarm</span>
   <span id="logpill" class="pill bad" hidden title="Leistungsprotokoll läuft – Einstellungen (⚙) zum Herunterladen">● Protokoll</span>
   <span class="sp"></span>
   <button id="banks" title="Bänke exportieren, importieren, sichern">Bänke</button>
@@ -361,6 +362,23 @@ svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
   <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
     <button id="wifiForget">Access-Point-Modus</button><button id="setClose">Schließen</button><button id="wifiSave" class="on">WLAN speichern</button>
   </div>
+  <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+  <h3>MES-Swarm</h3>
+  <div id="swBox">
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="swOn"> Mit anderen MES-Geräten verbinden (Funk über ESP-NOW)</label>
+    <div class="f">
+      <label>Rolle <select id="swRole"><option value="2">Automatisch</option><option value="1">Leiter</option><option value="0">Folger</option></select></label>
+      <label>Gruppe <select id="swGroup"></select></label>
+      <label>Priorität (bei „Automatisch“ wird Leiter, wer die höchste hat) <input id="swPrio" type="number" min="0" max="255"></label>
+      <label>Noten verteilen (als Leiter) <select id="swMode"><option value="0">Aus</option><option value="1">Reihum (mehr Stimmen)</option><option value="2">Layer (alle spielen)</option><option value="3">Split (nach Tonlage)</option></select></label>
+    </div>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="swSend"> Als Leiter Klang, Preset und Pattern an die Folger senden</label>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="swAccept"> Als Folger Fernsteuerung vom Leiter annehmen</label>
+    <p class="hint" id="swInfo"></p>
+    <div id="swList" class="hint"></div>
+    <p class="hint">Alle Geräte einer Gruppe müssen auf demselben WLAN-Kanal funken: am einfachsten alle mit demselben Router verbinden oder alle im Access-Point-Modus lassen (Kanal 6). Audio wird nicht übertragen, jedes Gerät gibt seinen Klang selbst aus. Folger übernehmen Start, Stopp und Tempo vom Leiter; MIDI-Clock vom Rechner wirkt dann nur beim Leiter.</p>
+  </div>
+  <p class="hint" id="swNA" hidden>MES-Swarm ist auf diesem Gerät noch nicht verfügbar.</p>
   <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
   <h3>Leistungsprotokoll</h3>
   <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="logOn"> Aufzeichnen (jede Sekunde CPU, Reserve, Stimmen, Engine, Preset)</label>
@@ -557,7 +575,17 @@ const EN={
 'Access-Point-Modus':'Access point mode','WLAN speichern':'Save Wi-Fi','WLAN-Name':'Wi-Fi name','Passwort':'Password',
 'Nach dem Speichern startet der Synth neu und verbindet sich mit diesem WLAN. Klappt das nicht, öffnet er wieder seinen eigenen Access Point. Die BOOT-Taste 5 s halten setzt das WLAN ebenfalls zurück.':
  'After saving, the synth restarts and connects to this Wi-Fi. If that fails, it opens its own access point again. Holding the BOOT button for 5 s also resets the Wi-Fi.',
-'Leistungsprotokoll':'Performance log','Aufzeichnen (jede Sekunde CPU, Reserve, Stimmen, Engine, Preset)':'Record (CPU, reserve, voices, engine, preset every second)',
+'Leistungsprotokoll':'Performance log',
+'MES-Swarm: mehrere MES-Geräte im Verbund – Einstellungen (⚙)':'MES-Swarm: several MES devices linked – settings (⚙)',
+'Mit anderen MES-Geräten verbinden (Funk über ESP-NOW)':'Link with other MES devices (radio via ESP-NOW)',
+'Rolle':'Role','Automatisch':'Automatic','Leiter':'Leader','Folger':'Follower','Gruppe':'Group',
+'Priorität (bei „Automatisch“ wird Leiter, wer die höchste hat)':'Priority (with “Automatic”, the highest becomes leader)',
+'Noten verteilen (als Leiter)':'Spread notes (as leader)','Reihum (mehr Stimmen)':'Round robin (more voices)',
+'Layer (alle spielen)':'Layer (all play)','Split (nach Tonlage)':'Split (by pitch)',
+'Als Leiter Klang, Preset und Pattern an die Folger senden':'As leader, send sound, preset and pattern to the followers',
+'Als Folger Fernsteuerung vom Leiter annehmen':'As follower, accept remote control from the leader',
+'Alle Geräte einer Gruppe müssen auf demselben WLAN-Kanal funken: am einfachsten alle mit demselben Router verbinden oder alle im Access-Point-Modus lassen (Kanal 6). Audio wird nicht übertragen, jedes Gerät gibt seinen Klang selbst aus. Folger übernehmen Start, Stopp und Tempo vom Leiter; MIDI-Clock vom Rechner wirkt dann nur beim Leiter.':'All devices of a group must use the same Wi-Fi channel: the easiest way is to connect all of them to the same router or leave all in access point mode (channel 6). Audio is not transmitted; every device outputs its own sound. Followers take start, stop and tempo from the leader; MIDI clock from the computer then only affects the leader.',
+'MES-Swarm ist auf diesem Gerät noch nicht verfügbar.':'MES-Swarm is not available on this device yet.','Aufzeichnen (jede Sekunde CPU, Reserve, Stimmen, Engine, Preset)':'Record (CPU, reserve, voices, engine, preset every second)',
 'Aus. Das Protokoll bleibt nur in diesem Browser-Tab und wird erst beim Herunterladen als Datei gespeichert.':'Off. The log stays in this browser tab and is only saved as a file when you download it.',
 'Leeren':'Clear','Herunterladen (CSV)':'Download (CSV)','Das Protokoll ist leer':'The log is empty',
 'Firmware-Update':'Firmware update','Nach Update suchen':'Check for updates','Herunterladen und installieren':'Download and install',
@@ -955,11 +983,45 @@ $('panic').onclick=()=>sendNow('panic');
 
 /* ---------- Einstellungen ---------- */
 let wifi={};
-$('settings').onclick=()=>{$('wifiInfo').textContent=wifi.mode=='ap'?`Access-Point-Modus: Netz „${wifi.ssid}“, Adresse http://${wifi.ip}`:`Verbunden mit „${wifi.ssid}“ · http://${wifi.ip} · http://${wifi.host}`;$('dlgSet').showModal()};
+$('settings').onclick=()=>{swLoad();$('wifiInfo').textContent=wifi.mode=='ap'?`Access-Point-Modus: Netz „${wifi.ssid}“, Adresse http://${wifi.ip}`:`Verbunden mit „${wifi.ssid}“ · http://${wifi.ip} · http://${wifi.host}`;$('dlgSet').showModal()};
 $('setClose').onclick=()=>$('dlgSet').close();
 $('langSel').value=LANG;$('langSel').onchange=e=>{try{localStorage.setItem('mesLang',e.target.value)}catch(x){}location.reload()};
 $('wifiSave').onclick=()=>{const s=$('ssid').value.trim();if(!s){toast('Bitte WLAN-Name eingeben');return}sendNow(`wifi ${s}\t${$('pass').value}`)};
 $('wifiForget').onclick=()=>{if(confirm('WLAN-Zugang löschen und im Access-Point-Modus neu starten?'))sendNow('wififorget')};
+
+/* ---------- MES-Swarm ---------- */
+let SW=null;
+const swL=(de,en)=>LANG=='en'?en:de;
+for(let g=0;g<16;g++){const o=document.createElement('option');o.value=g;o.textContent=g+1;$('swGroup').append(o)}
+async function swLoad(){try{SW=await getJSON('/api/swarm')}catch(e){SW=null}swShow()}
+function swShow(){
+  const ok=SW&&SW.available;$('swBox').hidden=!ok;$('swNA').hidden=!!ok;
+  const pill=$('swpill');pill.hidden=!(ok&&SW.on);if(!ok)return;
+  $('swOn').checked=!!SW.on;$('swRole').value=SW.role;$('swGroup').value=SW.group;$('swPrio').value=SW.prio;$('swMode').value=SW.mode;
+  $('swSend').checked=!!SW.send;$('swAccept').checked=!!SW.accept;
+  const ms=SW.members||[],n=ms.length+1,lead=ms.find(m=>m.id==SW.leader);
+  const act={off:swL('aus','off'),alone:swL('kein Leiter','no leader'),leader:swL('Leiter','leader'),follower:swL('Folger','follower')}[SW.act]||SW.act;
+  pill.textContent=`Swarm: ${act} · ${n} `+swL(n==1?'Gerät':'Geräte',n==1?'device':'devices');
+  pill.className='pill'+(SW.act=='leader'||(SW.act=='follower'&&SW.synced)?' ok':SW.act=='alone'?' warn':'');
+  let t=swL(`Dieses Gerät: ${SW.name} · Kanal ${SW.channel}${SW.ap?' (Access Point)':''} · Rolle jetzt: ${act}`,`This device: ${SW.name} · channel ${SW.channel}${SW.ap?' (access point)':''} · current role: ${act}`);
+  if(SW.on&&!SW.ok)t+=swL(' · ⚠ Funk (ESP-NOW) startet nicht',' · ⚠ radio (ESP-NOW) does not start');
+  if(SW.act=='follower')t+=swL(` · Leiter: ${lead?lead.name:SW.leader}`,` · leader: ${lead?lead.name:SW.leader}`)+(SW.synced?swL(` · Zeitabgleich ${(SW.rtt/1000).toFixed(1)} ms Laufzeit`,` · time sync ${(SW.rtt/1000).toFixed(1)} ms round trip`):swL(' · Zeitabgleich läuft …',' · syncing time …'));
+  if(SW.act=='alone'&&SW.on)t+=swL(' · Kein Gerät ist Leiter: eines auf „Leiter“ oder „Automatisch“ stellen.',' · No device is leader: set one to “Leader” or “Automatic”.');
+  $('swInfo').textContent=t;
+  const PL=['mini','pro','VCV'],RO=[swL('Folger','follower'),swL('Leiter','leader'),swL('Auto','auto')],ENG=engNames();
+  $('swList').innerHTML=ms.length?'<table style="width:100%;border-collapse:collapse"><tr><th align=left>'+swL('Gerät','Device')+'</th><th align=left>MES</th><th align=left>Firmware</th><th align=left>'+swL('Rolle','Role')+'</th><th align=left>Engine</th><th align=right>'+swL('frei','free')+'</th></tr>'+
+    ms.map(m=>`<tr><td>${m.id==SW.leader?'★ ':''}${m.name.replace(/[<>&]/g,'')}</td><td>${PL[m.platform]||'?'}</td><td>${m.fw}${m.fw.split('.').slice(0,2).join('.')!=(FW||'').split('.').slice(0,2).join('.')?' ⚠':''}</td><td>${RO[m.role]||'?'} (${m.prio})</td><td>${ENG[m.engine]||'–'}</td><td align=right>${m.free}</td></tr>`).join('')+'</table>'
+    :(SW.on?swL('Noch keine anderen Geräte gefunden.','No other devices found yet.'):'');
+}
+$('swOn').onchange=e=>sendNow(`swarm on ${e.target.checked?1:0}`);
+$('swRole').onchange=e=>sendNow(`swarm role ${e.target.value}`);
+$('swGroup').onchange=e=>sendNow(`swarm group ${e.target.value}`);
+$('swPrio').onchange=e=>sendNow(`swarm prio ${Math.max(0,Math.min(255,parseInt(e.target.value)||0))}`);
+$('swMode').onchange=e=>sendNow(`swarm mode ${e.target.value}`);
+$('swSend').onchange=e=>sendNow(`swarm send ${e.target.checked?1:0}`);
+$('swAccept').onchange=e=>sendNow(`swarm accept ${e.target.checked?1:0}`);
+$('swpill').onclick=()=>$('settings').click();
+setInterval(()=>{if($('dlgSet').open&&ws&&ws.readyState==1)swLoad()},2000);
 
 /* ---------- Verbindung ---------- */
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),2600)}
@@ -970,7 +1032,7 @@ async function loadState(){
   const j=await(await fetch('/api/state',{cache:'no-store'})).json();
   P=j.params;presets=j.presets;cur=j.preset;wifi=j.wifi;if(j.version){FW=j.version;CHIP=j.chip||CHIP;FWB=j.built||'';$('fwv').textContent='v'+FW;$('fwv').title=`Firmware ${FW} · gebaut ${FWB}`;$('fwInfo').textContent=`MES Firmware ${FW} · gebaut ${FWB}`;$('otaInfo').textContent=`Installiert: ${FW}`+(j.ota&&j.ota.part?` (${j.ota.part})`:'')+(j.ota&&j.ota.trial?' – läuft noch auf Probe':'');otaRollback(j.ota);document.querySelector('header h1').title=`Multi-Engine Synth · Firmware ${FW}`}if(j.ebase)EBASE=j.ebase;bank=j.bank??0;if(j.banksize)BS=j.banksize;
   if(!built||Math.round(P[0].val)!==engine){build();if(SQ&&SQ.pbank!==Math.round(P[0].val))sqLoad()}
-  P.forEach(p=>setLocal(p,p.val));fillPresets();perfLoad();
+  P.forEach(p=>setLocal(p,p.val));fillPresets();perfLoad();swLoad();
 }
 /* ---------- Firmware-Update (OTA) ---------- */
 const GH_REPOS=['fdodu47-beep/MES-ESP32','fdodu47-beep/esp32-usb-synth'];   /* neuer Name zuerst, alter als Rückfall */
@@ -1071,6 +1133,7 @@ function connect(){
     else if(a[0]=='seqreload'){sqLoad()}
     else if(a[0]=='seqqueued'){const PS=SQ?SQ.pbs??128:128,n=SQ&&SQ.patterns[(+a[1])%PS];const q=$('sqnext');q.textContent='Als Nächstes: '+(n||((+a[1])%PS+1));q.hidden=false}
     else if(a[0]=='perf'){perfLoad()}
+    else if(a[0]=='swarm'){swLoad()}
     else if(a[0]=='learn'){const pp=P[+a[2]];toast(`CC ${a[1]} → ${pp&&pp.label?pp.label:'Parameter '+a[2]}`);perfLoad()}
     else if(a[0]=='seq'){sqApply(a)}
     else if(a[0]=='stat'){logStat(a);$('voices').textContent=a[1]+(a[1]=='1'?' Stimme':' Stimmen');

@@ -63,6 +63,16 @@ bool seq_is_playing(void);
 int  seq_current_step(void);        /* -1 = gestoppt */
 bool seq_external_clock(void);      /* true = folgt MIDI-Clock */
 
+/* MES-Swarm: Folger bekommen den Takt als Clock-Ticks (24 pro Viertel, wie MIDI-Clock).
+ * seq_follow(true) hält den Sequencer im externen Takt, auch wenn kurz keine Ticks kommen;
+ * bpm ist der Startwert für die Tonlänge, bis die Ticks gemessen sind.
+ * seq_locate(): Sequencer starten bzw. springen, sodass der nächste Tick die Nummer tick hat. */
+void  seq_follow(bool on, float bpm);
+bool  seq_following(void);
+void  seq_locate(uint32_t tick);
+/* Position seit dem Start in Ticks (24 pro Viertel), ohne Swing; zählt im Audio-Task */
+double seq_position_ticks(void);
+
 /* MIDI-Echtzeit (0xF8 Clock, 0xFA Start, 0xFB Continue, 0xFC Stop) */
 void seq_midi_realtime(uint8_t status);
 

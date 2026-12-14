@@ -20,6 +20,15 @@ menu "MES Multi-Engine Synth"
         string "Hostname (Oberfläche unter http://<hostname>.local)"
         default "mes"
 
+    config MES_SWARM
+        bool "MES-Swarm: mehrere Geräte per ESP-NOW verbinden"
+        default y if IDF_TARGET_ESP32S3
+        default n
+        help
+            Gemeinsamer Takt, Notenverteilung und Fernsteuerung zwischen mehreren MES-Geräten.
+            Auf dem ESP32-P4 läuft das WLAN über den ESP32-C6 (esp_hosted); ESP-NOW ist dort noch
+            nicht geprüft und daher vorerst aus.
+
     config SYNTH_LED_GPIO
         int "GPIO der RGB-LED (DevKitC-1 v1.1: 38, -1 = keine)"
         default -1 if IDF_TARGET_ESP32P4
