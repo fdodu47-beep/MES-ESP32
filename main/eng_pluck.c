@@ -129,7 +129,8 @@ static void pl_note_on(uint8_t note, uint8_t vel, const float *p)
         v->period = clampf(SR / f0 - 0.5f - apdelay, 2.f, KS_LEN - 2);
         int n = (int)v->period + 1;
         float hard = 0.15f + 0.85f * p[PL_HARD], z = 0.f;
-        memset(v->buf, 0, sizeof(float) * KS_LEN);
+        /* kein Löschen des ganzen Puffers nötig (8 KB im PSRAM, kostete bei Akkorden über 1 ms): gelesen wird nur
+         * der gerade beschriebene Bereich der letzten period Samples */
         for (int i = 0; i < n; i++) { z += hard * (rnd() - z); v->buf[i] = z; }
         int pp = (int)(p[PL_POSITION] * 0.5f * (float)n);
         for (int i = n - 1; i >= pp && pp > 0; i--) v->buf[i] -= v->buf[i - pp];

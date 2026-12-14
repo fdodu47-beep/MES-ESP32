@@ -16,6 +16,7 @@ The major number stays 0 until the hardware (panel, enclosure) is fully built an
 - **Settings with tabs:** the ⚙ dialog is wider and split into tabs (General, MES-Swarm, Swarm music, Performance, Update, Controls). No more scrolling; the browser remembers the last tab. The "Swarm" and "● Log" indicators open the matching tab directly.
 - **Fewer clicks and load spikes** (from the first automatic performance test):
   - **Modular:** every note cleared 64 KB of comb filter buffers in PSRAM, an engine change even 384 KB. That took several milliseconds and pushed the reserve down to 1.4 ms. The buffers now count as silent until first written; the sound is bit-identical.
+  - **Strings & Mallets on note-on:** every plucked string cleared 8 KB of PSRAM; a 6-note chord caused a 228 % spike. The clearing is gone; the sound is bit-identical.
   - **Ambient and Strings & Mallets:** an engine change no longer clears the shimmer or string buffers (64 KB and 48 KB), also bit-identical.
   - **Engine change:** the old engine fades out over 10 ms instead of being cut off mid-note.
   - **Dropout count:** the buffer is checked after every rendered block, not only on wake-up, so dropouts during a long block are counted too.

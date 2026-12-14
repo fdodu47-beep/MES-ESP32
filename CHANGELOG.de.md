@@ -16,6 +16,7 @@ Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die 
 - **Einstellungen mit Reitern:** Der ⚙-Dialog ist breiter und in Reiter geteilt (Allgemein, MES-Swarm, Schwarm-Musik, Leistung, Update, Bedienung). Man muss nicht mehr scrollen; der zuletzt gewählte Reiter bleibt im Browser gemerkt. Die Anzeigen „Swarm“ und „● Protokoll“ öffnen direkt den passenden Reiter.
 - **Weniger Knackser und Lastspitzen** (Auswertung des ersten automatischen Leistungstests):
   - **Modular:** Jeder Anschlag löschte 64 KB Kammfilter-Puffer im PSRAM, ein Engine-Wechsel sogar 384 KB. Das kostete mehrere Millisekunden und drückte die Reserve auf 1,4 ms. Die Puffer gelten jetzt bis zum ersten Schreiben als still, der Klang ist bitgleich.
+  - **Saiten & Mallets beim Anschlag:** Jede gezupfte Saite löschte 8 KB im PSRAM; ein 6-Ton-Akkord erzeugte so eine Spitze von 228 %. Das Löschen entfällt, der Klang ist bitgleich.
   - **Ambient und Saiten & Mallets:** Beim Engine-Wechsel wird der Shimmer- bzw. Saitenpuffer nicht mehr gelöscht (64 KB bzw. 48 KB), ebenfalls bitgleich.
   - **Engine-Wechsel:** Die alte Engine wird über 10 ms ausgeblendet, statt mitten im Ton abzubrechen.
   - **Aussetzerzählung:** Der Puffer wird nach jedem gerechneten Block geprüft, nicht nur beim Wecken. So zählen auch Aussetzer während eines langen Blocks.
