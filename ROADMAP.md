@@ -71,6 +71,17 @@ Items in priorities 2 and 3 are suggestions.
   Done: implementation for the ESP32-S3 with settings in the web interface (0.15.0).
   Next: measure the clock deviation with two devices (record both USB outputs), check ESP-NOW through esp_hosted on
   the ESP32-P4 (otherwise UDP multicast), status on the MES mini display, adjustable split ranges.
+- [ ] **Swarm music: devices answer each other** (idea from the brainstorming)
+  Several MES devices find each other over radio without a router. Each plays its own voice, listens to the notes of
+  the others and answers with intervals and rhythms, so that a generative interplay emerges.
+  Builds on MES-Swarm (radio, shared clock and groups exist). New would be:
+  - a packet type with which every device reports the notes it plays (not only the leader);
+  - a shared key and scale, set by the leader;
+  - an answer logic per device: interval to the heard note (third, fifth, octave … within the scale), delay in steps
+    (echo, canon, counter-rhythm), answer probability, density and rests, so the swarm does not run into constant fire;
+  - controls in the web interface (character per device, e.g. "echo", "harmony", "counter-voice") and a start impulse
+    from the leader or from a played note.
+  Starting point: the generative part of the Ambient engine.
 - [ ] **MES as a controller for VCV Rack**
   Stage 1: controller mode, 8 encoders send MIDI CC 16–31 on channel 16 (mapping in VCV with MIDI-Map).
   Stage 2: module "MES Bridge" in the DoeKlong VCV plugin with SysEx feedback for the display.
