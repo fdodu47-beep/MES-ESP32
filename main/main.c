@@ -3,7 +3,7 @@
  * MES - Multi-Engine Synth (ESP32-S3, ESP32-P4)
  *
  *   USB-C (native USB): Audio (UAC2, 48 kHz Stereo) + MIDI zum Rechner
- *   WLAN:               Weboberfläche unter http://mes.local
+ *   WLAN:               Weboberfläche unter http://mes-xxxx.local bzw. http://mes.local
  *   Sequencer:          16 Schritte, startet per Oberfläche oder MIDI-Start/Clock
  *   MES-Swarm:          mehrere Geräte per ESP-NOW im gemeinsamen Takt (swarm.c)
  *   BOOT-Taste:         kurz = nächstes Preset, 1-4 s = Panic, >5 s = WLAN zurücksetzen

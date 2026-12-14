@@ -2,6 +2,10 @@
  * WLAN: Heimnetz (Zugangsdaten aus NVS, sonst aus menuconfig) mit Rückfall
  * auf einen eigenen Access Point. Dazu mDNS, damit die Oberfläche unter
  * http://<hostname>.local erreichbar ist.
+ *
+ * Jedes Gerät hat eigene Namen aus den letzten 4 Hex-Stellen seiner MAC-Adresse
+ * (wie der Swarm-Name): Access Point „MES-129C“, Adresse http://mes-129c.local.
+ * Zusätzlich antwortet es unter http://mes.local (eindeutig nur bei einem Gerät).
  */
 #include <string.h>
 #include <stdio.h>
@@ -11,6 +15,7 @@
 #include "esp_event.h"
 #include "esp_netif.h"
 #include "esp_log.h"
+#include "esp_mac.h"
 #include "nvs.h"
 #include "mdns.h"
 #include "sdkconfig.h"
@@ -26,6 +31,43 @@ static esp_netif_t *s_sta_netif, *s_ap_netif;
 static int  s_retry;
 static bool s_was_connected, s_ap_mode, s_connected;
 static char s_ssid[33];
+static char s_ap_ssid[33];   /* z. B. „MES-129C“ */
+static char s_host[33];      /* z. B. „mes-129c“ */
+static bool s_mdns_ok, s_alias_ok;
+
+/* Gerätenamen aus der Basis-MAC (auf dem S3 = MAC der WLAN-Station, wie beim Swarm) */
+static void make_names(void)
+{
+    if (s_host[0]) return;
+    uint8_t mac[6] = { 0 };
+    esp_read_mac(mac, ESP_MAC_BASE);
+    snprintf(s_host, sizeof(s_host), "%.24s-%02x%02x", CONFIG_SYNTH_HOSTNAME, mac[4], mac[5]);
+#if CONFIG_SYNTH_AP_SSID_UNIQUE
+    snprintf(s_ap_ssid, sizeof(s_ap_ssid), "%.27s-%02X%02X", CONFIG_SYNTH_AP_SSID, mac[4], mac[5]);
+#else
+    strlcpy(s_ap_ssid, CONFIG_SYNTH_AP_SSID, sizeof(s_ap_ssid));
+#endif
+}
+
+const char *wifi_hostname(void) { make_names(); return s_host; }
+const char *wifi_ap_ssid(void)  { make_names(); return s_ap_ssid; }
+
+/* Zusatzname <CONFIG_SYNTH_HOSTNAME>.local (z. B. mes.local) auf die aktuelle IP setzen */
+static void mdns_alias_update(esp_ip4_addr_t ip)
+{
+#if CONFIG_SYNTH_MDNS_ALIAS
+    if (!s_mdns_ok || !ip.addr) return;
+    mdns_ip_addr_t a = { 0 };
+    a.addr.type = ESP_IPADDR_TYPE_V4;
+    a.addr.u_addr.ip4.addr = ip.addr;
+    esp_err_t err = s_alias_ok ? mdns_delegate_hostname_set_address(CONFIG_SYNTH_HOSTNAME, &a)
+                               : mdns_delegate_hostname_add(CONFIG_SYNTH_HOSTNAME, &a);
+    if (err == ESP_OK) s_alias_ok = true;
+    else ESP_LOGW(TAG, "mDNS-Zusatzname %s.local: %s", CONFIG_SYNTH_HOSTNAME, esp_err_to_name(err));
+#else
+    (void)ip;
+#endif
+}
 
 static bool load_credentials(char *ssid, size_t ssid_len, char *pass, size_t pass_len)
 {
@@ -89,7 +131,8 @@ static void on_event(void *arg, esp_event_base_t base, int32_t id, void *data)
     } else if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) {
         ip_event_got_ip_t *e = (ip_event_got_ip_t *)data;
         ESP_LOGI(TAG, "Verbunden mit '%s', IP " IPSTR " → http://%s.local", s_ssid,
-                 IP2STR(&e->ip_info.ip), CONFIG_SYNTH_HOSTNAME);
+                 IP2STR(&e->ip_info.ip), s_host);
+        mdns_alias_update(e->ip_info.ip);   /* neue IP nach erneuter Verbindung */
         s_retry = 0;
         s_was_connected = true;
         s_connected = true;
@@ -102,8 +145,8 @@ static void start_ap(void)
     s_ap_mode = true;
     if (!s_ap_netif) s_ap_netif = esp_netif_create_default_wifi_ap();
     wifi_config_t ap = {0};
-    strlcpy((char *)ap.ap.ssid, CONFIG_SYNTH_AP_SSID, sizeof(ap.ap.ssid));
-    ap.ap.ssid_len = strlen(CONFIG_SYNTH_AP_SSID);
+    strlcpy((char *)ap.ap.ssid, s_ap_ssid, sizeof(ap.ap.ssid));
+    ap.ap.ssid_len = strlen(s_ap_ssid);
     strlcpy((char *)ap.ap.password, CONFIG_SYNTH_AP_PASSWORD, sizeof(ap.ap.password));
     ap.ap.channel = 6;
     ap.ap.max_connection = 4;
@@ -111,11 +154,12 @@ static void start_ap(void)
     ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_AP));
     ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_AP, &ap));
     ESP_ERROR_CHECK(esp_wifi_start());
-    ESP_LOGW(TAG, "Access Point '%s' aktiv → http://192.168.4.1", CONFIG_SYNTH_AP_SSID);
+    ESP_LOGW(TAG, "Access Point '%s' aktiv → http://192.168.4.1", s_ap_ssid);
 }
 
 void mes_wifi_start(void)
 {
+    make_names();
     s_eg = xEventGroupCreate();
     ESP_ERROR_CHECK(esp_netif_init());
     ESP_ERROR_CHECK(esp_event_loop_create_default());
@@ -129,7 +173,7 @@ void mes_wifi_start(void)
     bool sta_ok = false;
     if (load_credentials(s_ssid, sizeof(s_ssid), pass, sizeof(pass))) {
         s_sta_netif = esp_netif_create_default_wifi_sta();
-        esp_netif_set_hostname(s_sta_netif, CONFIG_SYNTH_HOSTNAME);
+        esp_netif_set_hostname(s_sta_netif, s_host);   /* Name in der Geräteliste des Routers */
         wifi_config_t wc = {0};
         strlcpy((char *)wc.sta.ssid, s_ssid, sizeof(wc.sta.ssid));
         strlcpy((char *)wc.sta.password, pass, sizeof(wc.sta.password));
@@ -150,9 +194,15 @@ void mes_wifi_start(void)
     esp_wifi_set_ps(WIFI_PS_NONE);   /* kein Stromsparen: geringere Latenz der Oberfläche */
 
     if (mdns_init() == ESP_OK) {
-        mdns_hostname_set(CONFIG_SYNTH_HOSTNAME);
-        mdns_instance_name_set("MES Multi-Engine Synth");
+        s_mdns_ok = true;
+        mdns_hostname_set(s_host);
+        char inst[64];
+        snprintf(inst, sizeof(inst), "MES Multi-Engine Synth (%s)", s_host);
+        mdns_instance_name_set(inst);
         mdns_service_add(NULL, "_http", "_tcp", 80, NULL, 0);
+        esp_netif_ip_info_t ip = { 0 };
+        esp_netif_t *nif = s_ap_mode ? s_ap_netif : s_sta_netif;
+        if (nif && esp_netif_get_ip_info(nif, &ip) == ESP_OK) mdns_alias_update(ip.ip);
     }
 }
 
@@ -165,8 +215,10 @@ size_t wifi_status_json(char *buf, size_t cap)
     esp_netif_t *nif = s_ap_mode ? s_ap_netif : s_sta_netif;
     if (nif) esp_netif_get_ip_info(nif, &ip);
     char ssid[33];
-    strlcpy(ssid, s_ap_mode ? CONFIG_SYNTH_AP_SSID : s_ssid, sizeof(ssid));
+    strlcpy(ssid, s_ap_mode ? s_ap_ssid : s_ssid, sizeof(ssid));
     for (char *c = ssid; *c; c++) if (*c == '"' || *c == '\\') *c = '\'';
-    return snprintf(buf, cap, "{\"mode\":\"%s\",\"ssid\":\"%s\",\"ip\":\"" IPSTR "\",\"host\":\"%s.local\"}",
-                    s_ap_mode ? "ap" : "sta", ssid, IP2STR(&ip.ip), CONFIG_SYNTH_HOSTNAME);
+    return snprintf(buf, cap, "{\"mode\":\"%s\",\"ssid\":\"%s\",\"ip\":\"" IPSTR "\",\"host\":\"%s.local\","
+                    "\"alias\":\"%s\",\"ap\":\"%s\"}",
+                    s_ap_mode ? "ap" : "sta", ssid, IP2STR(&ip.ip), s_host,
+                    s_alias_ok ? CONFIG_SYNTH_HOSTNAME ".local" : "", s_ap_ssid);
 }
