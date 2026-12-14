@@ -73,7 +73,7 @@ dialog .f{display:flex;flex-direction:column;gap:6px;margin:10px 0}
 .br .e{color:var(--mut);font-size:11px;margin-left:auto;white-space:nowrap}.br .st{border:0;background:none;padding:0 4px;font-size:15px;color:var(--mut)}.br .st.on{color:#e8a800}#perfcard .sqbar{margin-bottom:8px}
 .chip{display:inline-flex;gap:4px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:1px 4px 1px 8px;font-size:12px;margin:2px}
 .chip button{padding:0 6px;border:0;background:none;font-size:13px}
-body.learning #secs [data-pid],body.learning #main [data-pid]{outline:1px dashed var(--acc2);outline-offset:2px;cursor:crosshair}
+body.learning #secs [data-pid],body.learning #main [data-pid],body.learning #fx [data-pid]{outline:1px dashed var(--acc2);outline-offset:2px;cursor:crosshair}
 [data-pid].armed{outline:2px solid var(--acc2)!important;animation:blink 1s infinite}
 @keyframes blink{50%{outline-color:transparent}}
 .sqc.on.cur{background:var(--acc2)}
@@ -191,9 +191,8 @@ svg.g2 line{stroke:var(--pline)}
 .tabs .pop{padding:5px 8px}
 .engl{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:13px}
 #engH{font-weight:600}
-body[data-view=perf] #synth,body[data-view=perf] #main,body[data-view=perf] #seqcard,
-body[data-view=seq] #synth,body[data-view=seq] #main,body[data-view=seq] #perfcard,
-body[data-view=synth] #perfcard,body[data-view=synth] #seqcard{display:none}
+body:not([data-view=synth]) #synth,body:not([data-view=synth]) #main,body:not([data-view=fx]) #fx,
+body:not([data-view=perf]) #perfcard,body:not([data-view=seq]) #seqcard{display:none}
 body[data-view=perf] #perfcard,body[data-view=seq] #seqcard{margin-top:14px}
 body.solo .tabs button:not(.on),body.solo .tabs .pop{display:none}
 /* Modular: Rack mit Modulen und Kabeln */
@@ -243,7 +242,7 @@ svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
   <button id="settings" aria-label="Einstellungen">⚙</button>
   <div class="bar2">
     <nav id="tabs" class="tabs">
-      <button data-v="synth" class="on">Synth</button><button data-v="perf">Arpeggiator & Spielhilfen</button><button data-v="seq">Sequencer</button>
+      <button data-v="synth" class="on">Synth</button><button data-v="fx" title="Drive, Chorus, Delay und Hall – unabhängig von der Engine">Effekte</button><button data-v="perf">Arpeggiator & Spielhilfen</button><button data-v="seq">Sequencer</button>
       <button id="popout" class="pop" title="Diese Ansicht in einem eigenen Fenster öffnen (z. B. auf einem zweiten Bildschirm)">↗</button>
     </nav>
     <span class="sp"></span>
@@ -263,6 +262,8 @@ svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
 </div></section>
 
 <main id="main"></main>
+
+<main id="fx"></main>
 
 <section id="perfcard" class="card">
   <h2>Spielhilfen</h2>
@@ -428,7 +429,8 @@ svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
  * Texte mit Zahlen. Wahl unter ⚙, gespeichert im Browser; voreingestellt ist Englisch. */
 let LANG='en';try{LANG=localStorage.getItem('mesLang')||'en'}catch(e){}
 const EN={
-'Arpeggiator & Spielhilfen':'Arpeggiator & play aids',
+'Arpeggiator & Spielhilfen':'Arpeggiator & play aids','Effekte':'Effects',
+'Drive, Chorus, Delay und Hall – unabhängig von der Engine':'Drive, chorus, delay and reverb – independent of the engine',
 'Diese Ansicht in einem eigenen Fenster öffnen (z. B. auf einem zweiten Bildschirm)':'Open this view in its own window (e.g. on a second screen)',
 'Engine':'Engine',
 'Rauschen':'Noise',
@@ -880,10 +882,10 @@ function build(){
       sv.innerHTML='<line x1="0" y1="54" x2="150" y2="54"/><path/>';S[g].el.appendChild(sv);
       graphs.push({t:'flt',cut,res:nm.find(n=>/(reso|emph)$/.test(n)),svf:nm.includes('flt_type'),el:sv.querySelector('path')})}
   }
-  const main=$('main');main.innerHTML='';const cards={};
-  for(const p of P){
+  const main=$('main'),fx=$('fx');main.innerHTML='';fx.innerHTML='';const cards={};
+  for(const p of P){   /* gemeinsame Parameter: Master bleibt beim Klang, die Effekte haben eine eigene Seite */
     if(p.id==0||p.id>=EBASE)continue;
-    if(!cards[p.group]){const c=document.createElement('div');c.className='card';c.innerHTML=`<h2>${p.group}</h2>`;main.appendChild(c);cards[p.group]=c}
+    if(!cards[p.group]){const c=document.createElement('div');c.className='card';c.innerHTML=`<h2>${p.group}</h2>`;(p.group=='Master'?main:fx).appendChild(c);cards[p.group]=c}
     cards[p.group].appendChild(mkSlider(p));
   }
   built=true;sqLabels();
@@ -1440,9 +1442,9 @@ $('mut').onclick=()=>{for(const p of soundParams()){if(p.curve==2)continue;
     const n=clamp01(v2n(p,p.val)+(Math.random()*2-1)*0.12);setFromUser(p,n2v(p,n))}
   logEvent('Variation');toast('Variation erzeugt')};
 
-/* ---------- Ansichten: Klang, Arpeggiator & Spielhilfen, Sequencer ---------- */
+/* ---------- Ansichten: Klang, Effekte, Arpeggiator & Spielhilfen, Sequencer ---------- */
 $('engH').onchange=e=>{const i=+e.target.value;if(i!=engine)sendNow(`p 0 ${i}`)};
-const VIEWS=['synth','perf','seq'];
+const VIEWS=['synth','fx','perf','seq'];
 function setView(v,push){if(!VIEWS.includes(v))v='synth';document.body.dataset.view=v;
   [...$('tabs').querySelectorAll('button[data-v]')].forEach(b=>b.classList.toggle('on',b.dataset.v==v));
   if(push)history.replaceState(null,'',location.pathname+location.search+'#'+v);

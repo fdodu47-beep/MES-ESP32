@@ -2,7 +2,7 @@
 
 **Deutsch** · [English](FEATURES.md)
 
-Stand: 14.12.2026 · Version 0.15.0
+Stand: 14.12.2026 · Version 0.16.0
 
 Synthesizer auf dem ESP32-S3 mit vierzehn umschaltbaren Klangerzeugungen, USB-Audio, USB-MIDI und Weboberfläche über WLAN.
 Was sich wann geändert hat, steht im `CHANGELOG.de.md`; was noch geplant ist, in der `ROADMAP.de.md`. Technische Details
@@ -36,7 +36,7 @@ zu jeder Engine stehen im `README.de.md`.
 |---|---|
 | **USB-Audio** | Soundkarte nach UAC2 (48 kHz, 16 Bit, Stereo), erscheint als Aufnahmequelle „MES“; ohne Treiber unter Windows, macOS und Linux. |
 | **USB-MIDI** | Noten, Velocity, Pitchbend, Modwheel, Sustain, CCs für alle Regler, MIDI-Learn, Bank Select (CC 0) + Program Change, MIDI-Clock/Start/Stop; Noten von Sequencer und Arpeggiator auf Wunsch an den Rechner. |
-| **Weboberfläche** | Über WLAN (eigener Access Point „MES-Synth“ oder Heimnetz, http://mes.local): eigenes Bedienfeld je Engine, Engine- und Presetwahl in der Kopfzeile, eigene Ansichten für Synth, Arpeggiator & Spielhilfen und Sequencer (jede auch in einem eigenen Fenster), Presets, Sequencer, Klaviatur auch per Computertastatur. Englisch (Standard) oder Deutsch (⚙ → Language / Sprache). |
+| **Weboberfläche** | Über WLAN (eigener Access Point „MES-Synth“ oder Heimnetz, http://mes.local): eigenes Bedienfeld je Engine, Engine- und Presetwahl in der Kopfzeile, eigene Ansichten für Synth, Effekte, Arpeggiator & Spielhilfen und Sequencer (jede auch in einem eigenen Fenster), Presets, Sequencer, Klaviatur auch per Computertastatur. Englisch (Standard) oder Deutsch (⚙ → Language / Sprache). |
 | **Firmware-Update über WLAN** | Updateprüfung bei GitHub und Einspielen direkt aus der Weboberfläche oder aus einer Datei; zwei App-Bereiche, bei Fehlern läuft die bisherige Firmware weiter; SHA-256-Prüfung, nur MES-Firmware für den jeweiligen Chip (ESP32-S3 bzw. ESP32-P4), automatische Sicherung vorab, Probelauf mit automatischer Rückkehr; Presets, Patterns und WLAN bleiben. |
 | **Bedienpanel (optional)** | M5Stack 8Encoder und 1,3"-Display ST7789, werden beim Start automatisch erkannt. Kontrastreiche Anzeige mit Großansicht des gedrehten Reglers; Farben in der Weboberfläche umkehrbar. Startbild mit DoeKlong-Logo und Firmware-Version. |
 | **MES-Swarm** | Mehrere MES-Geräte per Funk (ESP-NOW, ohne Router) im gemeinsamen Takt: Leiter gibt Tempo, Start/Stopp und Position vor, verteilt Live-Noten (reihum, Layer, Split) und steuert auf Wunsch Preset, Pattern und Regler der Folger. Vorerst nur MES mini (ESP32-S3). |
