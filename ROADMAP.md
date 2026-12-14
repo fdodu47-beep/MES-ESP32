@@ -15,7 +15,7 @@ Items in priorities 2 and 3 are suggestions.
   85 % load or push the reserve below 4 ms more economical (voice count, filters, reverb).
   Done: USB clicks fixed (0.7.2), load display (0.7.2/0.7.3), performance log (0.8.0), first log analysed,
   Macro Osc "Additive" optimised, engine/effects split (0.8.1), idle load lowered and load split by chorus, delay
-  and reverb (0.17.0, stages 0 and 1). Next: measure 0.17.0 on the board, then stage 2 (fast exp2 approximation
+  and reverb (0.18.0, stages 0 and 1). Next: measure 0.18.0 on the board, then stage 2 (fast exp2 approximation
   for all engines, Poly DCO, Mono 3-OSC and FM).
 - [ ] **Bring up the control panel**
   Connect and test the 8Encoder and the display; open points: steps per detent, display rotation/inversion.

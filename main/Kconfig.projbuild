@@ -20,6 +20,14 @@ menu "MES Multi-Engine Synth"
         string "Hostname (Oberfläche unter http://<hostname>.local)"
         default "mes"
 
+    config SYNTH_DSP_IRAM
+        bool "Zeitkritischen Klangcode ins interne RAM (IRAM) legen"
+        default y
+        help
+            Render-Schleife mit Effekten sowie Poly VA, Mono 3-OSC, Poly DCO und FM 4-OP laufen aus dem IRAM
+            statt aus dem Flash (keine Cache-Fehlgriffe durch WLAN/Webserver auf dem anderen Kern).
+            Kostet etwa 16 KB internes RAM; bei Speichermangel hier abschalten.
+
     config MES_SWARM
         bool "MES-Swarm: mehrere Geräte per ESP-NOW verbinden"
         default y if IDF_TARGET_ESP32S3

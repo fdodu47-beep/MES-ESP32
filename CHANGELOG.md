@@ -8,7 +8,7 @@ The current version number is in the file `VERSION`. It is built into the firmwa
 Scheme: **major.minor.patch**. New features increase the middle number, pure bug fixes the last one.
 The major number stays 0 until the hardware (panel, enclosure) is fully built and tested.
 
-## 0.17.0 – 2026-12-14
+## 0.18.0 – 2026-12-14
 - **Lower idle load (performance stages 0 and 1):** no audible change in sound; compared on the PC across all 1792 factory sounds (level at most 0.03 dB, spectrum at most 0.2 dB difference).
   - **Effects sleep while nothing plays:** chorus, delay and reverb pause as soon as input and tail are below -120 dB and resume immediately with the next note. With mix 0 the delay no longer runs; it only records the input so that it repeats the latest notes as soon as it is turned up.
   - **Reverb in blocks:** each comb and allpass filter processes 16 samples at a time instead of reloading all 24 filters for every sample (same result).
@@ -17,6 +17,7 @@ The major number stays 0 until the hardware (panel, enclosure) is fully built an
   - **Time-critical code in internal RAM:** the render loop with effects plus Poly VA, Mono 3-OSC, Poly DCO and FM 4-OP run from IRAM instead of flash. Both cores share the instruction cache, so Wi-Fi and the web server no longer evict the sound code.
 - **More precise load display:** measured with the CPU cycle counter instead of the system timer (which cost time itself), split into engine, chorus, delay, reverb and rest: in the header tooltip, as separate columns in the performance log and in the boot log. This splits the former "of which effects+rest %" column.
 - Audio task stack 6 KB (was 4 KB), since the effects now keep block buffers on the stack.
+- **Internal RAM:** the IRAM for the sound code costs about 16 KB of internal RAM. To compensate, the MES mini prefers PSRAM for the Wi-Fi and network stack buffers (`CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP`). The IRAM placement can be switched off with `SYNTH_DSP_IRAM` in menuconfig.
 
 ## 0.16.0 – 2026-12-14
 - **Web interface:** the effects (drive & chorus, delay, reverb) and master (velocity, pitch bend range, volume) have their own "Effects" tab next to synth, arpeggiator & play aids and sequencer, and like those can be opened in their own window (↗). The synth page now shows only the engine panel. Direct link: `http://mes.local/#fx`.

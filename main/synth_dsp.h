@@ -19,8 +19,13 @@
 #ifdef SYNTH_HOST
 #define DSP_HOT
 #else
+#include "sdkconfig.h"
 #include "esp_attr.h"
+#ifdef CONFIG_SYNTH_DSP_IRAM
 #define DSP_HOT IRAM_ATTR
+#else
+#define DSP_HOT
+#endif
 #endif
 
 extern float    g_sine[SINE_N + 1];
