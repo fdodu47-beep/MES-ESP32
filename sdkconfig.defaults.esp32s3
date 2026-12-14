@@ -14,3 +14,7 @@ CONFIG_SPIRAM_SPEED_80M=y
 
 # WLAN-Tasks auf Kern 0 (Audio/USB laufen auf Kern 1)
 CONFIG_ESP_WIFI_TASK_PINNED_TO_CORE_0=y
+
+# WLAN- und LWIP-Puffer bevorzugt ins PSRAM: gleicht das interne RAM aus, das der Klangcode im IRAM belegt
+# (siehe SYNTH_DSP_IRAM), und schont den zusammenhängenden internen Speicher für Webserver und MES-Swarm
+CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y

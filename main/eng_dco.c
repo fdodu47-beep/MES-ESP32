@@ -141,7 +141,7 @@ static void dco_prepare(const float *p, const synth_ctx_t *c)
     K.outgain = 2.4f * (1.f + 0.9f * K.reso);
 }
 
-static void dco_block(float *mono)
+static DSP_HOT void dco_block(float *mono)
 {
     const float *p = K.p;
     s_lfo_ph += p[J_LFO_RATE] / CTRL_RATE;

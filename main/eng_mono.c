@@ -175,7 +175,7 @@ static void mono_prepare(const float *p, const synth_ctx_t *c)
     K.bend = c->bend;
 }
 
-static void mono_block(float *mono)
+static DSP_HOT void mono_block(float *mono)
 {
     const float *p = K.p;
     if (s_aenv.stage == ENV_IDLE && !s_gate) { s_amp = 0.f; return; }

@@ -152,7 +152,7 @@ static void va_prepare(const float *p, const synth_ctx_t *c)
     K.drv_pre = 1.f + K.drive * 8.f; K.drv_post = 1.f / (1.f + K.drive * 2.5f);
 }
 
-static void va_block(float *mono)
+static DSP_HOT void va_block(float *mono)
 {
     const float *p = K.p;
     /* --- LFO --- */

@@ -8,6 +8,17 @@ Weboberfläche (Kopfzeile und ⚙ Einstellungen), im Startprotokoll über die CO
 Schema: **Haupt.Neben.Korrektur**. Neue Funktionen erhöhen die mittlere Zahl, reine Fehlerbehebungen die letzte.
 Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die Hauptnummer 0.
 
+## 0.18.0 – 14.12.2026
+- **Weniger Grundlast (Leistung Stufe 0 und 1):** Klang hörbar unverändert; am PC verglichen über alle 1792 Werksklänge (Pegel höchstens 0,03 dB, Klangspektrum höchstens 0,2 dB Abweichung).
+  - **Effekte schlafen, solange nichts klingt:** Chorus, Delay und Hall setzen aus, sobald Eingang und Ausklang unter -120 dB liegen, und starten mit dem nächsten Ton sofort wieder. Das Delay rechnet bei Anteil 0 nicht mehr, sondern schreibt nur den Eingang mit, damit es beim Aufdrehen gleich die letzten Töne wiederholt.
+  - **Hall blockweise:** Jeder Kamm- und Allpassfilter rechnet 16 Samples am Stück, statt für jedes Sample alle 24 Filter neu zu laden (gleiches Ergebnis).
+  - **Sättigung ohne Division:** `softclip()` (Ausgang und alle Filter) kommt aus einer Tabelle; eine Gleitkomma-Division ist auf dem ESP32-S3 ein Unterprogrammaufruf. Abweichung unter 0,00001.
+  - **Rechen-Flags für den Klangcode:** Divisionen durch Konstanten werden zu Multiplikationen (`-freciprocal-math`, `-fno-math-errno` u. a.); die PC-Tests laufen mit denselben Flags.
+  - **Zeitkritischer Code im internen RAM:** Render-Schleife mit Effekten sowie Poly VA, Mono 3-OSC, Poly DCO und FM 4-OP liegen im IRAM statt im Flash. Den Befehls-Cache teilen sich beide Kerne; WLAN und Webserver verdrängen den Klangcode so nicht mehr.
+- **Genauere Lastanzeige:** gemessen mit dem CPU-Taktzähler statt mit dem Systemtimer (der kostete selbst Zeit), aufgeteilt in Engine, Chorus, Delay, Hall und Rest: im Tooltip der Kopfzeile, als eigene Spalten im Leistungsprotokoll und im Startprotokoll. Die Spalte „davon Effekte+Rest %“ ist damit aufgeteilt.
+- Audio-Task mit 6 KB Stack (vorher 4 KB), weil die Effekte jetzt Blockpuffer auf dem Stack haben.
+- **Internes RAM:** Das IRAM für den Klangcode kostet etwa 16 KB internes RAM. Zum Ausgleich legt der MES mini die Puffer von WLAN und Netzwerk-Stack bevorzugt ins PSRAM (`CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP`). Das IRAM lässt sich mit `SYNTH_DSP_IRAM` im menuconfig abschalten.
+
 ## 0.17.0 – 14.12.2026
 - **WLAN-Namen je Gerät eindeutig:** Der Access Point bei der Erstinbetriebnahme heißt jetzt „MES-XXXX“ statt „MES-Synth“, mit den letzten 4 Hex-Stellen der MAC-Adresse (z. B. „MES-129C“, dieselbe Kennung wie im Swarm-Namen „mes-129c“). So lassen sich mehrere Geräte gleichzeitig in Betrieb nehmen. Passwort unverändert `synth1234`.
 - **Eigene mDNS-Adresse je Gerät:** Jedes Gerät meldet sich als `http://mes-xxxx.local` (z. B. `http://mes-129c.local`) und unter diesem Namen auch beim Router (DHCP). Bisher hießen alle Geräte `mes.local`, bei mehreren Geräten im Netz hat der mDNS-Dienst dann eines in `mes-2.local` o. Ä. umbenannt. `http://mes.local` bleibt als Kurzname erhalten, ist aber nur mit einem Gerät im Netz eindeutig. Der Einstellungsdialog (⚙) zeigt beide Adressen.

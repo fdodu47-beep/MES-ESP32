@@ -46,8 +46,8 @@ zu jeder Engine stehen im `README.de.md`.
 
 | Funktion | Kurzbeschreibung |
 |---|---|
-| **Lastanzeige** | Kopfzeile: CPU-Last, Puffer-Reserve, Aussetzer; Tooltip mit Anteil Engine/Effekte und längstem Block. |
-| **Leistungsprotokoll** | Optional unter ⚙ Einstellungen: jede Sekunde ein Eintrag mit Last (aufgeteilt in Engine und Effekte), Reserve, Stimmen, Speicher, Engine, Preset und Sequencer, plus Ereignisse wie Preset-Wechsel und Reglerbewegungen; Download als CSV. |
+| **Lastanzeige** | Kopfzeile: CPU-Last, Puffer-Reserve, Aussetzer; Tooltip mit Anteil Engine, Chorus, Delay, Hall und Rest sowie längstem Block. |
+| **Leistungsprotokoll** | Optional unter ⚙ Einstellungen: jede Sekunde ein Eintrag mit Last (aufgeteilt in Engine, Chorus, Delay, Hall und Rest), Reserve, Stimmen, Speicher, Engine, Preset und Sequencer, plus Ereignisse wie Preset-Wechsel und Reglerbewegungen; Download als CSV. |
 | **Startprotokoll** | Über die COM-Buchse (115200 Baud): Version, Status, Last und Aussetzer alle 2 s. |
 | **Versionsanzeige** | Firmware-Version direkt in der Kopfzeile neben „MES“, Build-Zeit im Tooltip und unter ⚙ Einstellungen. |
 
