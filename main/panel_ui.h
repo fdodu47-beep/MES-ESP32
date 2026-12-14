@@ -35,6 +35,19 @@ void panel_button(int knob);                     /* Druck auf Regler */
 void panel_set_fine(bool fine);                  /* Kippschalter */
 int  panel_page(void);
 
+/* Für eigene Oberflächen (Touch-UI des ESP32-P4): Zustand der aktuellen Seite abfragen.
+ * Regler werden weiter über panel_encoder()/panel_button() bedient, damit 8Encoder und Touch gleich wirken. */
+void        panel_set_page(int page);                  /* 0..PANEL_PAGES-1 */
+bool        panel_fine(void);
+const char *panel_page_title(int page);
+uint32_t    panel_page_color(int page);                /* 0xRRGGBB */
+int         panel_knob_param(int knob);                /* Parameter-Nummer, >= NUM_PARAMS = Sonderfunktion */
+bool        panel_knob_stepped(int knob);              /* true = Auswahl/Stufen (Preset, Wellenform ...) */
+/* Bezeichnung, Wert als Text und Stellung 0..1 (-1 = ohne Balken) eines Reglers der aktuellen Seite */
+void        panel_knob_info(int knob, char *label, int llen, char *val, int vlen, float *norm);
+int         panel_active_knob(void);                   /* zuletzt gedrehter Regler (2,5 s), sonst -1 */
+const char *panel_message(void);                       /* kurze Meldung (Preset geladen ...), sonst NULL */
+
 /* Zeichnet den aktuellen Zustand. Rückgabe: Prüfsumme des Bildes */
 uint32_t panel_render(gfx_t *g);
 

@@ -19,6 +19,9 @@
 #include "seq.h"
 #include "web_server.h"
 #include "perf.h"
+#if CONFIG_SYNTH_P4_LVGL_UI
+#include "ui_lvgl.h"
+#endif
 
 static const char *TAG = "panel";
 
@@ -65,10 +68,26 @@ static void panel_task(void *arg)
     (void)arg;
     static gfx_t fb;
     bool have_disp = false, have_enc = false;
+#if !CONFIG_SYNTH_DISPLAY_ENABLE
+    const bool lvgl = false;
+#endif
+
+    panel_hooks_t hk = { hk_load_preset, hk_cur_preset, hk_preset_name,
+                         hk_load_pattern, hk_cur_pattern, hk_pattern_name,
+                         PRESET_SLOTS, PATTERN_SLOTS };
+    panel_init(&hk);
 
 #if CONFIG_SYNTH_DISPLAY_ENABLE
     have_disp = display_init(&fb) == ESP_OK;
+#if CONFIG_SYNTH_P4_LVGL_UI
+    /* ESP32-P4: Touch-Oberfläche mit LVGL statt der vergrößerten Panel-Grafik (Startbild zeigt die UI selbst) */
+    bool lvgl = have_disp && ui_lvgl_init(esp_app_get_description()->version) == ESP_OK;
+    if (have_disp && !lvgl) ESP_LOGE(TAG, "LVGL-Oberfläche konnte nicht starten - vergrößerte Panel-Grafik");
+    if (have_disp && !lvgl) {
+#else
+    const bool lvgl = false;
     if (have_disp) {
+#endif
         perf_set_lcd_hook(lcd_flip_hook);
         /* Startbild mit DoeKlong-Logo, kurz stehen lassen */
         panel_render_splash(&fb, esp_app_get_description()->version);
@@ -90,13 +109,9 @@ static void panel_task(void *arg)
         vTaskDelete(NULL);
     }
 
-    panel_hooks_t hk = { hk_load_preset, hk_cur_preset, hk_preset_name,
-                         hk_load_pattern, hk_cur_pattern, hk_pattern_name,
-                         PRESET_SLOTS, PATTERN_SLOTS };
-    panel_init(&hk);
 
     int32_t cnt[8] = {0}, last[8] = {0}, acc[8] = {0};
-    uint8_t btn[8], btn_rest[8], btn_prev[8] = {0}, sw = 0;
+    uint8_t btn[8], btn_rest[8], btn_prev[8] = {0}, sw = 0, sw_prev = 0xFF;
     uint32_t leds_prev[9] = {0xFFFFFFFF}, leds[9], last_sum = 0;
     float seq_snap[3] = {0};
     uint32_t seq_notify_ms = 0;
@@ -112,6 +127,10 @@ static void panel_task(void *arg)
     for (;;) {
         uint32_t now = (uint32_t)(xTaskGetTickCount() * portTICK_PERIOD_MS);
         panel_tick(now);
+#if CONFIG_SYNTH_P4_LVGL_UI
+        if (lvgl) ui_lvgl_tick(now);
+        else
+#endif
         if (have_disp) display_touch_poll();   /* Touchscreen (nur ESP32-P4) */
 
         if (have_enc && encoder8_read_counters(cnt) == ESP_OK) {
@@ -131,7 +150,8 @@ static void panel_task(void *arg)
                     btn_prev[k] = btn[k];
                 }
             }
-            if (encoder8_read_switch(&sw) == ESP_OK) panel_set_fine(sw != 0);
+            /* Kippschalter nur bei Änderung übernehmen, damit FEIN auch am Touchscreen umschaltbar bleibt */
+            if (encoder8_read_switch(&sw) == ESP_OK && sw != sw_prev) { panel_set_fine(sw != 0); sw_prev = sw; }
         }
 
         /* Sequencer-Werte am Gerät geändert? Dann Weboberfläche nachladen lassen */
@@ -143,7 +163,7 @@ static void panel_task(void *arg)
         }
 
         /* Display mit ca. 20 Bildern/s, nur bei Änderung senden */
-        if (have_disp && (++frame & 1) == 0) {
+        if (have_disp && !lvgl && (++frame & 1) == 0) {
             uint32_t sum = panel_render(&fb);
             if (s_flip_req >= 0) { display_set_flip(s_flip_req == 1); s_flip_req = -1; }
             if (sum != last_sum) { display_flush(&fb); last_sum = sum; }
@@ -156,11 +176,15 @@ static void panel_task(void *arg)
                 memcpy(leds_prev, leds, sizeof(leds));
             }
         }
-        vTaskDelay(pdMS_TO_TICKS(25));
+        vTaskDelay(pdMS_TO_TICKS(lvgl ? 10 : 25));   /* LVGL: flüssigere Touch-Bedienung */
     }
 }
 
 void panel_task_start(void)
 {
+    #if CONFIG_SYNTH_P4_LVGL_UI
+    xTaskCreatePinnedToCore(panel_task, "panel", 12288, NULL, 3, NULL, 0);   /* LVGL braucht mehr Stack */
+#else
     xTaskCreatePinnedToCore(panel_task, "panel", 6144, NULL, 3, NULL, 0);
+#endif
 }

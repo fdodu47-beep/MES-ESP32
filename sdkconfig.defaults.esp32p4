@@ -13,7 +13,7 @@ CONFIG_SPIRAM_XIP_FROM_PSRAM=y
 CONFIG_CACHE_L2_CACHE_256KB=y
 CONFIG_CACHE_L2_CACHE_LINE_128B=y
 
-# Display: ein Bildspeicher genügt, die Firmware zeichnet selbst (Phase 1, noch ohne LVGL-Oberfläche)
+# Display: ein Bildspeicher genügt; LVGL zeichnet in eigene Teilpuffer und kopiert hinein
 CONFIG_BSP_LCD_DPI_BUFFER_NUMS=1
 CONFIG_BSP_LCD_COLOR_FORMAT_RGB565=y
 # Fehler im BSP (z. B. Touch nicht gefunden) nicht mit Absturz quittieren, die Firmware läuft dann ohne weiter
@@ -23,3 +23,16 @@ CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
 
 # Bootloader passt sonst nicht vor die Partitionstabelle bei 0x8000 (max. 0x6000 Bytes)
 CONFIG_BOOTLOADER_LOG_LEVEL_WARN=y
+
+# Touch-Oberfläche mit LVGL 9 (ui_lvgl.c): 16 Bit Farbe, Speicher über malloc (PSRAM), Montserrat nur für Symbole
+# (Texte mit Umlauten in eigenen DejaVu-Schriften, main/ui_fonts)
+CONFIG_LV_COLOR_DEPTH_16=y
+CONFIG_LV_USE_CLIB_MALLOC=y
+CONFIG_LV_USE_CLIB_STRING=y
+CONFIG_LV_USE_CLIB_SPRINTF=y
+CONFIG_LV_DEF_REFR_PERIOD=20
+CONFIG_LV_FONT_MONTSERRAT_16=y
+CONFIG_LV_FONT_MONTSERRAT_20=y
+CONFIG_LV_FONT_MONTSERRAT_28=y
+CONFIG_LV_USE_THEME_DEFAULT=y
+CONFIG_LV_THEME_DEFAULT_DARK=y

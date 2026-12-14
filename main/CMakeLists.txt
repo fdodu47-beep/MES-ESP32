@@ -1,6 +1,8 @@
 # Board-abhängige Teile: ESP32-S3 mit ST7789 über SPI, ESP32-P4 (Waveshare 4,3") mit MIPI-DSI-Display und Touch
 if(IDF_TARGET STREQUAL "esp32p4")
-    set(display_src "display_p4.c")
+    # display_p4.c: Display/Touch; ui_lvgl.c + ui_fonts: Touch-Oberfläche mit LVGL (Phase 2)
+    set(display_src "display_p4.c" "ui_lvgl.c" "ui_fonts/ui_font_16.c" "ui_fonts/ui_font_20.c" "ui_fonts/ui_font_20b.c"
+                    "ui_fonts/ui_font_28b.c" "ui_fonts/ui_font_40b.c")
     set(board_requires "")
 else()
     set(display_src "display.c")
