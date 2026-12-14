@@ -23,6 +23,9 @@ idf_component_register(
 idf_component_get_property(tusb_lib espressif__tinyusb COMPONENT_LIB)
 target_include_directories(${tusb_lib} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 
-# Geschwindigkeit vor Größe für die DSP-Schleife
+# Geschwindigkeit vor Größe für die DSP-Schleife. Die Rechen-Flags erlauben dem Compiler, Divisionen durch
+# Konstanten als Multiplikation zu rechnen (eine Division ist auf dem ESP32-S3 ein Unterprogrammaufruf) und
+# sparen den errno-Pfad der Mathe-Funktionen. Kein -ffinite-math-only: die NaN-Prüfungen bleiben wirksam.
 set_source_files_properties(synth.c eng_va.c eng_mono.c eng_acid.c eng_dco.c eng_fm.c eng_drum.c eng_str.c
-                            eng_wt.c eng_macro.c eng_pluck.c eng_organ.c eng_chip.c eng_amb.c PROPERTIES COMPILE_OPTIONS "-O2")
+                            eng_wt.c eng_macro.c eng_pluck.c eng_organ.c eng_chip.c eng_amb.c eng_mod.c
+                            PROPERTIES COMPILE_OPTIONS "-O2;-fno-math-errno;-freciprocal-math;-fno-signed-zeros;-fno-trapping-math")

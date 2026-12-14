@@ -56,7 +56,8 @@ static volatile uint32_t s_last_note_ms;
 /* ------------------------------------------------------------------ */
 /* Lastmessung: Rechenzeit pro Block gegen die verfügbare Zeit (1 ms) */
 static uint32_t s_busy_us, s_peak_us, s_win_start_us;
-static volatile uint8_t  s_cpu_pct, s_cpu_peak_pct, s_eng_pct;
+static volatile uint8_t  s_cpu_pct, s_cpu_peak_pct;
+static volatile uint8_t  s_load_pct[SYNTH_LOAD_N];   /* Engine, Chorus, Delay, Hall (aus dem Taktzähler) */
 static uint32_t s_stream_start_us;
 static bool s_was_streaming;
 static volatile uint32_t s_underruns_win, s_underruns_last;
@@ -72,9 +73,12 @@ void audio_stats(int *cpu_pct, int *peak_pct, uint32_t *underruns_total, uint32_
     if (underruns_last_s) *underruns_last_s = s_underruns_last;
 }
 
-int audio_engine_pct(void)
+void audio_load_pct(int *engine, int *chorus, int *delay, int *reverb)
 {
-    return s_eng_pct;
+    if (engine) *engine = s_load_pct[SYNTH_LOAD_ENGINE];
+    if (chorus) *chorus = s_load_pct[SYNTH_LOAD_CHORUS];
+    if (delay)  *delay  = s_load_pct[SYNTH_LOAD_DELAY];
+    if (reverb) *reverb = s_load_pct[SYNTH_LOAD_REVERB];
 }
 
 /* Noten vom Sequencer an den Rechner (wenn eingeschaltet). Läuft der Arpeggiator, sendet er stattdessen
@@ -107,8 +111,12 @@ static inline void render_block(int16_t *blk)
     uint32_t win = t0 + dt - s_win_start_us;
     if (win >= 1000000) {
         s_cpu_pct = (uint8_t)(s_busy_us * 100u / win > 255 ? 255 : s_busy_us * 100u / win);
-        uint32_t eu = synth_take_engine_us();
-        s_eng_pct = (uint8_t)(eu * 100u / win > 255 ? 255 : eu * 100u / win);
+        uint32_t cyc[SYNTH_LOAD_N];
+        synth_take_load(cyc);
+        for (int i = 0; i < SYNTH_LOAD_N; i++) {   /* Takte / (µs × MHz) */
+            uint64_t pc = (uint64_t)cyc[i] * 100u / ((uint64_t)win * CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ);
+            s_load_pct[i] = (uint8_t)(pc > 255 ? 255 : pc);
+        }
         s_cpu_peak_pct = (uint8_t)(s_peak_us / 10 > 255 ? 255 : s_peak_us / 10);   /* 1 ms = 100 % */
         s_underruns_last = s_underruns_win;
         s_reserve_frames = (uint16_t)(s_min_fill == UINT32_MAX ? 0 : (s_min_fill > 65535 ? 65535 : s_min_fill));
@@ -285,7 +293,7 @@ void app_main(void)
     seq_set_hooks(seq_note_out, seq_chain_req);
     synth_set_note_out(arp_note_out);
 
-    xTaskCreatePinnedToCore(audio_task, "audio", 4096, NULL, configMAX_PRIORITIES - 4, &s_audio_task, 1);
+    xTaskCreatePinnedToCore(audio_task, "audio", 6144, NULL, configMAX_PRIORITIES - 4, &s_audio_task, 1);
     usb_audio_midi_init(on_midi, s_audio_task);
     xTaskCreatePinnedToCore(ui_task, "ui", 4096, NULL, 3, NULL, 0);
 
@@ -326,10 +334,12 @@ void app_main(void)
                 esp_ota_mark_app_invalid_rollback_and_reboot();
             }
         }
-        ESP_LOGI(TAG, "USB %s, Audio %s, Stimmen %d, CPU %u %% (Spitze %u %%), Reserve %.1f ms, Aussetzer %" PRIu32 ", freier RAM %u KB (PSRAM %u KB)",
+        ESP_LOGI(TAG, "USB %s, Audio %s, Stimmen %d, CPU %u %% (Engine %u, Chorus %u, Delay %u, Hall %u; Spitze %u %%), Reserve %.1f ms, Aussetzer %" PRIu32 ", freier RAM %u KB (PSRAM %u KB)",
                  usb_is_mounted() ? "verbunden" : "getrennt",
                  usb_audio_is_streaming() ? "läuft" : "aus",
-                 synth_active_voices(), (unsigned)s_cpu_pct, (unsigned)s_cpu_peak_pct, s_reserve_frames / 48.0, s_underruns,
+                 synth_active_voices(), (unsigned)s_cpu_pct, (unsigned)s_load_pct[SYNTH_LOAD_ENGINE],
+                 (unsigned)s_load_pct[SYNTH_LOAD_CHORUS], (unsigned)s_load_pct[SYNTH_LOAD_DELAY],
+                 (unsigned)s_load_pct[SYNTH_LOAD_REVERB], (unsigned)s_cpu_peak_pct, s_reserve_frames / 48.0, s_underruns,
                  (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
                  (unsigned)(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024));
     }

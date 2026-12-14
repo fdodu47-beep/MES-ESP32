@@ -8,6 +8,16 @@ Weboberfläche (Kopfzeile und ⚙ Einstellungen), im Startprotokoll über die CO
 Schema: **Haupt.Neben.Korrektur**. Neue Funktionen erhöhen die mittlere Zahl, reine Fehlerbehebungen die letzte.
 Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die Hauptnummer 0.
 
+## 0.17.0 – 14.12.2026
+- **Weniger Grundlast (Leistung Stufe 0 und 1):** Klang hörbar unverändert; am PC verglichen über alle 1792 Werksklänge (Pegel höchstens 0,03 dB, Klangspektrum höchstens 0,2 dB Abweichung).
+  - **Effekte schlafen, solange nichts klingt:** Chorus, Delay und Hall setzen aus, sobald Eingang und Ausklang unter -120 dB liegen, und starten mit dem nächsten Ton sofort wieder. Das Delay rechnet bei Anteil 0 nicht mehr, sondern schreibt nur den Eingang mit, damit es beim Aufdrehen gleich die letzten Töne wiederholt.
+  - **Hall blockweise:** Jeder Kamm- und Allpassfilter rechnet 16 Samples am Stück, statt für jedes Sample alle 24 Filter neu zu laden (gleiches Ergebnis).
+  - **Sättigung ohne Division:** `softclip()` (Ausgang und alle Filter) kommt aus einer Tabelle; eine Gleitkomma-Division ist auf dem ESP32-S3 ein Unterprogrammaufruf. Abweichung unter 0,00001.
+  - **Rechen-Flags für den Klangcode:** Divisionen durch Konstanten werden zu Multiplikationen (`-freciprocal-math`, `-fno-math-errno` u. a.); die PC-Tests laufen mit denselben Flags.
+  - **Zeitkritischer Code im internen RAM:** Render-Schleife mit Effekten sowie Poly VA, Mono 3-OSC, Poly DCO und FM 4-OP liegen im IRAM statt im Flash. Den Befehls-Cache teilen sich beide Kerne; WLAN und Webserver verdrängen den Klangcode so nicht mehr.
+- **Genauere Lastanzeige:** gemessen mit dem CPU-Taktzähler statt mit dem Systemtimer (der kostete selbst Zeit), aufgeteilt in Engine, Chorus, Delay, Hall und Rest: im Tooltip der Kopfzeile, als eigene Spalten im Leistungsprotokoll und im Startprotokoll. Die Spalte „davon Effekte+Rest %“ ist damit aufgeteilt.
+- Audio-Task mit 6 KB Stack (vorher 4 KB), weil die Effekte jetzt Blockpuffer auf dem Stack haben.
+
 ## 0.16.0 – 14.12.2026
 - **Weboberfläche:** Die Effekte (Drive & Chorus, Delay, Hall) und Master (Velocity, Pitchbend-Bereich, Lautstärke) haben einen eigenen Reiter „Effekte“ neben Synth, Arpeggiator & Spielhilfen und Sequencer, wie diese auch als eigenes Fenster (↗). Die Synth-Seite zeigt nur noch das Bedienfeld der Engine. Direktaufruf: `http://mes.local/#fx`.
 

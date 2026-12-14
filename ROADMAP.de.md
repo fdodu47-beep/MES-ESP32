@@ -14,8 +14,9 @@ Punkte in Priorität 2 und 3 sind Vorschläge.
   Mit dem Leistungsprotokoll (0.8.0) alle Engines und Werksklänge auf dem Board messen. Engines, die dauerhaft über
   85 % Last liegen oder die Reserve unter 4 ms drücken, gezielt sparsamer machen (Stimmenzahl, Filter, Hall).
   Erledigt: Knacken über USB behoben (0.7.2), Lastanzeige (0.7.2/0.7.3), Leistungsprotokoll (0.8.0), erstes Protokoll
-  ausgewertet, Macro Osc „Additiv“ optimiert, Aufteilung Engine/Effekte (0.8.1). Als Nächstes: Grundlast ohne Stimmen
-  (rund 27 %) senken, dann Poly DCO, Mono 3-OSC und FM.
+  ausgewertet, Macro Osc „Additiv“ optimiert, Aufteilung Engine/Effekte (0.8.1), Grundlast gesenkt und Last nach Chorus, Delay
+  und Hall aufgeteilt (0.17.0, Stufe 0 und 1). Als Nächstes: 0.17.0 auf dem Board messen, dann Stufe 2 (schnelle
+  exp2-Näherung für alle Engines, Poly DCO, Mono 3-OSC und FM).
 - [ ] **Bedienpanel in Betrieb nehmen**
   8Encoder und Display anschließen und testen; offene Punkte: Schritte pro Rastung, Display-Drehung/Invertierung.
 - [ ] **Gehäuse aufbauen** (Teko 363.8)

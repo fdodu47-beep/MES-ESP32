@@ -49,7 +49,8 @@ uint32_t usb_audio_write(const int16_t *frames, uint32_t n);
  * kleinster FIFO-Füllstand der letzten Sekunde in Frames (= Reserve gegen Aussetzer) */
 void audio_stats(int *cpu_pct, int *peak_pct, uint32_t *underruns_total, uint32_t *underruns_last_s, int *reserve_frames);
 /* Anteil der Engine (ohne Effekte) an der Rechenzeit der letzten Sekunde in % */
-int audio_engine_pct(void);
+/* Anteile an der CPU-Last der letzten Sekunde in % (Engine, Chorus, Delay, Hall) */
+void audio_load_pct(int *engine, int *chorus, int *delay, int *reverb);
 
 /* intern (usb_descriptors.c) */
 void usb_desc_init_serial(void);

@@ -14,7 +14,7 @@
 /* ---- PC-Test-Build: einfache Ersatzfunktionen ------------------------ */
 #include <stdlib.h>
 #define SYNTH_LOGI(...) ((void)0)
-#define SYNTH_NOW_US() 0u
+#define SYNTH_CYC() 0u
 #define SYNTH_YIELD() ((void)0)
 typedef struct { uint8_t st, d1, d2; } midi_ev_t;
 static midi_ev_t s_hostq[256];
@@ -30,8 +30,8 @@ static void *buf_alloc_small(size_t n) { return calloc(1, n); }
 #include "freertos/queue.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
-#include "esp_timer.h"
-#define SYNTH_NOW_US() ((uint32_t)esp_timer_get_time())
+#include "esp_cpu.h"
+#define SYNTH_CYC() ((uint32_t)esp_cpu_get_cycle_count())   /* Taktzähler: kostet einen Takt */
 #define SYNTH_YIELD() vTaskDelay(1)
 static const char *TAG = "synth";
 #define SYNTH_LOGI(...) ESP_LOGI(TAG, __VA_ARGS__)
@@ -45,6 +45,7 @@ static void *buf_alloc_small(size_t n) { return heap_caps_calloc(1, n, MALLOC_CA
 #endif
 
 float    g_sine[SINE_N + 1];
+float    g_sclip[SCLIP_N + 2];
 uint32_t g_noise = 0x12345678u;
 
 /* ------------------------------------------------------------------------ */
@@ -106,6 +107,10 @@ static float   *s_dl, *s_dr;
 static int      s_dlen, s_dw;
 static float    s_dsmooth;   /* geglättete Delayzeit in Samples */
 
+/* Effekte schlafen, solange nichts klingt: Zähler stiller Samples (Eingang und Ausklang unter FX_QUIET) */
+#define FX_QUIET 1e-6f       /* -120 dB */
+static int      s_ch_quiet, s_dly_quiet, s_rev_quiet;
+
 /* Chorus (Juno-Stil): eine modulierte Verzögerung, links/rechts gegenphasig */
 #define CH_LEN 1024
 static float    s_ch[CH_LEN];
@@ -121,6 +126,7 @@ typedef struct { float *buf; int len, idx; } rap_t;
 static rcomb_t  s_cL[REV_COMBS], s_cR[REV_COMBS];
 static rap_t    s_aL[REV_APS], s_aR[REV_APS];
 static bool     s_rev_ok;
+static int      s_rev_maxlen;  /* so lange muss der Ausklang still sein, bevor der Hall schläft */
 
 /* Spielhilfen ------------------------------------------------------------ */
 static synth_perf_t s_perf, s_perf_next;      /* s_perf gehört dem Audio-Task */
@@ -509,21 +515,32 @@ static void process_events(void)
 /* ------------------------------------------------------------------------ */
 /* Effekte                                                                   */
 /* ------------------------------------------------------------------------ */
-static inline float rev_comb(rcomb_t *c, float in, float fb, float d1, float d2)
+/* Hall blockweise: jeder Filter rechnet CTRL_DIV Samples am Stück, Index und Zustand bleiben in Registern */
+static inline void rev_comb_blk(rcomb_t *c, const float *in, float *acc, float fb, float d1, float d2)
 {
-    float out = c->buf[c->idx];
-    c->store = out * d2 + c->store * d1;
-    c->buf[c->idx] = in + c->store * fb;
-    if (++c->idx >= c->len) c->idx = 0;
-    return out;
+    float *buf = c->buf, st = c->store;
+    int idx = c->idx, len = c->len;
+    for (int i = 0; i < CTRL_DIV; i++) {
+        float out = buf[idx];
+        st = out * d2 + st * d1;
+        buf[idx] = in[i] + st * fb;
+        if (++idx >= len) idx = 0;
+        acc[i] += out;
+    }
+    c->idx = idx; c->store = st;
 }
 
-static inline float rev_ap(rap_t *a, float in)
+static inline void rev_ap_blk(rap_t *a, float *x)
 {
-    float b = a->buf[a->idx];
-    a->buf[a->idx] = in + b * 0.5f;
-    if (++a->idx >= a->len) a->idx = 0;
-    return b - in;
+    float *buf = a->buf;
+    int idx = a->idx, len = a->len;
+    for (int i = 0; i < CTRL_DIV; i++) {
+        float b = buf[idx];
+        buf[idx] = x[i] + b * 0.5f;
+        if (++idx >= len) idx = 0;
+        x[i] = b - x[i];
+    }
+    a->idx = idx;
 }
 
 static inline float delay_read(const float *buf, int len, int w, float d)
@@ -558,6 +575,8 @@ static void reverb_init(void)
         s_aL[i] = (rap_t){ mem, (int)(ap_len[i] * scale), 0 };                mem += s_aL[i].len;
         s_aR[i] = (rap_t){ mem, (int)((ap_len[i] + REV_SPREAD) * scale), 0 }; mem += s_aR[i].len;
     }
+    s_rev_maxlen = s_cR[REV_COMBS - 1].len;   /* längster Kammfilter plus alle Allpässe hintereinander */
+    for (int i = 0; i < REV_APS; i++) s_rev_maxlen += s_aR[i].len;
     s_rev_ok = true;
 }
 
@@ -567,6 +586,10 @@ static void reverb_init(void)
 void synth_init(void)
 {
     for (int i = 0; i <= SINE_N; i++) g_sine[i] = sinf(2.f * PI_F * (float)i / SINE_N);
+    for (int i = 0; i <= SCLIP_N + 1; i++) {   /* Sättigungskurve 0..3 (+1 Punkt Reserve), siehe softclip() */
+        float x = 3.f * (float)i / SCLIP_N;
+        g_sclip[i] = x >= 3.f ? 1.f : x * (27.f + x * x) / (27.f + 9.f * x * x);
+    }
     for (int i = 0; i < NUM_PARAMS; i++) s_params[i] = synth_param_def_for(0, i)->def;
     s_dirty[0] = s_dirty[1] = 0;
     q_create();
@@ -613,9 +636,12 @@ static unsigned s_host_bad;
 unsigned synth_host_bad(void) { unsigned n = s_host_bad; s_host_bad = 0; return n; }
 #endif
 
-/* Rechenzeit der Engine (ohne Effekte), für die Lastanzeige */
-static uint32_t s_eng_us;
-uint32_t synth_take_engine_us(void) { uint32_t t = s_eng_us; s_eng_us = 0; return t; }
+/* Rechenzeit je Teil in CPU-Takten, für die Lastanzeige */
+static uint32_t s_cyc[SYNTH_LOAD_N];
+void synth_take_load(uint32_t *cyc)
+{
+    for (int i = 0; i < SYNTH_LOAD_N; i++) { cyc[i] = s_cyc[i]; s_cyc[i] = 0; }
+}
 
 /* Sound B (Layer/Split) an den aktuellen Stand anpassen; im Audio-Task */
 static void layer_update(void)
@@ -636,7 +662,7 @@ static void layer_update(void)
     }
 }
 
-void synth_render(int16_t *out, int frames)
+DSP_HOT void synth_render(int16_t *out, int frames)
 {
     /* Spielhilfen übernehmen (Seqlock: nur einen stabilen Stand) */
     uint32_t sq = __atomic_load_n(&s_perf_seq, __ATOMIC_ACQUIRE);
@@ -707,65 +733,118 @@ void synth_render(int16_t *out, int frames)
     for (int base = 0; base < frames; base += CTRL_DIV) {
         float mono[CTRL_DIV] = {0};
         if (s_perf.arp_on) arp_tick(CTRL_DIV);
-        uint32_t t0 = SYNTH_NOW_US();
+        uint32_t c0 = SYNTH_CYC();
         eng->block(mono);
         if (engB) {
             float mb[CTRL_DIV] = {0};
             engB->block(mb);
             for (int i = 0; i < CTRL_DIV; i++) mono[i] += mb[i] * lvlB;
         }
-        s_eng_us += SYNTH_NOW_US() - t0;
+        uint32_t c1 = SYNTH_CYC();
+        s_cyc[SYNTH_LOAD_ENGINE] += c1 - c0;
 
+        float L[CTRL_DIV], R[CTRL_DIV], in[CTRL_DIV], pk = 0.f;
         for (int i = 0; i < CTRL_DIV; i++) {
-            float in = mono[i] * 0.45f, L = in, R = in;
+            float x = mono[i] * 0.45f, a = fabsf(x);
+            in[i] = L[i] = R[i] = x;
+            if (a > pk) pk = a;
+        }
+        const bool quiet = pk < FX_QUIET;   /* Eingang still (oder ungültig) */
 
-            /* Chorus: Mono → Stereo */
-            if (ch_mode) {
-                s_ch[s_chw] = in;
-                s_ch_ph += ch_inc;
-                if (s_ch_ph >= 1.f) s_ch_ph -= 1.f;
-                float tr = 2.f * fabsf(2.f * s_ch_ph - 1.f) - 1.f;
-                float wl = delay_read(s_ch, CH_LEN, s_chw, ch_center + ch_dep * tr);
-                float wr = delay_read(s_ch, CH_LEN, s_chw, ch_center - ch_dep * tr);
-                if (++s_chw >= CH_LEN) s_chw = 0;
-                L = (in + ch_mix * wl) * ch_norm;
-                R = (in + ch_mix * wr) * ch_norm;
+        /* Chorus: Mono → Stereo. Schläft, wenn der Eingang länger als der Puffer still ist. */
+        if (ch_mode) {
+            s_ch_quiet = quiet ? s_ch_quiet + CTRL_DIV : 0;
+            if (s_ch_quiet <= CH_LEN) {
+                for (int i = 0; i < CTRL_DIV; i++) {
+                    s_ch[s_chw] = in[i];
+                    s_ch_ph += ch_inc;
+                    if (s_ch_ph >= 1.f) s_ch_ph -= 1.f;
+                    float tr = 2.f * fabsf(2.f * s_ch_ph - 1.f) - 1.f;
+                    float wl = delay_read(s_ch, CH_LEN, s_chw, ch_center + ch_dep * tr);
+                    float wr = delay_read(s_ch, CH_LEN, s_chw, ch_center - ch_dep * tr);
+                    if (++s_chw >= CH_LEN) s_chw = 0;
+                    L[i] = (in[i] + ch_mix * wl) * ch_norm;
+                    R[i] = (in[i] + ch_mix * wr) * ch_norm;
+                }
+            } else {
+                for (int i = 0; i < CTRL_DIV; i++) {   /* LFO läuft weiter */
+                    s_ch_ph += ch_inc;
+                    if (s_ch_ph >= 1.f) s_ch_ph -= 1.f;
+                }
             }
+        }
+        uint32_t c2 = SYNTH_CYC();
+        s_cyc[SYNTH_LOAD_CHORUS] += c2 - c1;
 
-            /* Delay (Stereo-Ping-Pong) */
-            if (s_dlen) {
-                s_dsmooth += (dtarget - s_dsmooth) * 0.0005f;
-                float dl = delay_read(s_dl, s_dlen, s_dw, s_dsmooth);
-                float dr = delay_read(s_dr, s_dlen, s_dw, s_dsmooth);
-                s_dl[s_dw] = 0.5f * (L + R) + dr * fb + 1e-20f;   /* Offset verhindert Denormals */
-                s_dr[s_dw] = dl * fb;
-                if (++s_dw >= s_dlen) s_dw = 0;
-                L += dl * dmix;
-                R += dr * dmix;
+        /* Delay (Stereo-Ping-Pong). Schläft, wenn Eingang und Echos einen ganzen Pufferumlauf still sind.
+         * Bei Anteil 0 wird nur der Eingang mitgeschrieben (ohne Lesen und Rückkopplung), damit beim
+         * Aufdrehen gleich die letzten Töne nachklingen statt Reste von früher. */
+        if (!quiet) s_dly_quiet = 0;
+        if (s_dlen && s_dly_quiet < s_dlen) {
+            if (dmix > 0.f) {
+                float opk = 0.f;
+                for (int i = 0; i < CTRL_DIV; i++) {
+                    s_dsmooth += (dtarget - s_dsmooth) * 0.0005f;
+                    float dl = delay_read(s_dl, s_dlen, s_dw, s_dsmooth);
+                    float dr = delay_read(s_dr, s_dlen, s_dw, s_dsmooth);
+                    s_dl[s_dw] = 0.5f * (L[i] + R[i]) + dr * fb + 1e-20f;   /* Offset verhindert Denormals */
+                    s_dr[s_dw] = dl * fb;
+                    if (++s_dw >= s_dlen) s_dw = 0;
+                    L[i] += dl * dmix;
+                    R[i] += dr * dmix;
+                    float a = fabsf(dl) + fabsf(dr);
+                    if (a > opk) opk = a;
+                }
+                s_dly_quiet = (quiet && opk < FX_QUIET) ? s_dly_quiet + CTRL_DIV : 0;
+            } else {
+                for (int i = 0; i < CTRL_DIV; i++) {
+                    s_dsmooth += (dtarget - s_dsmooth) * 0.0005f;
+                    s_dl[s_dw] = 0.5f * (L[i] + R[i]) + 1e-20f;
+                    s_dr[s_dw] = 0.f;
+                    if (++s_dw >= s_dlen) s_dw = 0;
+                }
+                s_dly_quiet = quiet ? s_dly_quiet + CTRL_DIV : 0;
             }
+        } else {
+            for (int i = 0; i < CTRL_DIV; i++) s_dsmooth += (dtarget - s_dsmooth) * 0.0005f;   /* Zeit gleitet weiter */
+        }
+        uint32_t c3 = SYNTH_CYC();
+        s_cyc[SYNTH_LOAD_DELAY] += c3 - c2;
 
-            /* Hall */
-            if (rev_mix > 0.f) {
-                float rin = (L + R) * 0.015f + 1e-20f, rl = 0.f, rr = 0.f;
+        /* Hall. Schläft, wenn Eingang und Ausklang länger als der längste Puffer still sind. */
+        if (rev_mix > 0.f) {
+            float rp = 0.f;
+            for (int i = 0; i < CTRL_DIV; i++) { float a = fabsf(L[i]) + fabsf(R[i]); if (a > rp) rp = a; }
+            if (rp >= FX_QUIET) s_rev_quiet = 0;
+            if (s_rev_quiet < s_rev_maxlen) {
+                float rin[CTRL_DIV], rl[CTRL_DIV] = {0}, rr[CTRL_DIV] = {0};
+                for (int i = 0; i < CTRL_DIV; i++) rin[i] = (L[i] + R[i]) * 0.015f + 1e-20f;
                 for (int c = 0; c < REV_COMBS; c++) {
-                    rl += rev_comb(&s_cL[c], rin, rev_fb, rev_d1, rev_d2);
-                    rr += rev_comb(&s_cR[c], rin, rev_fb, rev_d1, rev_d2);
+                    rev_comb_blk(&s_cL[c], rin, rl, rev_fb, rev_d1, rev_d2);
+                    rev_comb_blk(&s_cR[c], rin, rr, rev_fb, rev_d1, rev_d2);
                 }
                 for (int c = 0; c < REV_APS; c++) {
-                    rl = rev_ap(&s_aL[c], rl);
-                    rr = rev_ap(&s_aR[c], rr);
+                    rev_ap_blk(&s_aL[c], rl);
+                    rev_ap_blk(&s_aR[c], rr);
                 }
-                L += rl * rev_mix * 3.f;
-                R += rr * rev_mix * 3.f;
+                float opk = 0.f;
+                for (int i = 0; i < CTRL_DIV; i++) {
+                    L[i] += rl[i] * rev_mix * 3.f;
+                    R[i] += rr[i] * rev_mix * 3.f;
+                    float a = fabsf(rl[i]) + fabsf(rr[i]);
+                    if (a > opk) opk = a;
+                }
+                s_rev_quiet = (rp < FX_QUIET && opk < FX_QUIET) ? s_rev_quiet + CTRL_DIV : 0;
             }
+        }
+        s_cyc[SYNTH_LOAD_REVERB] += SYNTH_CYC() - c3;
 
+        for (int i = 0; i < CTRL_DIV; i++) {
 #ifdef SYNTH_HOST
-            if (!(L == L) || !(R == R) || fabsf(L) > 1e6f) s_host_bad++;
+            if (!(L[i] == L[i]) || !(R[i] == R[i]) || fabsf(L[i]) > 1e6f) s_host_bad++;
 #endif
-            L = softclip(L * vol);
-            R = softclip(R * vol);
-            out[(base + i) * 2]     = (int16_t)(L * 32767.f);
-            out[(base + i) * 2 + 1] = (int16_t)(R * 32767.f);
+            out[(base + i) * 2]     = (int16_t)(softclip(L[i] * vol) * 32767.f);
+            out[(base + i) * 2 + 1] = (int16_t)(softclip(R[i] * vol) * 32767.f);
         }
     }
 }

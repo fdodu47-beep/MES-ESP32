@@ -12,8 +12,19 @@
 #define CTRL_RATE (SR / CTRL_DIV)
 #define PI_F      3.14159265358979f
 #define SINE_N    1024
+#define SCLIP_N   512        /* Stützstellen der Sättigungskurve softclip() auf 0..3 */
+
+/* Zeitkritischer Klangcode liegt im internen RAM statt im Flash: keine Cache-Fehlgriffe,
+ * wenn WLAN und Webserver auf dem anderen Kern den gemeinsamen Befehls-Cache belegen. */
+#ifdef SYNTH_HOST
+#define DSP_HOT
+#else
+#include "esp_attr.h"
+#define DSP_HOT IRAM_ATTR
+#endif
 
 extern float    g_sine[SINE_N + 1];
+extern float    g_sclip[SCLIP_N + 2];
 extern uint32_t g_noise;
 
 /* Kontext pro synth_render()-Aufruf */
@@ -82,12 +93,18 @@ static inline float blep_pulse(float t, float dt, float idt, float pw)
 
 static inline float tri(float t) { return 4.f * fabsf(t - 0.5f) - 1.f; }
 
-/* weiche Sättigung, tanh-ähnlich, bei |x| >= 3 auf ±1 begrenzt */
+/* weiche Sättigung, tanh-ähnlich, bei |x| >= 3 auf ±1 begrenzt: x(27 + x²) / (27 + 9x²).
+ * Aus einer Tabelle (linear interpoliert, Abweichung < 1e-5), weil eine Division auf dem ESP32-S3 ein
+ * Unterprogrammaufruf ist; die Funktion läuft im Ausgang und in jedem Filter je Sample.
+ * Ungültige Werte (NaN) ergeben 0. */
 static inline float softclip(float x)
 {
-    if (x > 3.f) return 1.f;
-    if (x < -3.f) return -1.f;
-    return x * (27.f + x * x) / (27.f + 9.f * x * x);
+    float a = fabsf(x);
+    if (!(a < 3.f)) return a >= 3.f ? (x > 0.f ? 1.f : -1.f) : 0.f;
+    float t = a * (SCLIP_N / 3.f);
+    int i = (int)t;
+    float y = g_sclip[i] + (g_sclip[i + 1] - g_sclip[i]) * (t - (float)i);
+    return x < 0.f ? -y : y;
 }
 
 static inline float clampf(float v, float lo, float hi) { return v < lo ? lo : v > hi ? hi : v; }
