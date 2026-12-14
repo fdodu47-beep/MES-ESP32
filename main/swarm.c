@@ -33,6 +33,7 @@ bool   swarm_poll_changed(void) { return false; }
 #include "freertos/queue.h"
 #include "freertos/semphr.h"
 #include "esp_log.h"
+#include "esp_heap_caps.h"
 #include "esp_timer.h"
 #include "esp_mac.h"
 #include "esp_wifi.h"
@@ -681,7 +682,9 @@ void swarm_start(void)
     s_fw[0] = (uint8_t)a; s_fw[1] = (uint8_t)b; s_fw[2] = (uint8_t)c;
     sw_alloc_init(&s_alloc, s_cfg.mode);
     sw_clock_reset(&s_clock);
-    s_rxq = xQueueCreate(24, sizeof(rx_item_t));
+    /* Empfangspuffer (16 × 272 Byte) im PSRAM, der interne Speicher wird für WLAN und Webserver gebraucht */
+    s_rxq = xQueueCreateWithCaps(16, sizeof(rx_item_t), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    if (!s_rxq) s_rxq = xQueueCreate(16, sizeof(rx_item_t));
     s_lock = xSemaphoreCreateMutex();
     if (!s_rxq || !s_lock) { ESP_LOGE(TAG, "kein Speicher"); return; }
     if (s_cfg.on) espnow_start();

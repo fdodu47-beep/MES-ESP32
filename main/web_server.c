@@ -64,6 +64,14 @@
 
 static const char *TAG = "web";
 
+/* Große Puffer (JSON-Antworten, Upload) bevorzugt im PSRAM: der interne Speicher ist knapp, seit WLAN,
+ * ESP-NOW (MES-Swarm) und die Tasks mehr davon brauchen. Ohne PSRAM wie bisher intern. */
+static void *big_alloc(size_t n)
+{
+    void *p = heap_caps_malloc(n, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    return p ? p : malloc(n);
+}
+
 extern const uint8_t index_html_start[] asm("_binary_index_html_start");
 extern const uint8_t index_html_end[]   asm("_binary_index_html_end");
 
@@ -320,7 +328,7 @@ static esp_err_t ws_handler(httpd_req_t *req)
     if (frame.len == 0) return ESP_OK;
     if (frame.len > 2048) return ESP_FAIL;          /* Verbindung schließen */
 
-    char *buf = malloc(frame.len + 1);
+    char *buf = big_alloc(frame.len + 1);
     if (!buf) return ESP_ERR_NO_MEM;
     frame.payload = (uint8_t *)buf;
     err = httpd_ws_recv_frame(req, &frame, frame.len);
@@ -346,7 +354,7 @@ static esp_err_t index_handler(httpd_req_t *req)
 static esp_err_t state_handler(httpd_req_t *req)
 {
     const size_t cap = 32768;
-    char *b = malloc(cap);
+    char *b = big_alloc(cap);
     if (!b) return httpd_resp_send_500(req);
     size_t n = snprintf(b, cap, "{\"params\":[");
     for (int i = 0; i < NUM_PARAMS && n < cap; i++) {
@@ -404,7 +412,7 @@ static esp_err_t defs_handler(httpd_req_t *req)
     int e = query_int(req, "e", 0);
     if (e < 0 || e >= NUM_ENGINES) return httpd_resp_send_404(req);
     const size_t cap = 6144;
-    char *b = malloc(cap);
+    char *b = big_alloc(cap);
     if (!b) return httpd_resp_send_500(req);
     size_t n = snprintf(b, cap, "{\"engine\":%d,\"name\":\"%s\",\"params\":[", e, synth_engine_name(e));
     for (int i = 0; i < NUM_PARAMS && n < cap; i++) {
@@ -424,7 +432,7 @@ static esp_err_t bank_handler(httpd_req_t *req)
 {
     int bank = query_int(req, "b", 0);
     if (bank < 0 || bank >= PRESET_BANKS) return httpd_resp_send_404(req);
-    char *b = malloc(3072);
+    char *b = big_alloc(3072);
     if (!b) return httpd_resp_send_500(req);
     httpd_resp_set_type(req, "application/json; charset=utf-8");
     char fn[96];
@@ -458,7 +466,7 @@ static esp_err_t bank_handler(httpd_req_t *req)
 /* Selbst gespeicherte Patterns aller Bänke (für die Komplettsicherung; Werks-Patterns sind ohnehin im Gerät) */
 static esp_err_t patterns_handler(httpd_req_t *req)
 {
-    char *b = malloc(2048);
+    char *b = big_alloc(2048);
     if (!b) return httpd_resp_send_500(req);
     httpd_resp_set_type(req, "application/json; charset=utf-8");
     httpd_resp_send_chunk(req, "[", 1);
@@ -487,7 +495,7 @@ static esp_err_t patterns_handler(httpd_req_t *req)
 /* Alle Preset-Namen aller Bänke (Preset-Browser, Auswahl von Sound B): [[Bank 0],[Bank 1],…] */
 static esp_err_t names_handler(httpd_req_t *req)
 {
-    char *b = malloc(4096);
+    char *b = big_alloc(4096);
     if (!b) return httpd_resp_send_500(req);
     httpd_resp_set_type(req, "application/json; charset=utf-8");
     httpd_resp_set_hdr(req, "Cache-Control", "no-store");
@@ -506,7 +514,7 @@ static esp_err_t names_handler(httpd_req_t *req)
 static esp_err_t perf_handler(httpd_req_t *req)
 {
     const size_t cap = 2048;
-    char *b = malloc(cap);
+    char *b = big_alloc(cap);
     if (!b) return httpd_resp_send_500(req);
     size_t n = perf_json(b, cap);
     if (n >= cap) { free(b); return httpd_resp_send_500(req); }
@@ -547,7 +555,7 @@ static esp_err_t ota_handler(httpd_req_t *req)
     synth_panic();
     esp_ota_handle_t h = 0;
     esp_err_t err = esp_ota_begin(part, OTA_WITH_SEQUENTIAL_WRITES, &h);
-    char *buf = malloc(4096);
+    char *buf = malloc(4096);                        /* intern lassen: wird direkt in den Flash geschrieben */
     int done = 0, retries = 0;
     while (err == ESP_OK && buf && done < total) {
         /* Block vollständig füllen, damit der erste Block den ganzen Dateikopf enthält */
@@ -623,7 +631,7 @@ static esp_err_t ota_handler(httpd_req_t *req)
 static esp_err_t swarm_handler(httpd_req_t *req)
 {
     const size_t cap = 3072;
-    char *b = malloc(cap);
+    char *b = big_alloc(cap);
     if (!b) return httpd_resp_send_500(req);
     size_t n = swarm_status_json(b, cap);
     if (!n) { free(b); return httpd_resp_send_500(req); }
@@ -637,7 +645,7 @@ static esp_err_t swarm_handler(httpd_req_t *req)
 static esp_err_t seq_handler(httpd_req_t *req)
 {
     const size_t cap = 8192;
-    char *b = malloc(cap);
+    char *b = big_alloc(cap);
     if (!b) return httpd_resp_send_500(req);
     size_t n = pattern_state_json(b, cap);
     if (n >= cap) { free(b); return httpd_resp_send_500(req); }

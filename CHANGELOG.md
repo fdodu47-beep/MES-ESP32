@@ -8,6 +8,9 @@ The current version number is in the file `VERSION`. It is built into the firmwa
 Scheme: **major.minor.patch**. New features increase the middle number, pure bug fixes the last one.
 The major number stays 0 until the hardware (panel, enclosure) is fully built and tested.
 
+## 0.15.1 – 2026-12-14
+- **Web interface:** engine and preset lists stayed empty with 0.15.0. Most likely cause: not enough contiguous internal memory for the status response (`/api/state`, 32 KB) since MES-Swarm added its receive buffer and task. Large response buffers of the web server and the MES-Swarm receive buffer now live in PSRAM; the interface retries loading the status up to three times.
+
 ## 0.15.0 – 2026-12-14
 - **MES-Swarm (ESP32-S3):** several MES devices linked over ESP-NOW, no router needed. Settings under ⚙ → MES-Swarm: role (automatic, leader, follower), group 1–16, priority. Protocol: `docs/specs/swarm-protocol.md`.
   - **Shared clock:** the leader sets tempo, start/stop and position of the sequencer (also when it follows MIDI clock from the DAW itself). Followers align their clock like NTP and pull their sequencer in; a device joining a running swarm comes in on the right step. If the leader drops out, followers keep running at the last tempo.

@@ -1008,7 +1008,7 @@ function swShow(){
   if(SW.act=='follower')t+=swL(` · Leiter: ${lead?lead.name:SW.leader}`,` · leader: ${lead?lead.name:SW.leader}`)+(SW.synced?swL(` · Zeitabgleich ${(SW.rtt/1000).toFixed(1)} ms Laufzeit`,` · time sync ${(SW.rtt/1000).toFixed(1)} ms round trip`):swL(' · Zeitabgleich läuft …',' · syncing time …'));
   if(SW.act=='alone'&&SW.on)t+=swL(' · Kein Gerät ist Leiter: eines auf „Leiter“ oder „Automatisch“ stellen.',' · No device is leader: set one to “Leader” or “Automatic”.');
   $('swInfo').textContent=t;
-  const PL=['mini','pro','VCV'],RO=[swL('Folger','follower'),swL('Leiter','leader'),swL('Auto','auto')],ENG=engNames();
+  const PL=['mini','pro','VCV'],RO=[swL('Folger','follower'),swL('Leiter','leader'),swL('Auto','auto')],ENG=P&&P[0]?engNames():[];
   $('swList').innerHTML=ms.length?'<table style="width:100%;border-collapse:collapse"><tr><th align=left>'+swL('Gerät','Device')+'</th><th align=left>MES</th><th align=left>Firmware</th><th align=left>'+swL('Rolle','Role')+'</th><th align=left>Engine</th><th align=right>'+swL('frei','free')+'</th></tr>'+
     ms.map(m=>`<tr><td>${m.id==SW.leader?'★ ':''}${m.name.replace(/[<>&]/g,'')}</td><td>${PL[m.platform]||'?'}</td><td>${m.fw}${m.fw.split('.').slice(0,2).join('.')!=(FW||'').split('.').slice(0,2).join('.')?' ⚠':''}</td><td>${RO[m.role]||'?'} (${m.prio})</td><td>${ENG[m.engine]||'–'}</td><td align=right>${m.free}</td></tr>`).join('')+'</table>'
     :(SW.on?swL('Noch keine anderen Geräte gefunden.','No other devices found yet.'):'');
@@ -1118,10 +1118,12 @@ $('logSave').onclick=()=>{if(!LOG.length){toast('Das Protokoll ist leer');return
 try{if(localStorage.getItem('mesLog')){logOn=true;$('logOn').checked=true;logT0=Date.now();setTimeout(()=>{logRow('Aufzeichnung an');},0)}}catch(e){}
 setTimeout(logInfo,0);
 
+/* Status laden, bei Fehler (z. B. Gerät gerade beschäftigt) bis zu 3-mal nachfassen */
+function loadStateRetry(n=0){loadState().catch(()=>{if(n<3)setTimeout(()=>loadStateRetry(n+1),1000*(n+1));else toast('Status konnte nicht geladen werden')})}
 let reloadT=null;function reloadSoon(){clearTimeout(reloadT);reloadT=setTimeout(()=>loadState().catch(()=>toast('Status konnte nicht geladen werden')),60)}
 function connect(){
   ws=new WebSocket(`ws://${location.host}/ws`);
-  ws.onopen=()=>{$('conn').textContent='verbunden';$('conn').className='pill ok';loadState().catch(()=>toast('Status konnte nicht geladen werden'));sqLoad()};
+  ws.onopen=()=>{$('conn').textContent='verbunden';$('conn').className='pill ok';loadStateRetry();sqLoad()};
   ws.onclose=()=>{$('conn').textContent='getrennt';$('conn').className='pill bad';setTimeout(connect,1500)};
   ws.onmessage=e=>{for(const line of e.data.split('\n')){
     const a=line.split(' ');
