@@ -9,7 +9,7 @@ Scheme: **major.minor.patch**. New features increase the middle number, pure bug
 The major number stays 0 until the hardware (panel, enclosure) is fully built and tested.
 
 ## 0.16.0 – 2026-12-14
-- **Web interface:** the effects (drive & chorus, delay, reverb) have their own "Effects" tab next to synth, arpeggiator & play aids and sequencer, and like those can be opened in their own window (↗). The synth page now shows only the engine panel and master (velocity, pitch bend range, volume). Direct link: `http://mes.local/#fx`.
+- **Web interface:** the effects (drive & chorus, delay, reverb) and master (velocity, pitch bend range, volume) have their own "Effects" tab next to synth, arpeggiator & play aids and sequencer, and like those can be opened in their own window (↗). The synth page now shows only the engine panel. Direct link: `http://mes.local/#fx`.
 
 ## 0.15.2 – 2026-12-14
 - **Web interface:** the settings dialog (⚙) now has a close button at the bottom like the other windows.
