@@ -8,6 +8,11 @@ Weboberfläche (Kopfzeile und ⚙ Einstellungen), im Startprotokoll über die CO
 Schema: **Haupt.Neben.Korrektur**. Neue Funktionen erhöhen die mittlere Zahl, reine Fehlerbehebungen die letzte.
 Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die Hauptnummer 0.
 
+## 0.17.0 – 14.12.2026
+- **WLAN-Namen je Gerät eindeutig:** Der Access Point bei der Erstinbetriebnahme heißt jetzt „MES-XXXX“ statt „MES-Synth“, mit den letzten 4 Hex-Stellen der MAC-Adresse (z. B. „MES-129C“, dieselbe Kennung wie im Swarm-Namen „mes-129c“). So lassen sich mehrere Geräte gleichzeitig in Betrieb nehmen. Passwort unverändert `synth1234`.
+- **Eigene mDNS-Adresse je Gerät:** Jedes Gerät meldet sich als `http://mes-xxxx.local` (z. B. `http://mes-129c.local`) und unter diesem Namen auch beim Router (DHCP). Bisher hießen alle Geräte `mes.local`, bei mehreren Geräten im Netz hat der mDNS-Dienst dann eines in `mes-2.local` o. Ä. umbenannt. `http://mes.local` bleibt als Kurzname erhalten, ist aber nur mit einem Gerät im Netz eindeutig. Der Einstellungsdialog (⚙) zeigt beide Adressen.
+- **menuconfig:** Neue Schalter „Gerätekennung an den Access-Point-Namen hängen“ und „Zusätzlich unter http://<hostname>.local antworten“ (beide an). Standard-Name des Access Points jetzt `MES`.
+
 ## 0.16.0 – 14.12.2026
 - **Weboberfläche:** Die Effekte (Drive & Chorus, Delay, Hall) und Master (Velocity, Pitchbend-Bereich, Lautstärke) haben einen eigenen Reiter „Effekte“ neben Synth, Arpeggiator & Spielhilfen und Sequencer, wie diese auch als eigenes Fenster (↗). Die Synth-Seite zeigt nur noch das Bedienfeld der Engine. Direktaufruf: `http://mes.local/#fx`.
 
