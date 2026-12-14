@@ -186,6 +186,14 @@ svg.g2 line{stroke:var(--pline)}
 /* Kopfzeile Zeile 2: Ansichten und Klangwahl */
 .bar2{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:2px}
 .tabs{display:flex;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:2px}
+#dlgSet{max-width:720px;width:94%;height:min(640px,88vh);display:none;flex-direction:column;padding:14px 16px}
+#dlgSet[open]{display:flex}
+#dlgSet .shead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}#dlgSet .shead h3{margin:0}
+#dlgSet .shead button{padding:3px 10px}
+.stabs{display:flex;flex-wrap:wrap;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:2px;margin-bottom:10px}
+.stabs button{flex:1;border:0;background:transparent;border-radius:7px;padding:6px 10px;color:var(--mut);white-space:nowrap}
+.stabs button.on{background:var(--card);color:var(--fg);box-shadow:0 1px 3px #0002;font-weight:600}
+#dlgSet .spane{flex:1;overflow:auto;min-height:0}
 .tabs button{border:0;background:transparent;border-radius:7px;padding:5px 12px;color:var(--mut)}
 .tabs button.on{background:var(--card);color:var(--fg);box-shadow:0 1px 3px #0002;font-weight:600}
 .tabs .pop{padding:5px 8px}
@@ -351,7 +359,9 @@ svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
 </dialog>
 
 <dialog id="dlgSet">
-  <h3>Einstellungen</h3>
+  <div class="shead"><h3>Einstellungen</h3><button id="setClose" aria-label="Schließen">✕</button></div>
+  <nav id="setTabs" class="stabs"><button data-t="gen" class="on">Allgemein</button><button data-t="sw">MES-Swarm</button><button data-t="swm">Schwarm-Musik</button><button data-t="log">Leistung</button><button data-t="ota">Update</button><button data-t="info">Bedienung</button></nav>
+  <div class="spane" data-t="gen">
   <div class="f"><label>Language / Sprache <select id="langSel"><option value="en">English</option><option value="de">Deutsch</option></select></label></div>
   <p class="hint" id="wifiInfo"></p>
   <div class="f">
@@ -360,10 +370,10 @@ svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
   </div>
   <p class="hint">Nach dem Speichern startet der Synth neu und verbindet sich mit diesem WLAN. Klappt das nicht, öffnet er wieder seinen eigenen Access Point. Die BOOT-Taste 5 s halten setzt das WLAN ebenfalls zurück.</p>
   <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
-    <button id="wifiForget">Access-Point-Modus</button><button id="setClose">Schließen</button><button id="wifiSave" class="on">WLAN speichern</button>
+    <button id="wifiForget">Access-Point-Modus</button><button id="wifiSave" class="on">WLAN speichern</button>
   </div>
-  <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
-  <h3>MES-Swarm</h3>
+  </div>
+  <div class="spane" data-t="sw" hidden>
   <div id="swBox">
     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="swOn"> Mit anderen MES-Geräten verbinden (Funk über ESP-NOW)</label>
     <div class="f">
@@ -374,7 +384,14 @@ svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
     </div>
     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="swSend"> Als Leiter Klang, Preset und Pattern an die Folger senden</label>
     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="swAccept"> Als Folger Fernsteuerung vom Leiter annehmen</label>
-    <h4 style="margin:12px 0 4px">Schwarm-Musik</h4>
+    <p class="hint" id="swInfo"></p>
+    <div id="swList" class="hint"></div>
+    <p class="hint">Alle Geräte einer Gruppe müssen auf demselben WLAN-Kanal funken: am einfachsten alle mit demselben Router verbinden oder alle im Access-Point-Modus lassen (Kanal 6). Audio wird nicht übertragen, jedes Gerät gibt seinen Klang selbst aus. Folger übernehmen Start, Stopp und Tempo vom Leiter; MIDI-Clock vom Rechner wirkt dann nur beim Leiter.</p>
+  </div>
+  <p class="hint" id="swNA" hidden>MES-Swarm ist auf diesem Gerät noch nicht verfügbar.</p>
+  </div>
+  <div class="spane" data-t="swm" hidden>
+  <div id="swBox2">
     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="swResp"> Auf die Noten der anderen Geräte antworten</label>
     <div class="f">
       <label>Charakter <select id="swChar"><option value="0">Echo (gleicher Ton, später)</option><option value="1">Harmonie (Terz, Quinte, Sexte, Oktave)</option><option value="2">Gegenstimme (Gegenbewegung nach unten)</option><option value="3">Rhythmus (kurzes Motiv)</option></select></label>
@@ -385,13 +402,10 @@ svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
       <label>Tonart (gibt der Leiter vor) <span style="display:flex;gap:8px"><select id="swRoot"></select><select id="swScale"><option value="0">Dur</option><option value="1">Moll</option><option value="2">Dorisch</option><option value="3">Pentatonik Dur</option><option value="4">Pentatonik Moll</option><option value="5">Chromatisch</option></select></span></label>
     </div>
     <p class="hint">Jedes Gerät meldet die Noten, die es spielt (Sequencer, Arpeggiator, Klaviatur, MIDI). Geräte mit eingeschalteter Antwort spielen darauf eine eigene Stimme, im Raster des gemeinsamen Takts, wenn der Sequencer läuft. Antworten werden ebenfalls gemeldet; „Antwortketten“ legt fest, wie weit das weitergeht. Mit Wahrscheinlichkeit unter 100 % bleibt Platz für Pausen.</p>
-    <p class="hint" id="swInfo"></p>
-    <div id="swList" class="hint"></div>
-    <p class="hint">Alle Geräte einer Gruppe müssen auf demselben WLAN-Kanal funken: am einfachsten alle mit demselben Router verbinden oder alle im Access-Point-Modus lassen (Kanal 6). Audio wird nicht übertragen, jedes Gerät gibt seinen Klang selbst aus. Folger übernehmen Start, Stopp und Tempo vom Leiter; MIDI-Clock vom Rechner wirkt dann nur beim Leiter.</p>
   </div>
-  <p class="hint" id="swNA" hidden>MES-Swarm ist auf diesem Gerät noch nicht verfügbar.</p>
-  <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
-  <h3>Leistungsprotokoll</h3>
+  <p class="hint" id="swNA2" hidden>MES-Swarm ist auf diesem Gerät noch nicht verfügbar.</p>
+  </div>
+  <div class="spane" data-t="log" hidden>
   <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="logOn"> Aufzeichnen (jede Sekunde CPU, Reserve, Stimmen, Engine, Preset)</label>
   <p class="hint" id="logInfo">Aus. Das Protokoll bleibt nur in diesem Browser-Tab und wird erst beim Herunterladen als Datei gespeichert.</p>
   <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
@@ -401,8 +415,8 @@ svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
   <div style="display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap">
     <span class="hint" id="ptInfo" style="margin:0"></span><button id="ptRun">Leistungstest starten</button>
   </div>
-  <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
-  <h3>Firmware-Update</h3>
+  </div>
+  <div class="spane" data-t="ota" hidden>
   <p class="hint" id="otaInfo">Installiert: –</p>
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
     <button id="otaCheck">Nach Update suchen</button>
@@ -415,10 +429,11 @@ svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
   <label style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="otaBackup" checked><span>Vorher Komplettsicherung herunterladen</span></label>
   <progress id="otaProg" max="1" value="0" style="width:100%;margin-top:8px" hidden></progress>
   <p class="hint">Die Suche fragt bei GitHub nach (dafür braucht der Rechner Internet, im Access-Point-Modus also nicht möglich). Alternativ eine Firmware-Datei wählen: <code>esp32_usb_synth.bin</code> oder <code>esp32-usb-synth-komplett.bin</code>. Presets, Patterns und WLAN bleiben beim Update über WLAN erhalten. Der Synth nimmt nur MES-Firmware für seinen eigenen Chip an (ESP32-P4: Dateien mit „esp32p4“ im Namen). Eine neue Firmware läuft zuerst auf Probe: Startet sie nicht stabil, kehrt der Synth von selbst zur bisherigen zurück (aktiv, nachdem einmal per Kabel die Firmware ab 0.11 geflasht wurde).</p>
-  <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+  </div>
+  <div class="spane" data-t="info" hidden>
   <p class="hint" id="fwInfo"></p>
   <p class="hint">Drehknöpfe: ziehen nach oben/unten oder Mausrad, Umschalt-Taste = fein. Doppelklick setzt einen Regler auf den Standardwert zurück. Die kleinen Zahlen sind die MIDI-CC-Nummern, CC 3 wählt die Engine. MIDI: Bank Select (CC 0 = Engine-Nummer 0–12) und Program Change 0–127 wählen die Presets. Leertaste startet/stoppt den Sequencer.</p>
-  <div style="display:flex;justify-content:flex-end;margin-top:8px"><button id="setClose2">Schließen</button></div>
+  </div>
 </dialog>
 
 <dialog id="dlgBank">
@@ -611,7 +626,7 @@ const EN={
 'Lage':'Register','Tonart (gibt der Leiter vor)':'Key (set by the leader)','Dur':'Major','Moll':'Minor','Pentatonik Dur':'Major pentatonic','Pentatonik Moll':'Minor pentatonic','Chromatisch':'Chromatic',
 'Jedes Gerät meldet die Noten, die es spielt (Sequencer, Arpeggiator, Klaviatur, MIDI). Geräte mit eingeschalteter Antwort spielen darauf eine eigene Stimme, im Raster des gemeinsamen Takts, wenn der Sequencer läuft. Antworten werden ebenfalls gemeldet; „Antwortketten“ legt fest, wie weit das weitergeht. Mit Wahrscheinlichkeit unter 100 % bleibt Platz für Pausen.':'Every device reports the notes it plays (sequencer, arpeggiator, keyboard, MIDI). Devices with answering switched on play their own voice in response, on the grid of the shared clock when the sequencer is running. Answers are reported too; “Answer chains” sets how far this goes. A probability below 100 % leaves room for rests.','Aufzeichnen (jede Sekunde CPU, Reserve, Stimmen, Engine, Preset)':'Record (CPU, reserve, voices, engine, preset every second)',
 'Aus. Das Protokoll bleibt nur in diesem Browser-Tab und wird erst beim Herunterladen als Datei gespeichert.':'Off. The log stays in this browser tab and is only saved as a file when you download it.',
-'Interne Effekte':'Internal effects','Hall-Qualität':'Reverb quality','Sparsam':'Economy','Stimmen':'Voices','2 – hohe Qualität':'2 – high quality','1 – Mono, hohe Qualität':'1 – mono, high quality',
+'Interne Effekte':'Internal effects','Allgemein':'General','Leistung':'Performance','Bedienung':'Controls','Hall-Qualität':'Reverb quality','Sparsam':'Economy','Stimmen':'Voices','2 – hohe Qualität':'2 – high quality','1 – Mono, hohe Qualität':'1 – mono, high quality',
 'Sparsam rechnet den Hall mit halber Abtastrate: etwa 40 % weniger Rechenzeit für den Hall, etwas weniger Höhen im Nachhall. Gilt für das Gerät, nicht je Preset.':'Economy computes the reverb at half the sample rate: about 40 % less CPU time for the reverb, slightly fewer highs in the tail. Applies to the device, not per preset.',
 'Begrenzt die Stimmen aller Engines. Bei 1 oder 2 Stimmen rechnen Poly VA und FM mit doppelter Abtastrate (weniger Aliasing) und Poly DCO mit dem vollen Kaskadenfilter wie die Mono-Engines.':'Limits the voices of all engines. With 1 or 2 voices Poly VA and FM run at double sample rate (less aliasing) and Poly DCO uses the full ladder filter like the mono engines.',
 'Chorus, Delay und Hall ausschalten (für externe Effektgeräte)':'Switch off chorus, delay and reverb (for external effects units)',
@@ -1022,7 +1037,11 @@ $('panic').onclick=()=>sendNow('panic');
 /* ---------- Einstellungen ---------- */
 let wifi={};
 $('settings').onclick=()=>{swLoad();$('wifiInfo').textContent=wifi.mode=='ap'?`Access-Point-Modus: Netz „${wifi.ssid}“, Adresse http://${wifi.ip}`:`Verbunden mit „${wifi.ssid}“ · http://${wifi.ip} · http://${wifi.host}${wifi.alias?` · http://${wifi.alias}`:''}`;$('dlgSet').showModal()};
-$('setClose').onclick=()=>$('dlgSet').close();$('setClose2').onclick=()=>$('dlgSet').close();
+$('setClose').onclick=()=>$('dlgSet').close();
+function setTab(t){document.querySelectorAll('#setTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));
+  document.querySelectorAll('#dlgSet .spane').forEach(p=>p.hidden=p.dataset.t!=t);try{localStorage.setItem('mesSetTab',t)}catch(e){}}
+document.querySelectorAll('#setTabs button').forEach(b=>b.onclick=()=>setTab(b.dataset.t));
+try{const t=localStorage.getItem('mesSetTab');if(t&&document.querySelector(`#setTabs button[data-t="${t}"]`))setTab(t)}catch(e){}
 $('langSel').value=LANG;$('langSel').onchange=e=>{try{localStorage.setItem('mesLang',e.target.value)}catch(x){}location.reload()};
 $('wifiSave').onclick=()=>{const s=$('ssid').value.trim();if(!s){toast('Bitte WLAN-Name eingeben');return}sendNow(`wifi ${s}\t${$('pass').value}`)};
 $('wifiForget').onclick=()=>{if(confirm('WLAN-Zugang löschen und im Access-Point-Modus neu starten?'))sendNow('wififorget')};
@@ -1033,7 +1052,7 @@ const swL=(de,en)=>LANG=='en'?en:de;
 for(let g=0;g<16;g++){const o=document.createElement('option');o.value=g;o.textContent=g+1;$('swGroup').append(o)}
 async function swLoad(){try{SW=await getJSON('/api/swarm')}catch(e){SW=null}swShow()}
 function swShow(){
-  const ok=SW&&SW.available;$('swBox').hidden=!ok;$('swNA').hidden=!!ok;
+  const ok=SW&&SW.available;$('swBox').hidden=$('swBox2').hidden=!ok;$('swNA').hidden=$('swNA2').hidden=!!ok;
   const pill=$('swpill');pill.hidden=!(ok&&SW.on);if(!ok)return;
   $('swOn').checked=!!SW.on;$('swRole').value=SW.role;$('swGroup').value=SW.group;$('swPrio').value=SW.prio;$('swMode').value=SW.mode;
   $('swSend').checked=!!SW.send;$('swAccept').checked=!!SW.accept;
@@ -1074,7 +1093,8 @@ $('swPrio').onchange=e=>sendNow(`swarm prio ${Math.max(0,Math.min(255,parseInt(e
 $('swMode').onchange=e=>sendNow(`swarm mode ${e.target.value}`);
 $('swSend').onchange=e=>sendNow(`swarm send ${e.target.checked?1:0}`);
 $('swAccept').onchange=e=>sendNow(`swarm accept ${e.target.checked?1:0}`);
-$('swpill').onclick=()=>$('settings').click();
+$('swpill').onclick=()=>{setTab('sw');$('settings').click()};
+$('logpill').onclick=()=>{setTab('log');$('settings').click()};
 setInterval(()=>{if($('dlgSet').open&&ws&&ws.readyState==1)swLoad()},2000);
 
 /* ---------- Verbindung ---------- */
