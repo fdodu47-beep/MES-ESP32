@@ -2,7 +2,7 @@
 
 **Deutsch** · [English](ROADMAP.md)
 
-Stand: 04.12.2026 · aktuelle Version: 0.12.0
+Stand: 14.12.2026 · aktuelle Version: 0.15.0
 
 Geplante Funktionen, gruppiert nach Nutzen. Die Reihenfolge innerhalb der Prioritäten ist ein Vorschlag.
 Erledigte Punkte werden abgehakt und mit der Version vermerkt, in der sie umgesetzt wurden.
@@ -67,6 +67,13 @@ Punkte in Priorität 2 und 3 sind Vorschläge.
   I2S-DAC (z. B. PCM5102A) für Line-/Kopfhörer-Ausgang zusätzlich zu USB, MIDI-DIN In/Out über UART,
   Bluetooth-LE-MIDI.
 
+- [ ] **MES-Swarm: mehrere MES-Geräte im Verbund**
+  Gemeinsamer Takt per ESP-NOW (ohne Router), ein Leiter verteilt Noten reihum, als Layer oder Split auf die anderen
+  Geräte und steuert Presets, Parameter und Patterns fern. Kein Audio über Funk.
+  Protokoll: [docs/specs/swarm-protocol.de.md](docs/specs/swarm-protocol.de.md).
+  Erledigt: Umsetzung für den ESP32-S3 mit Einstellungen in der Weboberfläche (0.15.0).
+  Als Nächstes: Taktabweichung mit zwei Geräten messen (Aufnahme beider USB-Ausgänge), ESP-NOW über esp_hosted am
+  ESP32-P4 prüfen (sonst UDP-Multicast), Status am Display des MES mini, Split-Bereiche einstellbar.
 - [ ] **MES als Controller für VCV Rack**
   Stufe 1: Controller-Modus, 8 Encoder senden MIDI-CC 16–31 auf Kanal 16 (Zuordnung in VCV mit MIDI-Map).
   Stufe 2: Modul „MES Bridge“ im DoeKlong-VCV-Plugin mit SysEx-Rückmeldung fürs Display.

@@ -2,6 +2,7 @@
  * Step-Sequencer (siehe seq.h)
  */
 #include <string.h>
+#include <math.h>
 #include "seq.h"
 #include "synth.h"
 
@@ -28,8 +29,12 @@ static uint8_t  s_rat_vel;
 #define REQ_PLAY     1u
 #define REQ_STOP     2u
 #define REQ_START    4u   /* MIDI Start: von vorn */
+#define REQ_LOCATE   8u   /* MES-Swarm: auf s_locate_tick springen */
 static volatile uint32_t s_req;
 static volatile uint32_t s_clk_pending;   /* empfangene MIDI-Clocks */
+static volatile uint32_t s_locate_tick;
+static volatile bool     s_follow;        /* MES-Swarm-Folger: immer externer Takt */
+static volatile float    s_follow_bpm = 120.f;
 
 /* Zustand des Audio-Tasks */
 static volatile bool s_playing;
@@ -42,6 +47,8 @@ static bool     s_ext;             /* folgt MIDI-Clock */
 static float    s_since_clk;       /* Samples seit letzter Clock */
 static float    s_clk_interval = SR * 60.f / 120.f / 24.f;
 static int      s_clk_count;
+static double   s_pos_ticks;       /* Position in Ticks seit dem Start (für MES-Swarm) */
+static uint32_t s_tick_abs;        /* externer Takt: Nummer des nächsten Ticks seit dem Start */
 
 static inline float clampf(float v, float lo, float hi) { return v < lo ? lo : v > hi ? hi : v; }
 static inline uint32_t rnd32(void) { s_rng = s_rng * 1664525u + 1013904223u; return s_rng >> 8; }
@@ -172,8 +179,24 @@ void seq_process(int frames)
 
     uint32_t req = __atomic_exchange_n(&s_req, 0, __ATOMIC_ACQ_REL);
     if (req & REQ_STOP) { s_playing = false; s_step = -1; s_rat_left = 0; all_off(); }
-    if (req & REQ_START) { all_off(); s_playing = true; s_step = -1; s_clk_count = 0; s_loops = 0; s_chain_requested = false; }
-    if ((req & REQ_PLAY) && !s_playing) { s_playing = true; s_step = -1; s_loops = 0; s_chain_requested = false; }
+    if (req & REQ_START) { all_off(); s_playing = true; s_step = -1; s_clk_count = 0; s_loops = 0; s_chain_requested = false; s_pos_ticks = 0.; s_tick_abs = 0; }
+    if (req & REQ_LOCATE) {
+        /* Der nächste Tick hat die Nummer t. Fällt er auf einen Schrittanfang, startet dort der Schritt;
+         * sonst setzt der Sequencer mit dem nächsten Schritt ein. */
+        uint32_t t = s_locate_tick;
+        int len = pat_len();
+        uint32_t next_step = (t + 5u) / 6u;
+        all_off();
+        s_rat_left = 0;
+        s_playing = true;
+        s_loops = 0;
+        s_chain_requested = false;
+        s_clk_count = (int)(t % 6u);
+        s_tick_abs = t;
+        s_step = next_step == 0 ? -1 : (int)((next_step - 1) % (uint32_t)len);
+        s_pos_ticks = t ? (double)t - 1. : 0.;
+    }
+    if ((req & REQ_PLAY) && !s_playing) { s_playing = true; s_step = -1; s_loops = 0; s_chain_requested = false; s_pos_ticks = 0.; s_tick_abs = 0; }
 
     /* MIDI-Clock auswerten */
     uint32_t clk = __atomic_exchange_n(&s_clk_pending, 0, __ATOMIC_ACQ_REL);
@@ -184,6 +207,8 @@ void seq_process(int frames)
         else s_clk_interval = interval;
         s_since_clk = 0.f;
         s_ext = true;
+    } else if (s_follow) {
+        if (!s_ext) { s_ext = true; s_clk_interval = SR * 60.f / clampf(s_follow_bpm, 20.f, 300.f) / 24.f; }
     } else if (s_ext && s_since_clk > SR * 0.5f) {
         s_ext = false;                     /* Clock weg → wieder internes Tempo */
     }
@@ -195,6 +220,12 @@ void seq_process(int frames)
         for (uint32_t i = 0; i < clk; i++) {
             if (s_clk_count % 6 == 0) start_step(s_step + 1);
             s_clk_count++;
+            s_pos_ticks = (double)s_tick_abs++;
+        }
+        /* zwischen zwei Ticks weiterzählen, höchstens bis kurz vor den nächsten */
+        if (s_tick_abs && s_clk_interval > 1.f) {
+            double frac = (double)s_since_clk / (double)s_clk_interval;
+            s_pos_ticks = (double)(s_tick_abs - 1) + (frac > 0.99 ? 0.99 : frac);
         }
         if (s_step < 0) return;
         s_t += (float)frames;
@@ -204,6 +235,7 @@ void seq_process(int frames)
     }
 
     if (s_step < 0) start_step(0);
+    s_pos_ticks += (double)frames * (double)clampf(s_pat.bpm, 40.f, 240.f) * 24. / (60. * (double)SR);
     float remaining = (float)frames;
     while (remaining > 0.f) {
         /* nächstes Ereignis: Ton-Ende oder nächster Schritt */
@@ -253,6 +285,21 @@ void seq_play(bool on) { __atomic_fetch_or(&s_req, on ? REQ_PLAY : REQ_STOP, __A
 bool seq_is_playing(void) { return s_playing; }
 int  seq_current_step(void) { return s_playing ? s_step : -1; }
 bool seq_external_clock(void) { return s_ext; }
+
+void seq_follow(bool on, float bpm)
+{
+    if (bpm >= 20.f && bpm <= 300.f) s_follow_bpm = bpm;
+    s_follow = on;
+}
+bool seq_following(void) { return s_follow; }
+
+void seq_locate(uint32_t tick)
+{
+    __atomic_store_n(&s_locate_tick, tick, __ATOMIC_RELEASE);
+    __atomic_fetch_or(&s_req, REQ_LOCATE, __ATOMIC_ACQ_REL);
+}
+
+double seq_position_ticks(void) { return s_pos_ticks; }
 
 void seq_midi_realtime(uint8_t status)
 {

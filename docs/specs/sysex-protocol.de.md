@@ -49,6 +49,7 @@ MES fasst Encoderbewegungen alle 10 ms zu einer Nachricht zusammen, damit der US
 | `30` | PAGE | 0 = zurück, 1 = weiter, 2–127 = Seite direkt | Seitenwechsel bei mehr als 8 Reglern |
 | `31` | REFRESH | – | alle MODULE-, PARAM- und VALUE-Daten neu anfordern |
 | `32` | MODE | 0 = Bridge aktiv, 1 = Encoder steuern MES-Engine | Kombibetrieb: Bridge ignoriert Encoder, solange 1 gilt |
+| `40` | SWARM | Swarm-Paket in 7-Bit-Gruppen, siehe [swarm-protocol.de.md](swarm-protocol.de.md) | MES-Swarm über USB-MIDI, in beide Richtungen |
 
 ## Regeln
 

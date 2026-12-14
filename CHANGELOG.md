@@ -8,6 +8,22 @@ The current version number is in the file `VERSION`. It is built into the firmwa
 Scheme: **major.minor.patch**. New features increase the middle number, pure bug fixes the last one.
 The major number stays 0 until the hardware (panel, enclosure) is fully built and tested.
 
+## 0.15.2 – 2026-12-14
+- **Web interface:** the settings dialog (⚙) now has a close button at the bottom like the other windows.
+
+## 0.15.1 – 2026-12-14
+- **Web interface:** engine and preset lists stayed empty with 0.15.0. Most likely cause: not enough contiguous internal memory for the status response (`/api/state`, 32 KB) since MES-Swarm added its receive buffer and task. Large response buffers of the web server and the MES-Swarm receive buffer now live in PSRAM; the interface retries loading the status up to three times.
+
+## 0.15.0 – 2026-12-14
+- **MES-Swarm (ESP32-S3):** several MES devices linked over ESP-NOW, no router needed. Settings under ⚙ → MES-Swarm: role (automatic, leader, follower), group 1–16, priority. Protocol: `docs/specs/swarm-protocol.md`.
+  - **Shared clock:** the leader sets tempo, start/stop and position of the sequencer (also when it follows MIDI clock from the DAW itself). Followers align their clock like NTP and pull their sequencer in; a device joining a running swarm comes in on the right step. If the leader drops out, followers keep running at the last tempo.
+  - **Spreading notes:** live notes (USB MIDI, web keyboard) are sent by the leader round robin to the device with the fewest sounding notes, as a layer to all, or as a split by pitch.
+  - **Remote control:** optionally the leader sends preset, pattern and all control values to the followers (only with the same firmware major and minor version).
+  - The header shows role and number of devices; list of all devices with firmware, role, engine and free voices.
+- **Sequencer:** counts its position in ticks (24 per quarter note) and can jump to a tick; basis for MES-Swarm, existing behaviour unchanged (sequencer demo bit-identical).
+- **PC test** `test/swarm_test.c`: packets, time sync, leader election, note spreading and clock following with the real sequencer (deviation at most 1 ms with a 1.7 ms time sync error).
+- MES pro (ESP32-P4): MES-Swarm stays off there until ESP-NOW through the ESP32-C6 has been checked.
+
 ## 0.14.1 – 2026-12-09
 - **Web interface:** the logo in the header now has a black background (white bars, orange bottom bar) in light and dark mode, and a click on it opens the website https://www.doeklong.de/ in a new window.
 

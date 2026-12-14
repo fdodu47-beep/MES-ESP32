@@ -20,6 +20,7 @@
  *     seq bpm|swing|gate <wert>, seq len <1-16>, seq base <midinote>
  *     seq cell <schritt> <zeile> <0|1>, seq flag <schritt> <a|t> <0|1>, seq clear
  *     seq load <slot> [nosound], seq save <slot> [name], seq erase <slot>
+ *     swarm on|role|group|prio|mode|send|accept <wert>, swarm panic   MES-Swarm einstellen
  *   Gerät → Client
  *     p <id> <wert>          Parameter hat sich geändert
  *     preset <nr>            aktuelles Preset
@@ -28,12 +29,13 @@
  *          <reserve frames> <freier RAM KB> <min. freier RAM KB> <laufzeit s> <engine%>
  *     seqstep <n>            aktueller Schritt (-1 = gestoppt)
  *     seq ...                Änderung am Pattern (wie oben), seqreload = /api/seq neu laden
+ *     swarm                  MES-Swarm hat sich geändert, /api/swarm neu laden
  *     msg <text> / err <text>
  *
  * HTTP: /api/state (Parameter der aktuellen Engine, Presets ihrer Bank),
  *       /api/seq, /api/defs?e=<engine>, /api/bank?b=<bank> (Export als JSON),
  *       /api/patterns (selbst gespeicherte Patterns aller Bänke als JSON),
- *       POST /api/ota (Firmware-Update über WLAN)
+ *       /api/swarm (MES-Swarm: Einstellungen, Rolle, Geräte), POST /api/ota (Firmware-Update über WLAN)
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -58,8 +60,17 @@
 #include "usb_audio_midi.h"
 #include "web_server.h"
 #include "perf.h"
+#include "swarm.h"
 
 static const char *TAG = "web";
+
+/* Große Puffer (JSON-Antworten, Upload) bevorzugt im PSRAM: der interne Speicher ist knapp, seit WLAN,
+ * ESP-NOW (MES-Swarm) und die Tasks mehr davon brauchen. Ohne PSRAM wie bisher intern. */
+static void *big_alloc(size_t n)
+{
+    void *p = heap_caps_malloc(n, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    return p ? p : malloc(n);
+}
 
 extern const uint8_t index_html_start[] asm("_binary_index_html_start");
 extern const uint8_t index_html_end[]   asm("_binary_index_html_end");
@@ -207,8 +218,10 @@ static void handle_line(httpd_req_t *req, char *line)
         if (sscanf(line + 2, "%d %f", &id, &v) == 2 && isfinite(v)) synth_set_param(id, v);
     } else if (line[0] == 'n' && line[1] == ' ') {
         int note, vel;
-        if (sscanf(line + 2, "%d %d", &note, &vel) == 2 && note >= 0 && note < 128)
-            synth_midi(vel > 0 ? 0x90 : 0x80, (uint8_t)note, (uint8_t)(vel & 0x7F));
+        if (sscanf(line + 2, "%d %d", &note, &vel) == 2 && note >= 0 && note < 128) {
+            uint8_t st = vel > 0 ? 0x90 : 0x80;       /* MES-Swarm-Leiter: evtl. auf ein anderes Gerät */
+            if (swarm_route_note(st, (uint8_t)note, (uint8_t)(vel & 0x7F))) synth_midi(st, (uint8_t)note, (uint8_t)(vel & 0x7F));
+        }
     } else if (line[0] == 'm' && line[1] == ' ') {
         int st, d1, d2;
         if (sscanf(line + 2, "%d %d %d", &st, &d1, &d2) == 3 && st >= 0x80 && st < 0xF0)
@@ -286,6 +299,9 @@ static void handle_line(httpd_req_t *req, char *line)
         handle_seq(req, line + 4);
     } else if (!strcmp(line, "panic")) {
         synth_panic();
+    } else if (!strncmp(line, "swarm ", 6)) {      /* swarm <on|role|group|prio|mode|send|accept|panic> <Wert> */
+        char key[12]; int v = 0;
+        if (sscanf(line + 6, "%11s %d", key, &v) >= 1 && swarm_command(key, v)) web_broadcast("swarm");
     } else if (!strncmp(line, "wifi ", 5)) {
         char *ssid = line + 5, *pass = strchr(ssid, '\t');
         if (pass) *pass++ = 0;
@@ -312,7 +328,7 @@ static esp_err_t ws_handler(httpd_req_t *req)
     if (frame.len == 0) return ESP_OK;
     if (frame.len > 2048) return ESP_FAIL;          /* Verbindung schließen */
 
-    char *buf = malloc(frame.len + 1);
+    char *buf = big_alloc(frame.len + 1);
     if (!buf) return ESP_ERR_NO_MEM;
     frame.payload = (uint8_t *)buf;
     err = httpd_ws_recv_frame(req, &frame, frame.len);
@@ -338,7 +354,7 @@ static esp_err_t index_handler(httpd_req_t *req)
 static esp_err_t state_handler(httpd_req_t *req)
 {
     const size_t cap = 32768;
-    char *b = malloc(cap);
+    char *b = big_alloc(cap);
     if (!b) return httpd_resp_send_500(req);
     size_t n = snprintf(b, cap, "{\"params\":[");
     for (int i = 0; i < NUM_PARAMS && n < cap; i++) {
@@ -396,7 +412,7 @@ static esp_err_t defs_handler(httpd_req_t *req)
     int e = query_int(req, "e", 0);
     if (e < 0 || e >= NUM_ENGINES) return httpd_resp_send_404(req);
     const size_t cap = 6144;
-    char *b = malloc(cap);
+    char *b = big_alloc(cap);
     if (!b) return httpd_resp_send_500(req);
     size_t n = snprintf(b, cap, "{\"engine\":%d,\"name\":\"%s\",\"params\":[", e, synth_engine_name(e));
     for (int i = 0; i < NUM_PARAMS && n < cap; i++) {
@@ -416,7 +432,7 @@ static esp_err_t bank_handler(httpd_req_t *req)
 {
     int bank = query_int(req, "b", 0);
     if (bank < 0 || bank >= PRESET_BANKS) return httpd_resp_send_404(req);
-    char *b = malloc(3072);
+    char *b = big_alloc(3072);
     if (!b) return httpd_resp_send_500(req);
     httpd_resp_set_type(req, "application/json; charset=utf-8");
     char fn[96];
@@ -450,7 +466,7 @@ static esp_err_t bank_handler(httpd_req_t *req)
 /* Selbst gespeicherte Patterns aller Bänke (für die Komplettsicherung; Werks-Patterns sind ohnehin im Gerät) */
 static esp_err_t patterns_handler(httpd_req_t *req)
 {
-    char *b = malloc(2048);
+    char *b = big_alloc(2048);
     if (!b) return httpd_resp_send_500(req);
     httpd_resp_set_type(req, "application/json; charset=utf-8");
     httpd_resp_send_chunk(req, "[", 1);
@@ -479,7 +495,7 @@ static esp_err_t patterns_handler(httpd_req_t *req)
 /* Alle Preset-Namen aller Bänke (Preset-Browser, Auswahl von Sound B): [[Bank 0],[Bank 1],…] */
 static esp_err_t names_handler(httpd_req_t *req)
 {
-    char *b = malloc(4096);
+    char *b = big_alloc(4096);
     if (!b) return httpd_resp_send_500(req);
     httpd_resp_set_type(req, "application/json; charset=utf-8");
     httpd_resp_set_hdr(req, "Cache-Control", "no-store");
@@ -498,7 +514,7 @@ static esp_err_t names_handler(httpd_req_t *req)
 static esp_err_t perf_handler(httpd_req_t *req)
 {
     const size_t cap = 2048;
-    char *b = malloc(cap);
+    char *b = big_alloc(cap);
     if (!b) return httpd_resp_send_500(req);
     size_t n = perf_json(b, cap);
     if (n >= cap) { free(b); return httpd_resp_send_500(req); }
@@ -539,7 +555,7 @@ static esp_err_t ota_handler(httpd_req_t *req)
     synth_panic();
     esp_ota_handle_t h = 0;
     esp_err_t err = esp_ota_begin(part, OTA_WITH_SEQUENTIAL_WRITES, &h);
-    char *buf = malloc(4096);
+    char *buf = malloc(4096);                        /* intern lassen: wird direkt in den Flash geschrieben */
     int done = 0, retries = 0;
     while (err == ESP_OK && buf && done < total) {
         /* Block vollständig füllen, damit der erste Block den ganzen Dateikopf enthält */
@@ -611,10 +627,25 @@ static esp_err_t ota_handler(httpd_req_t *req)
     return ESP_OK;
 }
 
+/* MES-Swarm: Einstellungen, Rolle, Mitglieder */
+static esp_err_t swarm_handler(httpd_req_t *req)
+{
+    const size_t cap = 3072;
+    char *b = big_alloc(cap);
+    if (!b) return httpd_resp_send_500(req);
+    size_t n = swarm_status_json(b, cap);
+    if (!n) { free(b); return httpd_resp_send_500(req); }
+    httpd_resp_set_type(req, "application/json; charset=utf-8");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+    esp_err_t r = httpd_resp_send(req, b, n);
+    free(b);
+    return r;
+}
+
 static esp_err_t seq_handler(httpd_req_t *req)
 {
     const size_t cap = 8192;
-    char *b = malloc(cap);
+    char *b = big_alloc(cap);
     if (!b) return httpd_resp_send_500(req);
     size_t n = pattern_state_json(b, cap);
     if (n >= cap) { free(b); return httpd_resp_send_500(req); }
@@ -639,6 +670,7 @@ static void push_task(void *arg)
             snprintf(buf, sizeof(buf), "seqstep %d", step);
             web_broadcast(buf);
         }
+        if (swarm_poll_changed()) web_broadcast("swarm");
         uint64_t mask = synth_take_dirty();
         if (mask) {
             size_t n = 0;
@@ -685,6 +717,7 @@ void web_server_start(void)
         { .uri = "/api/ota",   .method = HTTP_POST, .handler = ota_handler },
         { .uri = "/api/names", .method = HTTP_GET, .handler = names_handler },
         { .uri = "/api/perf",  .method = HTTP_GET, .handler = perf_handler },
+        { .uri = "/api/swarm", .method = HTTP_GET, .handler = swarm_handler },
         { .uri = "/ws",        .method = HTTP_GET, .handler = ws_handler, .is_websocket = true },
     };
     for (size_t i = 0; i < sizeof(uris) / sizeof(uris[0]); i++) httpd_register_uri_handler(s_server, &uris[i]);

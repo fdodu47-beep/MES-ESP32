@@ -8,6 +8,22 @@ Weboberfläche (Kopfzeile und ⚙ Einstellungen), im Startprotokoll über die CO
 Schema: **Haupt.Neben.Korrektur**. Neue Funktionen erhöhen die mittlere Zahl, reine Fehlerbehebungen die letzte.
 Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die Hauptnummer 0.
 
+## 0.15.2 – 14.12.2026
+- **Weboberfläche:** Der Einstellungen-Dialog (⚙) hat jetzt unten einen Schließen-Knopf wie die anderen Fenster.
+
+## 0.15.1 – 14.12.2026
+- **Weboberfläche:** Engine- und Preset-Listen blieben mit 0.15.0 leer. Ursache war sehr wahrscheinlich zu wenig zusammenhängender interner Speicher für die Statusantwort (`/api/state`, 32 KB), seit MES-Swarm Empfangspuffer und Task dazukamen. Große Antwortpuffer des Webservers und der Empfangspuffer von MES-Swarm liegen jetzt im PSRAM; die Oberfläche fragt den Status bei einem Fehler bis zu dreimal nach.
+
+## 0.15.0 – 14.12.2026
+- **MES-Swarm (ESP32-S3):** mehrere MES-Geräte im Verbund über ESP-NOW, ohne Router. Einstellungen unter ⚙ → MES-Swarm: Rolle (Automatisch, Leiter, Folger), Gruppe 1–16, Priorität. Protokoll: `docs/specs/swarm-protocol.de.md`.
+  - **Gemeinsamer Takt:** Der Leiter gibt Tempo, Start/Stopp und Position des Sequencers vor (auch wenn er selbst der MIDI-Clock der DAW folgt). Folger gleichen ihre Uhr wie bei NTP ab und ziehen ihren Sequencer nach; steigt ein Gerät in einen laufenden Schwarm ein, setzt es beim richtigen Schritt ein. Fällt der Leiter aus, laufen die Folger mit dem letzten Tempo weiter.
+  - **Noten verteilen:** Live-Noten (USB-MIDI, Klaviatur der Weboberfläche) gehen beim Leiter reihum an das Gerät mit den wenigsten klingenden Noten, als Layer an alle oder als Split nach Tonlage.
+  - **Fernsteuerung:** Auf Wunsch sendet der Leiter Preset, Pattern und alle Reglerstände an die Folger (nur bei gleicher Firmware-Haupt- und Nebenversion).
+  - Kopfzeile zeigt Rolle und Anzahl der Geräte; Liste aller Geräte mit Firmware, Rolle, Engine und freien Stimmen.
+- **Sequencer:** zählt seine Position in Ticks (24 pro Viertel) und kann auf einen Tick springen; Grundlage für MES-Swarm, das bisherige Verhalten bleibt gleich (Sequencer-Demo bitgenau unverändert).
+- **PC-Test** `test/swarm_test.c`: Pakete, Zeitabgleich, Leiterwahl, Notenverteilung und Taktfolge mit dem echten Sequencer (Abweichung höchstens 1 ms bei 1,7 ms Fehler im Zeitabgleich).
+- MES pro (ESP32-P4): MES-Swarm ist dort noch aus, bis ESP-NOW über den ESP32-C6 geprüft ist.
+
 ## 0.14.1 – 09.12.2026
 - **Weboberfläche:** das Logo in der Kopfzeile hat jetzt einen schwarzen Hintergrund (weiße Balken, unterster Balken orange), im hellen wie im dunklen Modus; ein Klick darauf öffnet die Webseite https://www.doeklong.de/ in einem neuen Fenster.
 

@@ -233,6 +233,30 @@ Maße je nach Hersteller um 1–2 mm abweichend: **vor dem Sägen mit dem Messsc
 
 > Hinweis: Das Gehäuse muss nicht abgeschirmt sein. Bei einer Metallfrontplatte darf sie keine offenen Kontakte berühren; die Unterseite des DevKitC hat Lötstellen, daher die Abstandshalter.
 
+## MES-Swarm: mehrere Geräte im Verbund
+
+Ab 0.15.0 (vorerst nur MES mini mit ESP32-S3) spielen mehrere MES-Geräte zusammen. Sie funken über ESP-NOW direkt
+miteinander, ein Router ist nicht nötig. Audio wird nicht übertragen: Jedes Gerät gibt seinen Klang selbst aus.
+
+1. Auf jedem Gerät **⚙ Einstellungen → MES-Swarm → Mit anderen MES-Geräten verbinden** einschalten und dieselbe
+   **Gruppe** wählen.
+2. Ein Gerät auf **Leiter** stellen (oder alle auf **Automatisch**: dann wird Leiter, wer die höchste Priorität hat).
+3. Alle Geräte müssen auf demselben WLAN-Kanal funken: alle mit demselben Router verbinden oder alle im
+   Access-Point-Modus lassen (Kanal 6).
+
+Was der Schwarm macht:
+
+- **Takt:** Start, Stopp, Tempo und Position des Sequencers kommen vom Leiter. Folgt der Leiter der MIDI-Clock der DAW,
+  folgt der ganze Schwarm. Bei Folgern wird MIDI-Clock vom Rechner ignoriert.
+- **Noten verteilen** (beim Leiter einstellen): *Reihum* gibt jede neue Note dem Gerät mit den wenigsten klingenden
+  Noten (mehr Stimmen), *Layer* schickt jede Note an alle, *Split* teilt die Tastatur nach Tonlage auf die Geräte auf.
+  Verteilt werden Live-Noten von USB-MIDI und von der Klaviatur der Weboberfläche; die Sequencer laufen auf jedem
+  Gerät mit ihrem eigenen Pattern.
+- **Fernsteuerung:** Mit „Als Leiter Klang, Preset und Pattern an die Folger senden“ übernehmen die Folger Preset,
+  Pattern und alle Reglerstände des Leiters (nur bei gleicher Firmware-Version bis auf die letzte Stelle).
+
+Protokoll und Paketformat: [docs/specs/swarm-protocol.de.md](docs/specs/swarm-protocol.de.md).
+
 ## Firmware-Update über WLAN (OTA)
 
 Ab Version 0.10.0 lässt sich neue Firmware ohne Kabelwechsel einspielen: **⚙ Einstellungen → Firmware-Update**.
@@ -380,6 +404,8 @@ main/
   gfx.c/.h, font_data.c Grafik und Schriften
   wifi.c/.h             WLAN (Heimnetz / Access Point), mDNS
   web_server.c/.h       HTTP + WebSocket, Firmware-Update (POST /api/ota)
+  swarm.c/.h            MES-Swarm: ESP-NOW, Rollen, Takt, Notenverteilung, Fernsteuerung
+  swarm_proto.c/.h      MES-Swarm-Protokoll (plattformunabhängig)
   web/index.html        Weboberfläche, Deutsch/Englisch (wird in die Firmware eingebettet)
   main.c                Tasks, BOOT-Taste, Status-LED
 test/host_test.c        PC-Test der Klangerzeugung (rendert eine WAV-Datei)
@@ -391,6 +417,7 @@ test/perf_test.c        PC-Test der Spielhilfen (Arpeggiator-Modi, Latch, Layer/
 test/mod_test.c         PC-Test der Modular-Engine (jeder Modultyp mit jedem Eingang, Stimmen, Last)
 test/demo_sounds.c      Hörprobe docs/MES-demo-sounds.mp3 (je Engine 4 Patterns)
 test/engines_demo.c     PC-Test aller Engines (Pegel, Stabilität, Rechenzeit, WAV)
+test/swarm_test.c       PC-Test von MES-Swarm (Pakete, Zeitabgleich, Takt mit dem echten Sequencer)
 test/presets_check.c    PC-Test aller Werksklänge (Pegel, Übersteuerung, hängende Töne)
 tools/normalize_presets.py  Lautheitsausgleich der Werksklänge
 tools/gen_presets.py    erzeugt die Werksklänge 17–128 je Engine
