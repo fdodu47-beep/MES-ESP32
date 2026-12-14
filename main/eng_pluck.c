@@ -78,7 +78,7 @@ static void pl_reset(void)
 {
     for (int i = 0; i < VOICES; i++) s_v[i].buf = s_mem ? s_mem + i * KS_LEN : NULL;
     pl_kill();
-    if (s_mem) memset(s_mem, 0, sizeof(float) * KS_LEN * VOICES);
+    /* Saitenpuffer nicht löschen: note_on füllt sie ohnehin neu (spart 8 KB je Stimme im PSRAM beim Wechsel) */
 }
 
 static void setup_modes(voice_t *v, const float *p, int model, float f0)
@@ -100,12 +100,13 @@ static void setup_modes(voice_t *v, const float *p, int model, float f0)
 
 static void pl_note_on(uint8_t note, uint8_t vel, const float *p)
 {
+    const int NV = vlim(VOICES);
     int idx = -1;
-    for (int i = 0; i < VOICES && idx < 0; i++) if (s_v[i].active && s_v[i].note == note) idx = i;
-    for (int i = 0; i < VOICES && idx < 0; i++) if (!s_v[i].active) idx = i;
+    for (int i = 0; i < NV && idx < 0; i++) if (s_v[i].active && s_v[i].note == note) idx = i;
+    for (int i = 0; i < NV && idx < 0; i++) if (!s_v[i].active) idx = i;
     if (idx < 0) {
         float best = 1e9f;
-        for (int i = 0; i < VOICES; i++) if (s_v[i].level < best) { best = s_v[i].level; idx = i; }
+        for (int i = 0; i < NV; i++) if (s_v[i].level < best) { best = s_v[i].level; idx = i; }
     }
     voice_t *v = &s_v[idx];
     float *buf = v->buf;
@@ -128,7 +129,8 @@ static void pl_note_on(uint8_t note, uint8_t vel, const float *p)
         v->period = clampf(SR / f0 - 0.5f - apdelay, 2.f, KS_LEN - 2);
         int n = (int)v->period + 1;
         float hard = 0.15f + 0.85f * p[PL_HARD], z = 0.f;
-        memset(v->buf, 0, sizeof(float) * KS_LEN);
+        /* kein Löschen des ganzen Puffers nötig (8 KB im PSRAM, kostete bei Akkorden über 1 ms): gelesen wird nur
+         * der gerade beschriebene Bereich der letzten period Samples */
         for (int i = 0; i < n; i++) { z += hard * (rnd() - z); v->buf[i] = z; }
         int pp = (int)(p[PL_POSITION] * 0.5f * (float)n);
         for (int i = n - 1; i >= pp && pp > 0; i--) v->buf[i] -= v->buf[i - pp];

@@ -32,6 +32,11 @@ extern float    g_sine[SINE_N + 1];
 extern float    g_sclip[SCLIP_N + 2];
 extern uint32_t g_noise;
 
+/* Stimmenlimit (0 = alle) und Qualitätsstufe bei 1–2 Stimmen */
+extern volatile int g_vlimit;
+extern volatile int g_hq;
+static inline int vlim(int n) { int l = g_vlimit; return (l > 0 && l < n) ? l : n; }
+
 /* Kontext pro synth_render()-Aufruf */
 typedef struct {
     float bend;    /* Pitchbend in Halbtönen */
@@ -202,6 +207,31 @@ static inline float ladder_lin(ladder_t *l, const ladder_coef_t *c, float x)
     l->d5 = 0.5f * (l->s[3] + l->d4);
     l->d4 = l->s[3];
     return l->d5;
+}
+
+/* ------------------------------------------------------------------ */
+/* 2:1-Dezimierer für die Qualitätsstufe (Halbband-FIR, 31 Taps,       */
+/* Kaiser β=8: −0,1 dB bei 18 kHz, −38 dB ab 30 kHz)                   */
+/* ------------------------------------------------------------------ */
+#define HB_K    8
+#define HB_HIST (4 * HB_K - 2)
+typedef struct { float z[HB_HIST]; } hb2_t;
+
+/* in: 2·n Werte mit doppelter Rate, addiert n Werte auf out (n ≤ CTRL_DIV) */
+static inline void hb2_decim_add(hb2_t *h, const float *in, float *out, int n)
+{
+    static const float k[HB_K] = { 0.313045527f, -0.0912248081f, 0.0415367047f, -0.0192276379f,
+                                   0.00802032401f, -0.00273444142f, 0.000642254026f, -4.96298786e-05f };
+    float b[HB_HIST + 2 * CTRL_DIV];
+    memcpy(b, h->z, sizeof(h->z));
+    memcpy(b + HB_HIST, in, (size_t)(2 * n) * sizeof(float));
+    for (int m = 0; m < n; m++) {
+        const float *c = b + HB_HIST + 2 * m + 1 - (2 * HB_K - 1);
+        float y = 0.5f * c[0];
+        for (int i = 0; i < HB_K; i++) y += k[i] * (c[-(2 * i + 1)] + c[2 * i + 1]);
+        out[m] += y;
+    }
+    memcpy(h->z, b + 2 * n, sizeof(h->z));
 }
 
 /* Note → Frequenz */

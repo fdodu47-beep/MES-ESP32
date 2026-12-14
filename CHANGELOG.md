@@ -8,6 +8,20 @@ The current version number is in the file `VERSION`. It is built into the firmwa
 Scheme: **major.minor.patch**. New features increase the middle number, pure bug fixes the last one.
 The major number stays 0 until the hardware (panel, enclosure) is fully built and tested.
 
+## 0.21.0 – 2026-12-14
+- **Internal effects can be switched off:** Effects tab → "Internal effects": chorus, delay and reverb are not computed at all, regardless of the preset, for example when using external effects units. The setting applies to the device and is saved. When switched back on, the effects start with empty buffers.
+- **Economy reverb:** Effects tab → "Internal effects" → reverb quality. The reverb then runs at half the sample rate (same reverb times, slightly fewer highs in the tail) and needs about 40 % less CPU time. Applies to the device and is saved; the default stays "Full".
+- **Selectable voice count with a quality mode:** Play aids → "Voices": all, 4, 2 or 1. The limit applies to all polyphonic engines. With 1 or 2 voices Poly VA and FM 4-OP run at double sample rate with a half-band filter (7 dB and 11–13 dB less aliasing on high notes in the test), and Poly DCO uses the fully non-linear, oversampled ladder filter of the mono engines. The default stays "All", so all factory sounds sound unchanged.
+- **Changing the engine loads a preset:** switching the engine (web interface, panel, MIDI CC 3) loads the last preset chosen for that engine, slot 001 the first time. Previously no preset was selected afterwards. The choice per engine is saved.
+- **Settings with tabs:** the ⚙ dialog is wider and split into tabs (General, MES-Swarm, Swarm music, Performance, Update, Controls). No more scrolling; the browser remembers the last tab. The "Swarm" and "● Log" indicators open the matching tab directly.
+- **Fewer clicks and load spikes** (from the first automatic performance test):
+  - **Modular:** every note cleared 64 KB of comb filter buffers in PSRAM, an engine change even 384 KB. That took several milliseconds and pushed the reserve down to 1.4 ms. The buffers now count as silent until first written; the sound is bit-identical.
+  - **Strings & Mallets on note-on:** every plucked string cleared 8 KB of PSRAM; a 6-note chord caused a 228 % spike. The clearing is gone; the sound is bit-identical.
+  - **Ambient and Strings & Mallets:** an engine change no longer clears the shimmer or string buffers (64 KB and 48 KB), also bit-identical.
+  - **Engine change:** the old engine fades out over 10 ms instead of being cut off mid-note.
+  - **Dropout count:** the buffer is checked after every rendered block, not only on wake-up, so dropouts during a long block are counted too.
+- **Faster organ:** the partials come from a recursion on a rotating fundamental instead of nine table lookups per voice and sample. The spectrum differs by at most 0.01 dB. The organ loop now also runs from IRAM.
+
 ## 0.20.0 – 2026-12-14
 - **Automatic performance test:** ⚙ Settings → Performance log → "Start performance test". In about 7 minutes the test plays 30 s of idle, two sounds per engine (the first of the bank and the most demanding factory sound, three for Mono 3-OSC) with a held 6-note chord and 30 s of sequencer by itself, records the performance log meanwhile and downloads the CSV file at the end. The previous preset is loaded again afterwards. It can be cancelled at any time. USB audio should be open on the computer so the reserve is measured too.
 

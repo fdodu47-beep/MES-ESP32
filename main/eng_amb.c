@@ -84,7 +84,7 @@ static float    s_comb[COMB_LEN];
 static int      s_comb_w;
 static float    s_nlp, s_crk;
 static float   *s_sh;
-static int      s_sh_w;
+static int      s_sh_w, s_sh_fill;   /* fill: seit dem Start geschriebene Samples, ältere gelten als 0 */
 static float    s_sh_ph, s_sh_lp;
 static float    s_gen_t;
 static int      s_gen_root = 48, s_gen_idx;
@@ -99,12 +99,13 @@ static struct {
 
 static void amb_note_on(uint8_t note, uint8_t vel, const float *p)
 {
+    const int NV = vlim(VOICES);
     int idx = -1;
-    for (int i = 0; i < VOICES && idx < 0; i++) if (s_v[i].active && s_v[i].note == note) idx = i;
-    for (int i = 0; i < VOICES && idx < 0; i++) if (!s_v[i].active) idx = i;
+    for (int i = 0; i < NV && idx < 0; i++) if (s_v[i].active && s_v[i].note == note) idx = i;
+    for (int i = 0; i < NV && idx < 0; i++) if (!s_v[i].active) idx = i;
     if (idx < 0) {   /* älteste Stimme übernehmen */
         uint32_t oldest = UINT32_MAX;
-        for (int i = 0; i < VOICES; i++) if (s_v[i].age < oldest) { oldest = s_v[i].age; idx = i; }
+        for (int i = 0; i < NV; i++) if (s_v[i].age < oldest) { oldest = s_v[i].age; idx = i; }
     }
     voice_t *v = &s_v[idx];
     if (!v->active) {
@@ -153,7 +154,7 @@ static void amb_reset(void)
     amb_kill();
     s_svf_lp = s_svf_bp = s_fmod = s_fmod_tgt = s_nlp = s_crk = s_sh_lp = 0.f;
     memset(s_comb, 0, sizeof(s_comb));
-    if (s_sh) memset(s_sh, 0, sizeof(float) * SH_LEN);
+    s_sh_fill = 0;   /* statt 64 KB im PSRAM zu löschen (kostete beim Engine-Wechsel mehrere ms) */
     s_gen_t = 0.5f;
 }
 
@@ -364,11 +365,14 @@ static void amb_block(float *mono)
                 while (rp < 0.f) rp += (float)SH_LEN;
                 int i0 = (int)rp % SH_LEN;
                 float win = 1.f - fabsf(2.f * t - 1.f);
-                y += s_sh[i0] * win;
+                int age = s_sh_w - i0;
+                if (age <= 0) age += SH_LEN;
+                if (age <= s_sh_fill) y += s_sh[i0] * win;
             }
             s_sh_lp += 0.25f * (y - s_sh_lp);
             s_sh[s_sh_w] = x + softclip(s_sh_lp * 0.6f * K.shimmer) + 1e-20f;
             s_sh_w = (s_sh_w + 1) & (SH_LEN - 1);
+            if (s_sh_fill < SH_LEN) s_sh_fill++;
             x += s_sh_lp * 0.5f * K.shimmer;
         }
         mono[i] += x;

@@ -10,6 +10,7 @@
 #include "freertos/semphr.h"
 #include "synth.h"
 #include "presets.h"
+#include "seq.h"
 
 static const char *TAG = "presets";
 #define NVS_NS     "mes_presets"
@@ -188,4 +189,61 @@ bool preset_get_name(int index, char *buf, int len)
     bool ok = get_unlocked(index, buf, len, NULL);
     unlock();
     return ok;
+}
+
+/* ------------------------------------------------------------------ */
+/* Zuletzt gewähltes Preset je Engine                                  */
+/* ------------------------------------------------------------------ */
+static uint8_t  s_last[PRESET_BANKS];   /* Platz je Bank, 0xFF = noch keiner */
+static bool     s_last_ok, s_last_dirty;
+static uint32_t s_last_ms, s_quiet_ms;
+static int      s_eng_seen = -1, s_eng_wait;
+
+static void last_init(void)
+{
+    memset(s_last, 0xFF, sizeof(s_last));
+    nvs_handle_t h;
+    if (nvs_open(NVS_NS, NVS_READONLY, &h) == ESP_OK) {
+        size_t n = sizeof(s_last);
+        if (nvs_get_blob(h, "lastp", s_last, &n) != ESP_OK || n != sizeof(s_last)) memset(s_last, 0xFF, sizeof(s_last));
+        nvs_close(h);
+    }
+    s_last_ok = true;
+}
+
+int preset_poll(uint32_t now_ms)
+{
+    if (!s_last_ok) last_init();
+    int e = (int)synth_get_param(P_ENGINE), cur = s_current, loaded = -1;
+    if (cur >= 0 && cur / PRESET_SLOTS == e) {
+        /* aktuelles Preset passt zur Engine: als zuletzt gewähltes merken */
+        uint8_t slot = (uint8_t)(cur % PRESET_SLOTS);
+        if (s_last[e] != slot) { s_last[e] = slot; s_last_dirty = true; s_last_ms = now_ms; }
+        s_eng_seen = e; s_eng_wait = 0;
+    } else if (s_eng_seen < 0) {
+        s_eng_seen = e;                              /* Start: nichts nachladen */
+    } else if (e != s_eng_seen) {
+        /* Engine gewechselt, ohne dass ein Preset dieser Bank geladen wurde (Weboberfläche, Panel, MIDI-CC 3).
+         * Einen Durchlauf abwarten, falls gerade ein Preset geladen wird. Dann das zuletzt gewählte Preset
+         * der Engine laden, sonst Platz 1, sonst den nächsten belegten Platz. */
+        if (++s_eng_wait >= 2) {
+            int first = s_last[e] < PRESET_SLOTS ? s_last[e] : 0;
+            if (preset_load(PRESET_INDEX(e, first)) == ESP_OK) loaded = PRESET_INDEX(e, first);
+            for (int slot = 0; slot < PRESET_SLOTS && loaded < 0; slot++)   /* dann Platz 1, 2, … */
+                if (slot != first && preset_load(PRESET_INDEX(e, slot)) == ESP_OK) loaded = PRESET_INDEX(e, slot);
+            s_eng_seen = e; s_eng_wait = 0;
+        }
+    }
+    /* Ein Flash-Schreibvorgang hält den Cache an und damit kurz auch den Audio-Task (Spitzen bis über 200 %).
+     * Deshalb nur speichern, wenn seit 3 s nichts klingt und der Sequencer steht. */
+    if (synth_active_voices() > 0 || seq_is_playing()) s_quiet_ms = now_ms;
+    if (s_last_dirty && now_ms - s_last_ms > 2000 && now_ms - s_quiet_ms > 3000) {
+        s_last_dirty = false;
+        nvs_handle_t h;
+        if (nvs_open(NVS_NS, NVS_READWRITE, &h) == ESP_OK) {
+            if (nvs_set_blob(h, "lastp", s_last, sizeof(s_last)) == ESP_OK) nvs_commit(h);
+            nvs_close(h);
+        }
+    }
+    return loaded;
 }

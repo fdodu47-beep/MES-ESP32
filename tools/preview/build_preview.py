@@ -127,8 +127,8 @@ function onMsg(m){if(m.t=='step'){if(SQ.playing||m.s<0)emit('seqstep '+m.s);
   else if(m.t=='voices')voices=m.n}
 let QUEUED=null;
 function queueNext(i){QUEUED=i;post({t:'next',s:Object.assign(JSON.parse(JSON.stringify(PAT[i])),{slot:i})});emit('seqqueued '+i)}
-const PF={arp:0,arpmode:0,arprate:3,arpoct:1,arpgate:0.5,arplatch:0,layer:0,split:60,layeroct:0,layerlvl:1,layerb:-1,layerbname:'',layereng:-1,midiout:0,learnarm:-1,learn:[]};
-const PFK=['arp','arpmode','arprate','arpoct','arpgate','arplatch','layer','split','layeroct','layerlvl'];
+const PF={arp:0,arpmode:0,arprate:3,arpoct:1,arpgate:0.5,arplatch:0,layer:0,split:60,layeroct:0,layerlvl:1,layerb:-1,layerbname:'',layereng:-1,midiout:0,fxoff:0,revlite:0,vlimit:0,learnarm:-1,learn:[]};
+const PFK=['arp','arpmode','arprate','arpoct','arpgate','arplatch','layer','split','layeroct','layerlvl','fxoff','revlite','vlimit'];
 const IMPORTS={env:{exp:Math.exp,pow:Math.pow,log:Math.log,sin:Math.sin,cos:Math.cos,tan:Math.tan}};
 const wasmBytes=()=>Uint8Array.from(atob(WASM),c=>c.charCodeAt(0));
 async function viaWorklet(){
@@ -151,9 +151,12 @@ function audio(){
   return starting}
 ['pointerdown','keydown'].forEach(t=>addEventListener(t,()=>audio(),{capture:true}));
 
-function setEngine(e){const old=Math.round(V[0]);V[0]=e;if(e!==old)for(let i=EB;i<64;i++)V[i]=D.engines[e][i-EB].def;
+const LASTP={};   /* zuletzt gewähltes Preset je Engine (wie presets.c) */
+function setEngine(e){const old=Math.round(V[0]);
+  if(e!==old){const f=LASTP[e]??0;for(const k of [f,...Array.from({length:BS},(_,i)=>i).filter(i=>i!==f)]){const r=loadPreset(e*BS+k);if(r){emit(r);return}}}
+  V[0]=e;if(e!==old)for(let i=EB;i<64;i++)V[i]=D.engines[e][i-EB].def;
   post({t:'all',v:V});let s='';V.forEach((v,i)=>s+=`p ${i} ${v}\n`);emit(s)}
-function loadPreset(i){const p=PR[i];if(!p)return false;V=p.vals.slice();V[0]=Math.floor(i/BS);ST.cur=i;post({t:'all',v:V});
+function loadPreset(i){const p=PR[i];if(!p)return false;V=p.vals.slice();V[0]=Math.floor(i/BS);ST.cur=i;LASTP[Math.floor(i/BS)]=i%BS;post({t:'all',v:V});
   let s='';V.forEach((v,k)=>s+=`p ${k} ${v}\n`);return s+'preset '+i}
 
 class FakeWS{

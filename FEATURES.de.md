@@ -13,9 +13,9 @@ zu jeder Engine stehen im `README.de.md`.
 | Funktion | Kurzbeschreibung |
 |---|---|
 | **14 Engines** | Poly VA, Mono 3-OSC, Acid Bass, Poly DCO, FM 4-OP, Drums, String Machine, Wavetable, Macro Osc, Saiten & Mallets, Orgel, Chiptune, Ambient, Modular. Umschalten in der Weboberfläche, am Panel, per MIDI-CC 3 oder über ein Preset. |
-| **Effekte** | Drive, Chorus (I / II / I+II), Stereo-Ping-Pong-Delay bis 0,75 s, Hall (Freeverb-Prinzip); gelten für alle Engines. |
+| **Effekte** | Drive, Chorus (I / II / I+II), Stereo-Ping-Pong-Delay bis 0,75 s, Hall (Freeverb-Prinzip); gelten für alle Engines. Chorus, Delay und Hall lassen sich global ausschalten (für externe Effektgeräte); der Hall hat zusätzlich eine sparsame Stufe mit halber Rechenzeit. |
 | **Ambient & Drone** | Sich selbst bewegende Klangflächen (Drift, Filterbewegung, Textur, Kammfilter, Shimmer, Hold) und ein generativer Teil, der rund um den gehaltenen Ton eigene Noten einer Tonleiter spielt. |
-| **Spielhilfen** | Velocity-Empfindlichkeit, Pitchbend-Bereich, Modwheel, Sustain-Pedal, Glide/Slide in den Mono-Engines, Arpeggio in Chiptune. |
+| **Spielhilfen** | Velocity-Empfindlichkeit, Pitchbend-Bereich, Modwheel, Sustain-Pedal, Glide/Slide in den Mono-Engines, Arpeggio in Chiptune. Stimmenzahl wählbar (Alle/4/2/1); bei 1–2 Stimmen höhere Klangqualität in Poly VA, FM und Poly DCO. |
 | **Modular-Engine** | 8 Modulplätze mit 17 Modultypen (VCO, Rauschen, Filter, VCA, ADSR, LFO, Mixer, S&H, Slew, Quantizer, Wavefolder, Comb/Karplus, Ringmod, Clock-Teiler, Abschwächer), in einer Rack-Ansicht mit Kabeln verbunden; die Stimmenzahl passt sich der Patch-Größe an; Patches sind Presets. |
 | **Arpeggiator** | Für alle Engines: Auf, Ab, Auf/Ab, Zufall, gespielte Reihenfolge, Akkord; 1/4–1/32 mit Triolen, 1–4 Oktaven, Gate, Latch; folgt Sequencer-Tempo bzw. MIDI-Clock. |
 | **Layer & Split** | Zweiter Klang aus einem beliebigen Preset einer anderen Engine, übereinander oder unterhalb eines Splitpunkts, mit eigener Oktave und eigenem Pegel. |

@@ -11,6 +11,7 @@
 #include <math.h>
 #include <time.h>
 #include "synth.h"
+unsigned synth_host_bad(void);
 
 #define SR SYNTH_SAMPLE_RATE
 #define BLOCK 48
@@ -92,6 +93,27 @@ int main(int argc, char **argv)
     synth_panic(); render_sec(0.1);
     int hanging = synth_active_voices();
 
+    /* 5) Stimmenlimit: bei 2 erklingen höchstens 2 Stimmen; Qualitätsstufe (1–2) liefert gültige Werte */
+    int limit_bad = 0;
+    int16_t tmp[BLOCK * 2];   /* nicht ins Demo aufnehmen */
+    for (int e = 0; e < NUM_ENGINES; e++) {
+        if (e == ENG_MONO || e == ENG_ACID || e == ENG_DRUM || e == ENG_AMB) continue;   /* mono bzw. Körner zählen mit */
+        for (int lim = 2; lim >= 0; lim -= 2) {
+            synth_reset_defaults();
+            synth_set_param(P_ENGINE, e);
+            synth_set_voice_limit(lim);
+            for (int n = 48; n < 54; n++) synth_midi(0x90, n, 110);
+            for (int b = 0; b < SR * 15 / 100 / BLOCK; b++) synth_render(tmp, BLOCK);
+            int nv = synth_active_voices();
+            if (lim == 2 && nv > 2) { printf("Stimmenlimit verletzt: Engine %d spielt %d Stimmen\n", e, nv); limit_bad++; }
+            if (lim == 0 && nv < 3) { printf("Ohne Limit zu wenige Stimmen: Engine %d spielt %d\n", e, nv); limit_bad++; }
+            synth_panic(); for (int b = 0; b < SR / 20 / BLOCK; b++) synth_render(tmp, BLOCK);
+        }
+    }
+    synth_set_voice_limit(0);
+    if (synth_host_bad()) { printf("Ungültige Werte im Signal: %u\n", synth_host_bad()); limit_bad++; }
+    printf("Stimmenlimit: %s\n", limit_bad ? "FEHLER" : "OK");
+
     /* Laufzeitmessung: 8 Stimmen, 10 s Audio */
     synth_reset_defaults();
     for (int n = 48; n < 56; n++) synth_midi(0x90, n, 100);
@@ -112,5 +134,5 @@ int main(int argc, char **argv)
     printf("Spitzenpegel: %.3f (%.1f dBFS), Samples an der Grenze: %ld\n", g_peak, 20 * log10(g_peak + 1e-12), g_clips);
     printf("Hängende Stimmen nach Panic: %d\n", hanging);
     printf("PC-Rechenzeit für 10 s mit 8 Stimmen: %.3f s (%.1f %% Echtzeit)\n", cpu, cpu * 10);
-    return hanging ? 2 : 0;
+    return hanging ? 2 : limit_bad ? 3 : 0;
 }

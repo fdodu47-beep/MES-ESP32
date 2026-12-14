@@ -33,7 +33,8 @@ typedef struct {
     bool     active, held;
     uint8_t  note;
     uint32_t age;
-    float    ph, amp, perc, click;
+    float    pc, ps;          /* Grundton als Zeiger auf dem Einheitskreis (cos, sin) */
+    float    amp, perc, click;
 } voice_t;
 
 static voice_t  s_v[VOICES];
@@ -53,16 +54,17 @@ static struct {
 
 static void or_note_on(uint8_t note, uint8_t vel, const float *p)
 {
+    const int NV = vlim(VOICES);
     (void)vel; (void)p;
     int idx = -1;
-    for (int i = 0; i < VOICES && idx < 0; i++) if (s_v[i].active && s_v[i].note == note) idx = i;
-    for (int i = 0; i < VOICES && idx < 0; i++) if (!s_v[i].active) idx = i;
+    for (int i = 0; i < NV && idx < 0; i++) if (s_v[i].active && s_v[i].note == note) idx = i;
+    for (int i = 0; i < NV && idx < 0; i++) if (!s_v[i].active) idx = i;
     if (idx < 0) {
         uint32_t oldest = UINT32_MAX;
-        for (int i = 0; i < VOICES; i++) if (s_v[i].age < oldest) { oldest = s_v[i].age; idx = i; }
+        for (int i = 0; i < NV; i++) if (s_v[i].age < oldest) { oldest = s_v[i].age; idx = i; }
     }
     voice_t *v = &s_v[idx];
-    if (!v->active) memset(v, 0, sizeof(*v));
+    if (!v->active) { memset(v, 0, sizeof(*v)); v->pc = 1.f; }
     v->perc = (s_held == 0) ? 1.f : 0.f;     /* Percussion nur beim ersten Anschlag (Single Trigger) */
     v->click = 1.f;
     if (!v->held) s_held++;
@@ -113,7 +115,7 @@ static void or_prepare(const float *p, const synth_ctx_t *c)
     K.bend = c->bend;
 }
 
-static void or_block(float *mono)
+static DSP_HOT void or_block(float *mono)
 {
     float buf[CTRL_DIV] = {0};
     const float att = env_coef(0.004f), rel = env_cdr(0.03f);
@@ -126,19 +128,40 @@ static void or_block(float *mono)
         if (!v->held && na < 0.0005f) { v->active = false; continue; }
         float step = (na - v->amp) * (1.f / CTRL_DIV), amp = v->amp;
         float f16 = note_hz((float)v->note - 12.f + K.bend), dt = f16 / SR;
-        float lv[9];
-        for (int k = 0; k < 9; k++) lv[k] = ((float)s_harm[k] * f16 < 0.45f * SR) ? K.lvl[k] : 0.f;
-        float pl = K.perc_lvl * v->perc, ph = v->ph;
+        /* Gewicht je Teilton (Index = Vielfaches des 16'-Grundtons), Percussion dazu */
+        float w[17] = {0};
+        int hmax = 1;
+        for (int k = 0; k < 9; k++)
+            if ((float)s_harm[k] * f16 < 0.45f * SR && K.lvl[k] > 0.f) {
+                w[s_harm[k]] += K.lvl[k];
+                if (s_harm[k] > hmax) hmax = s_harm[k];
+            }
+        float pl = K.perc_lvl * v->perc;
+        if (pl > 0.f && (float)K.perc_h * f16 < 0.45f * SR) { w[K.perc_h] += pl; if (K.perc_h > hmax) hmax = K.perc_h; }
+        /* Grundton als Drehung des Zeigers (pc, ps) je Sample; die Teiltöne folgen aus der Rekursion
+         * sin(h·x) = 2·cos(x)·sin((h-1)·x) - sin((h-2)·x): zwei Multiplikationen je Teilton statt einer
+         * Tabellen-Abfrage. Betrag je Block auf 1 nachführen. */
+        float rc = sine_lu(dt + 0.25f), rs = sine_lu(dt);
+        { float r = 1.5f - 0.5f * (rc * rc + rs * rs); rc *= r; rs *= r; }
+        float pc = v->pc, ps = v->ps;
+        {
+            float m = pc * pc + ps * ps, r = 1.5f - 0.5f * m;
+            pc *= r; ps *= r;
+        }
         for (int i = 0; i < CTRL_DIV; i++) {
-            float s = 0.f;
-            for (int k = 0; k < 9; k++) if (lv[k] > 0.f) s += lv[k] * sine_lu(ph * (float)s_harm[k]);
-            if (pl > 0.f) s += pl * sine_lu(ph * (float)K.perc_h);
+            float c2 = 2.f * pc, sm2 = 0.f, sm1 = ps, s = w[1] * ps;
+            for (int h = 2; h <= hmax; h++) {
+                float sh = c2 * sm1 - sm2;
+                s += w[h] * sh;
+                sm2 = sm1; sm1 = sh;
+            }
             if (v->click > 0.001f) { s += v->click * K.p[OR_CLICK] * 0.25f * rnd(); v->click *= 0.992f; }
-            ph += dt; if (ph >= 1.f) ph -= 1.f;
+            float npc = pc * rc - ps * rs;
+            ps = ps * rc + pc * rs; pc = npc;
             amp += step;
             buf[i] += s * amp;
         }
-        v->ph = ph; v->amp = na;
+        v->pc = pc; v->ps = ps; v->amp = na;
         v->perc *= K.perc_dec;
     }
 

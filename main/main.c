@@ -154,8 +154,13 @@ static void audio_task(void *arg)
             if (settled && fill < s_min_fill) s_min_fill = fill;
             while (fill < target) {
                 render_block(blk);
+                /* nach jedem Block neu nachsehen: ein langer Block (z. B. beim Engine-Wechsel) kann den
+                 * Puffer leeren, ohne dass die Prüfung beim Wecken es sieht */
+                uint32_t now_fill = usb_audio_fifo_frames();
+                if (settled && now_fill == 0) { s_underruns++; s_underruns_win++; }
+                if (settled && now_fill < s_min_fill) s_min_fill = now_fill;
                 if (usb_audio_write(blk, AUDIO_BLOCK) < AUDIO_BLOCK) break;
-                fill += AUDIO_BLOCK;
+                fill = now_fill + AUDIO_BLOCK;
             }
         } else {
             s_was_streaming = false;
@@ -251,6 +256,14 @@ static void ui_task(void *arg)
                 synth_panic();
             }
             pressed_ms = 0;
+        }
+
+        /* Engine-Wechsel ohne Preset: zuletzt gewähltes Preset der Engine laden (sonst Platz 1) */
+        int pl = preset_poll(t);
+        if (pl >= 0) {
+            char msg[24];
+            snprintf(msg, sizeof(msg), "preset %d", pl);
+            web_broadcast(msg);
         }
 
         /* Pattern-Kette und Spielhilfen */
