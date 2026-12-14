@@ -1,0 +1,38 @@
+Anzahl;Referenz;Bauteil;Typ/Hinweis
+1;U1;DC/DC-Wandler 5 V → ±12 V, 2 W, isoliert;Mornsun A0512S-2WR3 (oder gleichwertig, SIP)
+1;U2;Spannungsreferenz 5,000 V;LM4040AIZ-5.0, TO-92
+2;U3, U4;Vierfach-Op-Amp;TL074CN, DIP-14
+1;U5;Zweifach-Op-Amp;TL072CP, DIP-8
+1;M1;4-Kanal-DAC 12 Bit, I²C, Breakout;MCP4728 (z. B. Adafruit 4470 oder Nachbau)
+1;M2;4-Kanal-ADC 16 Bit, I²C, Breakout;ADS1115-Modul
+2;Q1, Q2;NPN-Transistor;2N3904 (oder BC547B)
+4;D1–D4;Schottky-Diode 1 A;1N5817
+4;D91, D92, D101, D102;Schottky-Diode Kleinsignal;BAT85
+2;D111, D121;Diode;1N4148
+4;D55, D65, D75, D85;LED 3 mm (optional, Gate-Anzeige);rot oder grün
+10;R51, R61, R71, R81, R91, R101, R111, R112, R121, R122;100 kΩ;
+2;R92, R102;47 kΩ;
+2;R12, R22;36 kΩ;
+2;R93, R103;30 kΩ;
+4;R32, R34, R42, R44;20 kΩ;für ±5 V gepaart, 1 % oder besser
+4;R53, R63, R73, R83;15 kΩ;
+8;R11, R21, R52, R62, R72, R82, R113, R123;10 kΩ;
+2;R31, R41;6,8 kΩ;
+5;R1, R55, R65, R75, R85;2,2 kΩ;R55–R85 nur mit LEDs
+6;R54, R64, R74, R84, R94, R104;1 kΩ;
+4;R13, R23, R33, R43;470 Ω;
+2;RV1, RV2;Spindeltrimmer 5 kΩ;Bourns 3296W
+2;RV3, RV4;Spindeltrimmer 1 kΩ;Bourns 3296W
+2;C2, C3;Elko 47 µF / 25 V;
+4;C1, C5, C7, C8;Elko oder Keramik 10 µF / 25 V;
+1;C4;Keramik 1 µF;
+7;C6, C14, C15, C56, C57, C95, C96;Keramik 100 nF;Abblock direkt an den IC-Pins
+2;C91, C101;Keramik 10 nF;
+4;C11, C21, C31, C41;Keramik 100 pF C0G;
+12;J10–J13, J20–J23, J30, J31, J40, J41;Klinkenbuchse 3,5 mm mono;Thonkiconn PJ398SM
+1;J1;Wannenstecker 2×5, Eurorack;+ Eurorack-Kabel 10/16
+1;J2;Wannenstecker 2×6;+ Flachkabel 12-pol., max. 30 cm
+1;JP1;Stiftleiste 1×2 + Jumper;
+3;—;IC-Fassungen;2× DIP-14, 1× DIP-8
+2;—;Buchsenleisten für M1/M2;Länge nach Breakout
+1;—;Lochrasterplatine 100 × 80 mm, 2,54 mm;+ Silberdraht, Litze

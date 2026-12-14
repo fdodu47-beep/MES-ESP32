@@ -53,8 +53,10 @@ Items in priorities 2 and 3 are suggestions.
 - [ ] **CV/gate (optional, for analogue gear and Eurorack)**
   - Simple first stage: clock/gate in and out (GPIO via transistor/voltage divider), so the sequencer can follow or
     drive external gear.
-  - Full stage: 2 × CV out (pitch 1 V/oct, modulation) with an MCP4728 DAC and an op-amp, ±12 V via a small DC/DC
-    converter, one-time calibration; 2 × CV in with an ADS1115 ADC and input protection (±10 V to 0–3.3 V).
+  - Full stage as an add-on board (draft: [docs/CV-GATE.md](docs/CV-GATE.md)): 4 × CV out with MCP4728 and TL074
+    (CV 1/2 0–10 V for pitch 1 V/oct, CV 3/4 ±5 V), 4 × gate out (GPIO4–7), 2 × CV in ±10 V with ADS1115,
+    2 × gate in (GPIO15/16); powered via USB with a DC/DC converter or Eurorack ±12 V; built on perfboard, one-time
+    calibration with multiturn trimmers.
   - Firmware: CV/gate as sources and destinations in the modular engine, sequencer and arpeggiator on the CV/gate
     outputs, external clock for the sequencer.
   - 3.5 mm mono jacks (Eurorack standard), clearly labelled to avoid confusion with TRS MIDI jacks.

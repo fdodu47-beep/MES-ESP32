@@ -55,9 +55,10 @@ Punkte in Priorität 2 und 3 sind Vorschläge.
 - [ ] **CV/Gate (optional, für analoge Geräte und Eurorack)**
   - Einfache erste Stufe: Clock/Gate ein und aus (GPIO über Transistor bzw. Spannungsteiler), damit der Sequencer
     externen Geräten folgen oder sie antreiben kann.
-  - Vollausbau: 2 × CV-Ausgang (Tonhöhe 1 V/Oktave, Modulation) mit DAC MCP4728 und Operationsverstärker, ±12 V über
-    einen kleinen DC/DC-Wandler, einmaliger Abgleich; 2 × CV-Eingang mit ADC ADS1115 und Schutzschaltung (±10 V auf
-    0–3,3 V).
+  - Vollausbau als Zusatzplatine (Entwurf: [docs/CV-GATE.de.md](docs/CV-GATE.de.md)): 4 × CV-Ausgang mit MCP4728 und
+    TL074 (CV 1/2 0–10 V für Tonhöhe 1 V/Oktave, CV 3/4 ±5 V), 4 × Gate-Ausgang (GPIO4–7), 2 × CV-Eingang ±10 V mit
+    ADS1115, 2 × Gate-Eingang (GPIO15/16); Versorgung über USB mit DC/DC-Wandler oder Eurorack ±12 V; Aufbau auf
+    Lochraster, einmaliger Abgleich mit Spindeltrimmern.
   - Firmware: CV/Gate als Quellen und Ziele in der Modular-Engine, Sequencer und Arpeggiator auf den CV/Gate-Ausgängen,
     externer Takt für den Sequencer.
   - 3,5-mm-Mono-Klinken (Eurorack-Standard), deutlich beschriftet, damit sie nicht mit TRS-MIDI-Buchsen verwechselt
