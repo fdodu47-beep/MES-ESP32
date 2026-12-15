@@ -2,7 +2,7 @@
 
 [Deutsch](ROADMAP.de.md) · **English**
 
-As of: 2026-12-14 · current version: 0.19.0
+As of: 2026-12-15 · current version: 0.21.0
 
 Planned features, grouped by benefit. The order within each priority is a suggestion.
 Finished items are ticked and marked with the version in which they were implemented.
@@ -87,6 +87,16 @@ Items in priorities 2 and 3 are suggestions.
   the third generation, shared key from the leader, settings in the web interface (0.19.0, ESP32-S3).
   Next: a start impulse from the leader (generative seed without a played note), density limit per bar, answers
   with their own engine or preset per device, test with three devices.
+- [ ] **MIDI over Wi-Fi (network MIDI, RTP-MIDI)**
+  The MES appears as a network MIDI device: notes, CC, clock and SysEx over Wi-Fi instead of or alongside the USB
+  cable. Built into some operating systems, on others a free RTP-MIDI driver is needed; discovery via mDNS. The data rate
+  is tiny and the latency usually a few milliseconds. Fits MES-Swarm (devices in the same network, also with a
+  router or for the MES pro, where ESP-NOW may not be available). Optional, can be switched off in the web interface.
+- [ ] **Audio over Wi-Fi (experimental, can be switched off, for testing)**
+  Stream the synth output to the computer over Wi-Fi, as an addition to USB audio, not a replacement. Expect 20–50 ms
+  of buffer because Wi-Fi fluctuates – too slow for live playing, but useful for listening along or recording.
+  The radio costs CPU time that is already tight on the MES mini (risk of dropouts again); focus is therefore the
+  MES pro. First step: test latency, dropouts and CPU load on both boards, then decide whether it stays.
 - [ ] **MES as a controller for VCV Rack**
   Stage 1: controller mode, 8 encoders send MIDI CC 16–31 on channel 16 (mapping in VCV with MIDI-Map).
   Stage 2: module "MES Bridge" in the DoeKlong VCV plugin with SysEx feedback for the display.
