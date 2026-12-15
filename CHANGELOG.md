@@ -8,6 +8,13 @@ The current version number is in the file `VERSION`. It is built into the firmwa
 Scheme: **major.minor.patch**. New features increase the middle number, pure bug fixes the last one.
 The major number stays 0 until the hardware (panel, enclosure) is fully built and tested.
 
+## Unreleased
+- **English and German texts aligned:** the English documents now match the German ones in content (changelog
+  0.10.0–0.12.0, README, INSTALL, FEATURES, BASEBOARD, MIDI, shopping list); the German README now also mentions
+  `POST /api/ota`. Version stamps in README, FEATURES and ROADMAP updated to 0.26.0.
+- **Web interface:** three texts that stayed German in the English interface are translated (checksum field,
+  "Control 1–3" for unassigned modular knobs, "Also load the matching sound when loading").
+
 ## 0.26.0 – 2026-12-15
 - **MES-Swarm and swarm music on the MES pro (ESP32-P4):** the P4's Wi-Fi runs through the ESP32-C6 with esp_hosted, which does not pass ESP-NOW through. The swarm therefore also runs over **UDP in the shared Wi-Fi network** (port 47460): HELLO, BYE and PANIC as broadcast, everything else directly to each device (routers hold back broadcasts until the next beacon, direct packets not).
   - The MES mini sends on both ESP-NOW and UDP when it has a network; duplicate packets are dropped. So MES mini and MES pro play in the same swarm.
@@ -132,36 +139,40 @@ The major number stays 0 until the hardware (panel, enclosure) is fully built an
     a random value per note and a sixteenth-note clock that follows the sequencer tempo or MIDI clock.
   - Patches are ordinary presets: save, export, share, MIDI learn, arpeggiator and layer/split all work.
   - The voice count adapts to the patch size (up to 6 voices) so that large patches do not overload the device.
-- **Rack view in the web interface:** module cards with type and input selection, cables drawn between the jacks,
-  controls with the right names and units for each module type, load per module and voices for the patch.
+- **Rack view in the web interface:**
+  - Module cards with type and input selection, cables between the jacks.
+  - Controls with the right names and units for each module type.
+  - Display of the load per module and the voices for the patch.
 - **128 factory patches** (16 hand-made, e.g. West Coast Fold, Karplus Pluck, Random Melody, Clock Arp, Ring Bell,
   plus 112 generated) and **128 matching patterns**.
 - Random sound (🎲) on the Modular engine keeps the patching and only changes the controls.
+- **Web interface layout:**
+  - The engine is chosen from a list in the header (no longer on each engine page).
+  - Synth, arpeggiator & play aids and sequencer are separate views with tabs.
+  - ↗ opens the current view in its own window (e.g. the sequencer on a second screen); all windows stay in sync.
+  - The keyboard stays visible in every view.
 - Control panel: three pages for the modular controls.
 - PC test `test/mod_test.c` checks every module type with every kind of input.
-- **Web interface layout:** the engine is chosen from a list in the header (no longer on each engine page). Synth,
-  arpeggiator & play aids and sequencer are separate views with tabs; ↗ opens the current view in its own window
-  (e.g. the sequencer on a second screen); all windows stay in sync. The keyboard stays visible in every view.
-- **Web interface layout:** the engine is chosen from a list in the header (no longer on each engine page). Synth,
-  arpeggiator & play aids and sequencer are separate views with tabs; ↗ opens the current view in its own window
-  (e.g. the sequencer on a second screen); all windows stay in sync. The keyboard stays visible in every view.
 
 ## 0.11.0 – 2026-12-04
 **Musical**
-- **Sequencer with 32 steps:** length 1–32, the grid shows steps 1–16 or 17–32 and follows the playhead.
-- **Per-step velocity, probability and ratchets:** three new rows under Accent/Tie. Click cycles through values,
-  mouse wheel fine-tunes, double-click resets. Ratchets repeat the step 2–4 times; probability lets a step play only
-  sometimes.
+- **Sequencer with 32 steps:** length 1–32. The grid shows steps 1–16 or 17–32 and follows the playhead.
+- **Per-step velocity, probability and ratchets:** three new rows under Accent/Tie.
+  - Click cycles through values, the mouse wheel fine-tunes, a double-click resets.
+  - Ratchets repeat the step 2–4 times.
+  - With probability a step plays only sometimes.
 - **Pattern chains:** "Then" picks the next pattern and "×" the number of repeats; the change happens exactly at the
   end of the cycle. "Switch at the end" also queues a manually chosen pattern while the sequencer runs.
-- **Arpeggiator for all engines:** up, down, up/down, random, as played, chord; 1/4 to 1/32 including triplets;
-  1–4 octaves, gate, latch. Follows the sequencer tempo or the MIDI clock and also arpeggiates sequencer chords.
-- **Layer and split:** a second sound (any preset of another engine) stacked on top or on the left of a split
-  point, with its own octave and level. Needs roughly twice the processing time.
+- **Arpeggiator for all engines:**
+  - Modes: up, down, up/down, random, as played, chord.
+  - Rates 1/4 to 1/32 with triplets, 1–4 octaves, gate and latch.
+  - Follows the sequencer tempo or the MIDI clock and also arpeggiates chords from the sequencer.
+- **Layer and split:** a second sound (any preset of another engine) is stacked on top or sits left of the split
+  point. It has its own octave and level and needs roughly twice the processing time.
 - **MIDI learn:** switch on, click a control, move a knob on your controller. Assignments are stored and shown as a
   list in the Play aids card, where you can remove them.
-- **Notes as MIDI to the computer:** sequencer and arpeggiator notes can be sent over USB MIDI to record them in
-  the DAW.
+- **Notes as MIDI to the computer:** notes from the sequencer and arpeggiator can optionally be sent to the DAW
+  over USB MIDI.
 - Factory drum patterns now have hi-hat dynamics, ghost notes and ratchets (trap hats, fills); some patterns
   are 32 steps long with a variation in the second bar.
 
@@ -172,7 +183,7 @@ The major number stays 0 until the hardware (panel, enclosure) is fully built an
 - German factory sound names are now English (e.g. "Kirchenglocke" → "Church Bell", "Orgel" → "Organ").
 
 **Safety for updates over Wi-Fi**
-- **SHA-256 checksum:** GitHub publishes `SHA256SUMS.txt`, and the checksum is also in `VERSION.txt`. The web interface
+- **SHA-256 checksum:** GitHub publishes `SHA256SUMS.txt` (also in `VERSION.txt`). The web interface
   checks downloads against it, shows the checksum of a chosen file and can compare it with one you paste in.
   The synth computes SHA-256 while receiving and only activates the firmware if it matches.
 - Only MES firmware for the ESP32-S3 with a built-in checksum is accepted; a warning is shown for older versions.
@@ -209,7 +220,8 @@ The major number stays 0 until the hardware (panel, enclosure) is fully built an
   Wi-Fi are kept. **Once**, this version has to be flashed by cable (new partition table).
 - **English interface:** language selection under ⚙ (default follows the browser language); all texts, control names,
   switches and messages are translated. English documents: `README.md`, `FEATURES.md`, `ROADMAP.md`,
-  `CHANGELOG.md`, `QUICKSTART.md` (today `INSTALL.md`).
+  `CHANGELOG.md`, `QUICKSTART.md` (today `INSTALL.md`; English has been the main language since 0.10.1, the German
+  versions are named `*.de.md`).
 - **Audio demo** `docs/MES-demo-sounds.mp3` renewed: four factory patterns with their sound per engine.
 - The build additionally puts `esp32_usb_synth.bin` (for the update over Wi-Fi) on branch `firmware`.
 
@@ -262,7 +274,8 @@ The major number stays 0 until the hardware (panel, enclosure) is fully built an
 - **New load display** in the header (CPU, peak, dropouts); boot log every 2 s with the same values.
 
 ## 0.7.1 – 2026-12-03
-- Quick start guide for the ESP32-S3 DevKitC-1 N16R8 (flashing, first start, Wi-Fi, MIDI, troubleshooting).
+- `LOSLEGEN.md` (today `INSTALL.md`/`INSTALL.de.md`): quick start guide for the ESP32-S3 DevKitC-1 N16R8 (flashing,
+  first start, Wi-Fi, MIDI, troubleshooting).
 - The build additionally puts the finished firmware on branch `firmware`.
 
 ## 0.7.0 – 2026-12-02

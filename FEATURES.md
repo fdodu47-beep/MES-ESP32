@@ -2,7 +2,7 @@
 
 [Deutsch](FEATURES.de.md) · **English**
 
-As of: 2026-12-15 · Version 0.25.0
+As of: 2026-12-15 · Version 0.26.0
 
 Synthesizer on the ESP32-S3 with fourteen switchable sound engines, USB audio, USB MIDI and a web interface over Wi-Fi.
 What changed when is in `CHANGELOG.md`; what is planned is in `ROADMAP.md`. Technical details of each engine are
@@ -36,7 +36,7 @@ in `README.md`.
 |---|---|
 | **USB audio** | UAC2 sound card (48 kHz, 16 bit, stereo), appears as recording source "MES"; driverless on Windows, macOS and Linux. |
 | **USB MIDI** | Notes, velocity, pitch bend, mod wheel, sustain, CCs for all controls, MIDI learn, Bank Select (CC 0) + Program Change, MIDI clock/start/stop; sequencer and arpeggiator notes can be sent to the computer. |
-| **Web interface** | Over Wi-Fi (own access point "MES-XXXX" or home network, http://mes-xxxx.local or http://mes.local; XXXX = device ID from the MAC address): a panel per engine, engine and preset choice in the header, separate views for synth, effects, arpeggiator & play aids and sequencer (each can be opened in its own window), presets, sequencer, keyboard (also via computer keyboard). English (default) or German (⚙). |
+| **Web interface** | Over Wi-Fi (own access point "MES-XXXX" or home network, http://mes-xxxx.local or http://mes.local; XXXX = device ID from the MAC address): a panel per engine, engine and preset choice in the header, separate views for synth, effects, arpeggiator & play aids and sequencer (each can be opened in its own window), presets, sequencer, keyboard (also via computer keyboard). English (default) or German (⚙ → Language / Sprache). |
 | **Firmware update over Wi-Fi** | Update check on GitHub and installation directly from the web interface or from a file; two app partitions, if anything fails the previous firmware keeps running; SHA-256 check, only MES firmware for the matching chip (ESP32-S3 or ESP32-P4), automatic backup beforehand, trial run with automatic rollback; presets, patterns and Wi-Fi are kept. |
 | **Control panel (optional)** | M5Stack 8Encoder and 1.3" ST7789 display, detected automatically at start-up. High-contrast display with a large view of the knob being turned; colours can be inverted from the web interface. Boot screen with the DoeKlong logo and the firmware version. |
 | **MES-Swarm** | Several MES devices over radio (ESP-NOW without router, or UDP in the shared Wi-Fi) on a shared clock: the leader sets tempo, start/stop and position, spreads live notes (round robin, layer, split) and can control preset, pattern and controls of the followers. MES mini (ESP-NOW and UDP) and MES pro (UDP, from 0.26.0). |

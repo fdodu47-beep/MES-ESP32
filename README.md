@@ -4,7 +4,7 @@
 
 [Deutsch](README.de.md) · **English**
 
-Version **0.25.0** (see `VERSION`) · Features: `FEATURES.md` · Changes: `CHANGELOG.md` · Plans: `ROADMAP.md` · Installation: `INSTALL.md` · Shopping list: `docs/SHOPPING.md` · Firmware download: [Releases](https://github.com/fdodu47-beep/MES-ESP32/releases/latest) · Audio demo: `docs/MES-demo-sounds.mp3` (four factory patterns with their sound per engine, rendered with `test/demo_sounds.c`) · Demo songs: ⚙ Settings → Demo (see [Demo songs](#demo-songs))
+Version **0.26.0** (see `VERSION`) · Features: `FEATURES.md` · Changes: `CHANGELOG.md` · Plans: `ROADMAP.md` · Installation: `INSTALL.md` · Shopping list: `docs/SHOPPING.md` · Firmware download: [Releases](https://github.com/fdodu47-beep/MES-ESP32/releases/latest) · Audio demo: `docs/MES-demo-sounds.mp3` (four factory patterns with their sound per engine, rendered with `test/demo_sounds.c`) · Demo songs: ⚙ Settings → Demo (see [Demo songs](#demo-songs))
 
 **MES** is a synthesizer with **fourteen switchable sound engines** for the **ESP32-S3**:
 
@@ -16,7 +16,7 @@ Version **0.25.0** (see `VERSION`) · Features: `FEATURES.md` · Changes: `CHANG
 - **Step sequencer in the device:** up to 32 steps, chords, accent and tie (= slide for mono engines), velocity, probability and ratchets per step, pattern chains, swing, synchronised to the DAW via MIDI clock. **128 patterns per engine**, all filled with factory patterns that suit the engine's sound (bass lines, arpeggios, chords, pads, melodies, drum grooves, drones …). Drum view with instrument names.
 - **Modular engine:** patch up to 8 modules with cables in the web interface; patches are ordinary presets (save, export, share), 128 factory patches.
 - **Play aids:** arpeggiator for all engines, layer/split with a second engine, MIDI learn, sequencer/arpeggiator notes as MIDI to the DAW, preset browser with categories and favourites, random sound and variation.
-- **Web interface over Wi-Fi:** a panel per engine, preset and pattern banks, sequencer grid, keyboard, Wi-Fi settings, load display and performance log, **English (default) or German**. A **preview without device** with the real sound is available as an HTML file (see below).
+- **Web interface over Wi-Fi:** a panel per engine, preset and pattern banks, sequencer grid, keyboard, Wi-Fi settings, load display and performance log, **English (default) or German** (⚙ → Language / Sprache). A **preview without device** with the real sound is available as an HTML file (see below).
 - **Firmware update over Wi-Fi:** install new firmware right from the web interface, with update check on GitHub. Presets, patterns and Wi-Fi are kept.
 - No driver needed on Windows 10/11, macOS and Linux.
 
@@ -161,9 +161,9 @@ A **sloped console enclosure** is ideal for the synth, the 8Encoder and the disp
 | Teko 104.9 (series PULT) | 215 × 130 × 77/40 mm, black | same size, black: looks good for a synth | approx. €14 |
 | Teko 362.8 | 161 × 97 × 61/39 mm | compact but tight: the 8Encoder (128 mm) fills almost the whole width | €7–8 |
 
-Sources (Germany/Europe): Reichelt, Conrad/Völkner, Bürklin, TME, SOS electronic.
+Sources (Germany/Europe): Reichelt (Teko 362/363, cheapest if you are ordering there anyway), Conrad/Völkner, Bürklin (also the black 104.9), TME, SOS electronic.
 
-Alternative: a **3D-printed console enclosure** of about 180 × 95 mm, 32 mm high at the front and 58 mm at the back, 12° slope. Print it yourself, at a makerspace or via a printing service (approx. €10–25). The most elegant option is a front panel made as a black PCB with white silkscreen.
+Alternative: a **3D-printed console enclosure** of about 180 × 95 mm, 32 mm high at the front and 58 mm at the back, 12° slope. Print it yourself, at a makerspace or via a printing service (JLC3DP, Craftcloud; approx. €10–25). The most elegant option is a front panel made as a black PCB with white silkscreen (e.g. JLCPCB).
 
 ### 3D-printed case (STL)
 

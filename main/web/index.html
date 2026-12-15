@@ -671,7 +671,7 @@ const EN={
 'Lage':'Register','Tonart (gibt der Leiter vor)':'Key (set by the leader)','Dur':'Major','Moll':'Minor','Pentatonik Dur':'Major pentatonic','Pentatonik Moll':'Minor pentatonic','Chromatisch':'Chromatic',
 'Jedes Gerät meldet die Noten, die es spielt (Sequencer, Arpeggiator, Klaviatur, MIDI). Geräte mit eingeschalteter Antwort spielen darauf eine eigene Stimme, im Raster des gemeinsamen Takts, wenn der Sequencer läuft. Antworten werden ebenfalls gemeldet; „Antwortketten“ legt fest, wie weit das weitergeht. Mit Wahrscheinlichkeit unter 100 % bleibt Platz für Pausen.':'Every device reports the notes it plays (sequencer, arpeggiator, keyboard, MIDI). Devices with answering switched on play their own voice in response, on the grid of the shared clock when the sequencer is running. Answers are reported too; “Answer chains” sets how far this goes. A probability below 100 % leaves room for rests.','Aufzeichnen (jede Sekunde CPU, Reserve, Stimmen, Engine, Preset)':'Record (CPU, reserve, voices, engine, preset every second)',
 'Aus. Das Protokoll bleibt nur in diesem Browser-Tab und wird erst beim Herunterladen als Datei gespeichert.':'Off. The log stays in this browser tab and is only saved as a file when you download it.',
-'Interne Effekte':'Internal effects','Allgemein':'General','Leistung':'Performance','Bedienung':'Controls','Hall-Qualität':'Reverb quality','Sparsam':'Economy','Stimmen':'Voices','2 – hohe Qualität':'2 – high quality','1 – Mono, hohe Qualität':'1 – mono, high quality',
+'Interne Effekte':'Internal effects','optional: Prüfsumme aus SHA256SUMS.txt':'optional: checksum from SHA256SUMS.txt','Allgemein':'General','Leistung':'Performance','Bedienung':'Controls','Hall-Qualität':'Reverb quality','Sparsam':'Economy','Stimmen':'Voices','2 – hohe Qualität':'2 – high quality','1 – Mono, hohe Qualität':'1 – mono, high quality',
 'Sparsam rechnet den Hall mit halber Abtastrate: etwa 40 % weniger Rechenzeit für den Hall, etwas weniger Höhen im Nachhall. Gilt für das Gerät, nicht je Preset.':'Economy computes the reverb at half the sample rate: about 40 % less CPU time for the reverb, slightly fewer highs in the tail. Applies to the device, not per preset.',
 'Begrenzt die Stimmen aller Engines. Bei 1 oder 2 Stimmen rechnen Poly VA und FM mit doppelter Abtastrate (weniger Aliasing) und Poly DCO mit dem vollen Kaskadenfilter wie die Mono-Engines.':'Limits the voices of all engines. With 1 or 2 voices Poly VA and FM run at double sample rate (less aliasing) and Poly DCO uses the full ladder filter like the mono engines.',
 'Chorus, Delay und Hall ausschalten (für externe Effektgeräte)':'Switch off chorus, delay and reverb (for external effects units)',
@@ -709,7 +709,7 @@ const EN={
 'Alle Töne im Pattern löschen?':'Clear all notes in the pattern?','WLAN-Zugang löschen und im Access-Point-Modus neu starten?':'Delete the Wi-Fi credentials and restart in access point mode?',
 /* Sequencer und Klaviatur */
 'Sequencer':'Sequencer','▶ Start':'▶ Start','■ Stop':'■ Stop','Tempo':'Tempo','BPM':'BPM','Swing':'Swing','Gate':'Gate','Länge':'Length','Grundton':'Root note',
-'Pattern':'Pattern','mit Sound':'with sound','Beim Laden auch den passenden Sound laden':'Also load the matching sound','MIDI-Clock':'MIDI clock',
+'Pattern':'Pattern','mit Sound':'with sound','Beim Laden auch den passenden Sound laden':'Also load the matching sound when loading','MIDI-Clock':'MIDI clock',
 'Klicken oder ziehen setzt Töne (auch Akkorde). A = Accent (lauter), T = Tie (Ton hält in den nächsten Schritt; bei einem anderen Ton gleiten Mono-Engines hinüber = Slide). Vel = Anschlagstärke, % = Wahrscheinlichkeit, × = Ratchet (Wiederholungen im Schritt): klicken schaltet weiter, Mausrad stellt fein ein, Doppelklick setzt zurück. Startet auch über MIDI-Start/Clock aus der DAW.':
  'Click or drag to set notes (chords too). A = accent (louder), T = tie (the note holds into the next step; with a different note, mono engines glide = slide). Vel = velocity, % = probability, × = ratchet (repeats within the step): click to cycle, mouse wheel for fine steps, double-click to reset. Also starts via MIDI start/clock from the DAW.',
 'Okt −':'Oct −','Okt +':'Oct +','Velocity':'Velocity','Tastatur: A W S E D F T G Z H U J K O L':'Keyboard: A W S E D F T G Z H U J K O L (QWERTZ)',
@@ -819,7 +819,7 @@ const EN_RX=[
  [/^(\d+): leer$/,'$1: empty'],[/^Schritt (\d+) von (\d+): (.*)$/,(m,a,b,r)=>`Step ${a} of ${b}: `+r.replace('Leerlauf','idle').replace('Akkord','chord').replace('Sequencer','sequencer')],[/^(\d+)  – leer –$/,'$1  – empty –'],[/^Bank (\d+): (.*)$/,'Bank $1: $2'],
  [/^Pattern auf Platz (\d+) gespeichert(.*)$/,(m,n,r)=>`Pattern saved to slot ${n}`+r.replace('(nur in der Vorschau)','(preview only)')],
  [/^Preset auf Platz (\d+) gespeichert(.*)$/,(m,n,r)=>`Preset saved to slot ${n}`+r.replace('(nur in der Vorschau)','(preview only)')],
- [/^Speicherplatz (\d+) ist leer$/,'Slot $1 is empty'],[/^⚠ (.*)$/,(m,r)=>'⚠ '+tr(r)],
+ [/^Speicherplatz (\d+) ist leer$/,'Slot $1 is empty'],[/^Regler (\d+)$/,'Control $1'],[/^⚠ (.*)$/,(m,r)=>'⚠ '+tr(r)],
  [/^H(-?\d)$/,'B$1'],[/^(\d+(?:[.,]\d+)?) Okt$/,'$1 oct'],[/^([+-]?\d+(?:[.,]\d+)?) Okt$/,'$1 oct'],
 ];
 function tr(s){

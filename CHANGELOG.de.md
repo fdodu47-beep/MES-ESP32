@@ -8,6 +8,13 @@ Weboberfläche (Kopfzeile und ⚙ Einstellungen), im Startprotokoll über die CO
 Schema: **Haupt.Neben.Korrektur**. Neue Funktionen erhöhen die mittlere Zahl, reine Fehlerbehebungen die letzte.
 Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die Hauptnummer 0.
 
+## Unveröffentlicht
+- **Englische und deutsche Texte angeglichen:** Die englischen Dokumente entsprechen jetzt inhaltlich den deutschen
+  (Änderungsprotokoll 0.10.0–0.12.0, README, INSTALL, FEATURES, BASEBOARD, MIDI, Einkaufsliste); die deutsche README
+  nennt jetzt auch `POST /api/ota`. Versionsangaben in README, FEATURES und ROADMAP auf 0.26.0 gebracht.
+- **Weboberfläche:** Drei Texte, die in der englischen Oberfläche deutsch blieben, sind übersetzt (Prüfsummenfeld,
+  „Regler 1–3“ bei nicht belegten Modular-Reglern, „Beim Laden auch den passenden Sound laden“).
+
 ## 0.26.0 – 15.12.2026
 - **MES-Swarm und Schwarm-Musik auf dem MES pro (ESP32-P4):** Das WLAN des P4 läuft über den ESP32-C6 mit esp_hosted, das kein ESP-NOW durchreicht. Der Verbund läuft deshalb zusätzlich über **UDP im gemeinsamen WLAN** (Port 47460): HELLO, BYE und PANIC als Rundsendung, alles andere direkt an jedes Gerät (Router halten Rundsendungen bis zum nächsten Beacon zurück, direkte Pakete nicht).
   - Der MES mini sendet über ESP-NOW und UDP, wenn er ein Netz hat; doppelte Pakete fallen heraus. So spielen MES mini und MES pro im selben Schwarm.
@@ -172,7 +179,8 @@ Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die 
   32 Schritte lang und variieren im zweiten Takt.
 
 **Bedienkomfort**
-- **Preset-Browser** (☰): alle Presets mit Suche, Kategorien und Favoriten (★, im Browser gespeichert).
+- **Preset-Browser** (☰): alle 1664 Presets mit Suche, Kategorien (Bass, Lead, Pad, Keys, Pluck, Glocken, Streicher
+  & Bläser, Orgel, Akkorde, Drums, FX, Ambient …) und Favoriten (★, im Browser gespeichert).
 - **Zufallsklang (🎲) und Variation (≈)** für die aktive Engine; Effekte und Master bleiben.
 - Die deutschen Werksklang-Namen sind jetzt englisch (z. B. „Kirchenglocke“ → „Church Bell“, „Orgel“ → „Organ“).
 

@@ -139,7 +139,7 @@ Only if the modules need more current than the MCU board can supply. Feeds the m
 
 ![Suggested layout](baseboard/perfboard.svg)
 
-- S3 on the left on two 1×22 female headers, USB ports towards the top edge. Measure the row spacing on your board before soldering; the diymore clones partly differ from the original.
+- S3 on the left on two 1×22 female headers, USB ports towards the top edge (cables come from above). Measure the row spacing on your board before soldering; the diymore clones partly differ from the original.
 - J_P4 next to it. Bus lines run in wire-wrap or enamelled wire from the S3 header to J_P4 and on to the module connector.
 - Module connectors on the right, power block at the bottom, silver-wire rails for 5V, 3V3 and GND.
 - Four 3.2 mm holes for M3 standoffs; matches the threaded inserts in the case later.

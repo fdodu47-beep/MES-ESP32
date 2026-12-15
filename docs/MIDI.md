@@ -136,7 +136,7 @@ Text version (component side):
   K    J2   ·  R1   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·    IN4
 ```
 
-`XX` = track cut. In rows H, I and J the input net is left of the cut, the optocoupler's output net is right of it.
+`XX` = track cut (break the copper strip). In rows H, I and J the input net is left of the cut, the optocoupler's output net is right of it.
 
 ### 5.1 Track cuts (solder side)
 
