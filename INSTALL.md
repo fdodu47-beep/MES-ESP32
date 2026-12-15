@@ -56,7 +56,7 @@ Flashing by cable (step 1), however, always erases the entire memory. Back up fi
 
 ## Language
 
-The interface is in English by default. Under **⚙ Settings → Language / Sprache** it can be switched to German.
+The interface is in English by default. Under **⚙ Settings → Language / Sprache** switch it to **Deutsch**; the browser remembers the choice.
 
 ## Checking performance
 

@@ -10,7 +10,7 @@ checked offer.
 
 | Part | Purpose | Source | Price |
 |---|---|---|---|
-| ESP32-S3-DevKitC-1 N16R8 | the heart of the synth | – | approx. €8–15 |
+| ESP32-S3-DevKitC-1 N16R8 | the heart of the synth | already on hand (diymore, 3 pieces) | – |
 | USB-C data cable | audio and MIDI to the computer | – | – |
 
 ## 2. Control panel (supported by the firmware)
@@ -36,7 +36,7 @@ The Waveshare display measures 50 × 35 mm with a 27.72 × 27.72 mm active area 
 | Part | Purpose | Source | Price |
 |---|---|---|---|
 | Perfboard approx. 100 × 70 mm | carrier for the board and wiring | Berrybase, Reichelt | approx. €2–4 |
-| Female headers 2.54 mm | make the board pluggable | Berrybase, Reichelt | approx. €2 |
+| Female headers 2.54 mm (2 × 22-pin or by the metre) | make the board pluggable | Berrybase, Reichelt | approx. €2 |
 | M3 heat-set inserts (100 pcs) | threads in 3D-printed parts | [RS Components (RS PRO)](https://de.rs-online.com/web/p/gewindeeinsatze/2065491) | €9.38 |
 | Screw assortment M2/M2.5/M3 with standoffs | display, perfboard, lid | hardware store, Amazon | approx. €10–15 |
 | Self-adhesive rubber feet | non-slip | hardware store, Amazon | approx. €3–5 |

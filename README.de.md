@@ -4,7 +4,7 @@
 
 **Deutsch** · [English](README.md)
 
-Version **0.25.0** (siehe `VERSION`) · Funktionen: `FEATURES.de.md` · Änderungen: `CHANGELOG.de.md` · Pläne: `ROADMAP.de.md` · Installation: `INSTALL.de.md` · Einkaufsliste: `docs/SHOPPING.de.md` · Firmware-Download: [Releases](https://github.com/fdodu47-beep/MES-ESP32/releases/latest) · Hörprobe: `docs/MES-demo-sounds.mp3` (je Engine 4 Werks-Patterns mit ihrem Sound, erzeugt mit `test/demo_sounds.c`) · Demo-Songs: ⚙ Einstellungen → Demo (siehe [Demo-Songs](#demo-songs))
+Version **0.26.0** (siehe `VERSION`) · Funktionen: `FEATURES.de.md` · Änderungen: `CHANGELOG.de.md` · Pläne: `ROADMAP.de.md` · Installation: `INSTALL.de.md` · Einkaufsliste: `docs/SHOPPING.de.md` · Firmware-Download: [Releases](https://github.com/fdodu47-beep/MES-ESP32/releases/latest) · Hörprobe: `docs/MES-demo-sounds.mp3` (je Engine 4 Werks-Patterns mit ihrem Sound, erzeugt mit `test/demo_sounds.c`) · Demo-Songs: ⚙ Einstellungen → Demo (siehe [Demo-Songs](#demo-songs))
 
 **MES** ist ein Synthesizer mit **vierzehn umschaltbaren Klangerzeugungen** für den **ESP32-S3**:
 
@@ -417,7 +417,7 @@ Omni (alle Kanäle). Die CC-Nummer steht in der Oberfläche auch neben jedem Reg
 
 ## WebSocket-Protokoll
 
-Die Oberfläche spricht über `ws://<gerät>/ws` mit einfachen Textzeilen. Damit kannst du auch eigene Steuerprogramme schreiben (Beschreibung am Anfang von `main/web_server.c`). `GET /api/state` liefert alle Parameter, Presets und den WLAN-Status als JSON.
+Die Oberfläche spricht über `ws://<gerät>/ws` mit einfachen Textzeilen. Damit kannst du auch eigene Steuerprogramme schreiben (Beschreibung am Anfang von `main/web_server.c`). `GET /api/state` liefert alle Parameter, Presets und den WLAN-Status als JSON; `POST /api/ota` nimmt ein Firmware-Update entgegen.
 
 ## Projektstruktur
 
