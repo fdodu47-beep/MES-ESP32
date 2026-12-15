@@ -122,6 +122,15 @@ Items in priorities 2 and 3 are suggestions.
   `doeklong-common` as a submodule. Specification: [docs/specs/engine-package.md](docs/specs/engine-package.md).
 - [ ] **Audio extension MES pro**
   Line out (PCM5102A) and line in (PCM1808) on the P4: [docs/AUDIO-EXTENSION.md](docs/AUDIO-EXTENSION.md).
+- [ ] **MES Rack: box with plug-in ESP32 compute cards** (low priority, concept: [docs/RACK.md](docs/RACK.md))
+  Main card with USB, web interface, sequencer and mixer, plus slots for compute cards (each card renders whole tracks,
+  voices or one effect, never inside a voice) and expansion cards (MIDI, audio, controls, CV/gate).
+  Audio as an I2S TDM chain with a shared clock, control over SPI using MES-Swarm packets. Staged plan, each step only
+  after approval:
+  1. Spread voices onto S3 core 0 as well and measure the MES pro with the performance test.
+  2. I2S driver with TDM (also needed for the MES pro audio extension).
+  3. Cable test with two S3 boards: clock, latency under 3 ms, 0 dropouts in one hour, note offset under 1 sample.
+  4. If successful: "Rack" spec in doeklong-common, then draw the backplane and cards.
 
 ## Hardware extensions – drafts
 
@@ -131,6 +140,7 @@ Items in priorities 2 and 3 are suggestions.
 | [docs/MIDI.md](docs/MIDI.md) | MIDI in/out as DIN or TRS (3.3 V) |
 | [docs/CV-GATE.md](docs/CV-GATE.md) | CV/gate module: 4 CV out, 4 gate out, 2 CV in, 2 gate in |
 | [docs/AUDIO-EXTENSION.md](docs/AUDIO-EXTENSION.md) | Line out and line in for MES pro (ESP32-P4) |
+| [docs/RACK.md](docs/RACK.md) | Concept: box with plug-in ESP32 compute cards (low priority) |
 | [docs/ESP32-P4.md](docs/ESP32-P4.md) | MES on the Waveshare ESP32-P4 4.3" touch board (flashing, testing) |
 | [docs/SHOPPING.md](docs/SHOPPING.md) | Shopping list |
 

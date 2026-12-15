@@ -109,6 +109,7 @@ Die zwei Buchsen haben verschiedene Aufgaben:
 | [docs/MIDI.de.md](docs/MIDI.de.md) | MIDI In/Out als DIN oder TRS (3,3 V) |
 | [docs/CV-GATE.de.md](docs/CV-GATE.de.md) | CV/Gate-Modul: 4 CV out, 4 Gate out, 2 CV in, 2 Gate in |
 | [docs/AUDIO-EXTENSION.de.md](docs/AUDIO-EXTENSION.de.md) | Line-Out und Line-In für MES pro (ESP32-P4) |
+| [docs/RACK.de.md](docs/RACK.de.md) | Konzept: Box mit steckbaren ESP32-Rechenkarten (noch nicht geplant) |
 | [docs/ESP32-P4.de.md](docs/ESP32-P4.de.md) | MES auf dem Waveshare ESP32-P4 4,3"-Touchboard (Flashen, Testen) |
 | [docs/SHOPPING.de.md](docs/SHOPPING.de.md) | Einkaufsliste |
 

@@ -129,6 +129,15 @@ Punkte in Priorität 2 und 3 sind Vorschläge.
   `doeklong-common` als Submodul. Spezifikation: [docs/specs/engine-package.de.md](docs/specs/engine-package.de.md).
 - [ ] **Audio-Erweiterung MES pro**
   Line-Out (PCM5102A) und Line-In (PCM1808) am P4: [docs/AUDIO-EXTENSION.de.md](docs/AUDIO-EXTENSION.de.md).
+- [ ] **MES Rack: Box mit steckbaren ESP32-Rechenkarten** (geringe Priorität, Konzept: [docs/RACK.de.md](docs/RACK.de.md))
+  Hauptkarte mit USB, Weboberfläche, Sequencer und Mischpult, dazu Steckplätze für Rechenkarten (je Karte ganze Spuren,
+  Stimmen oder ein Effekt, nie innerhalb einer Stimme) und Erweiterungskarten (MIDI, Audio, Regler, CV/Gate).
+  Audio als I2S-TDM-Kette mit gemeinsamem Takt, Steuerung per SPI mit den Paketen von MES-Swarm. Vorgehen in Stufen,
+  jede erst nach Freigabe:
+  1. Stimmen zusätzlich auf Kern 0 des S3 verteilen und den MES pro mit dem Leistungstest messen.
+  2. I2S-Treiber mit TDM (wird auch für die Audio-Erweiterung des MES pro gebraucht).
+  3. Kabeltest mit zwei S3: Takt, Latenz unter 3 ms, 0 Aussetzer in einer Stunde, Notenversatz unter 1 Sample.
+  4. Bei Erfolg: Spezifikation „Rack“ in doeklong-common, dann Backplane und Karten zeichnen.
 
 ## Hardware-Erweiterungen – Entwürfe
 
@@ -138,6 +147,7 @@ Punkte in Priorität 2 und 3 sind Vorschläge.
 | [docs/MIDI.de.md](docs/MIDI.de.md) | MIDI In/Out als DIN oder TRS (3,3 V) |
 | [docs/CV-GATE.de.md](docs/CV-GATE.de.md) | CV/Gate-Modul: 4 CV out, 4 Gate out, 2 CV in, 2 Gate in |
 | [docs/AUDIO-EXTENSION.de.md](docs/AUDIO-EXTENSION.de.md) | Line-Out und Line-In für MES pro (ESP32-P4) |
+| [docs/RACK.de.md](docs/RACK.de.md) | Konzept: Box mit steckbaren ESP32-Rechenkarten (geringe Priorität) |
 | [docs/ESP32-P4.de.md](docs/ESP32-P4.de.md) | MES auf dem Waveshare ESP32-P4 4,3"-Touchboard (Flashen, Testen) |
 | [docs/SHOPPING.de.md](docs/SHOPPING.de.md) | Einkaufsliste |
 
