@@ -11,7 +11,7 @@ Eine Box mit steckbaren ESP32-Rechenkarten ist machbar, wenn jede Karte ganze Sp
 - **Firmware:** Jede Rechenkarte läuft mit der normalen MES-Firmware im Modus „Karte“, ohne WLAN, Web und USB. Der Code für Engines, Presets und die Notenverteilung aus MES-Swarm wird weiterverwendet.
 - **Kosten:** etwa 10–15 € je S3-Rechenkarte, eine Grundausstattung mit 3 Rechenkarten, Audio und MIDI liegt bei rund 90–130 € ohne Gehäuse.
 
-**Empfehlung:** Erst zwei billigere Schritte gehen. Erstens den zweiten Kern des S3 für Stimmen nutzen, der heute nur Oberfläche und Netz trägt. Zweitens den MES pro mit dem eingebauten Leistungstest messen. Parallel kann ein Kabeltest mit zwei S3 (Abschnitt „Erster Test“) zeigen, ob Takt, Latenz und Steuerung so funktionieren wie hier geplant. Erst danach lohnt eine eigene Platine.
+**Empfehlung:** Erst zwei billigere Schritte gehen. Erstens auch Stimmen auf den zweiten Kern des S3 verteilen; seit 0.22.0 rechnet er bereits die Effekte. Zweitens den MES pro mit dem eingebauten Leistungstest messen. Parallel kann ein Kabeltest mit zwei S3 (Abschnitt „Erster Test“) zeigen, ob Takt, Latenz und Steuerung so funktionieren wie hier geplant. Erst danach lohnt eine eigene Platine.
 
 ## Aufteilung der Arbeit
 
@@ -116,7 +116,7 @@ Das Rack ist im Kern „MES-Swarm über Draht mit Rückweg für Audio“. Swarm 
 
 **Was eine Rechenkarte gewinnt**
 
-- Kein WLAN, kein Webserver, kein USB: Beide Kerne und fast der ganze interne RAM stehen für Klang bereit. Heute laufen die Engines nur auf Kern 1, Kern 0 trägt Oberfläche und Netz.
+- Kein WLAN, kein Webserver, kein USB: Beide Kerne und fast der ganze interne RAM stehen für Klang bereit. Heute (seit 0.22.0) laufen die Engines auf Kern 1, Kern 0 rechnet die Effekte und trägt Oberfläche und Netz.
 - Mit zwei Render-Tasks (je Kern eine Spur oder die Hälfte der Stimmen) leistet eine Karte grob das Doppelte eines heutigen MES mini. Das ist auch für den MES mini allein interessant.
 - Interne Effekte können auf der Karte bleiben (Hall je Spur) oder auf der Hauptkarte als Summeneffekt laufen, je nach Last.
 

@@ -11,7 +11,7 @@ A box with plug-in ESP32 compute cards is feasible if each card renders whole tr
 - **Firmware:** every compute card runs the normal MES firmware in "card" mode, without Wi-Fi, web and USB. Engines, presets and the note distribution from MES-Swarm are reused.
 - **Cost:** about 10–15 € per S3 compute card; a basic setup with 3 compute cards, audio and MIDI is roughly 90–130 € without enclosure.
 
-**Recommendation:** take two cheaper steps first. One, use the second S3 core for voices; today it only carries UI and networking. Two, measure the MES pro with the built-in performance test. In parallel, a cable test with two S3 boards (section "First test") can show whether clock, latency and control work as planned. A custom PCB is only worth it after that.
+**Recommendation:** take two cheaper steps first. One, spread voices onto the second S3 core as well; since 0.22.0 it already renders the effects. Two, measure the MES pro with the built-in performance test. In parallel, a cable test with two S3 boards (section "First test") can show whether clock, latency and control work as planned. A custom PCB is only worth it after that.
 
 ## Dividing the work
 
@@ -116,7 +116,7 @@ At its core the rack is "MES-Swarm over wire with a return path for audio". Swar
 
 **What a compute card gains**
 
-- No Wi-Fi, no web server, no USB: both cores and almost all internal RAM are free for sound. Today the engines run only on core 1; core 0 carries UI and networking.
+- No Wi-Fi, no web server, no USB: both cores and almost all internal RAM are free for sound. Today (since 0.22.0) the engines run on core 1; core 0 renders the effects and carries UI and networking.
 - With two render tasks (one track per core, or half the voices each) a card delivers roughly twice a current MES mini. That is interesting for the MES mini on its own as well.
 - Internal effects can stay on the card (reverb per track) or run on the main card as master effects, depending on load.
 
