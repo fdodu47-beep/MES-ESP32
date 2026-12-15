@@ -18,6 +18,11 @@ Items in priorities 2 and 3 are suggestions.
   and reverb (0.18.0, stages 0 and 1), automatic performance test (0.20.0), load spikes on Modular/engine change
   removed, faster organ, effects can be switched off, economy reverb, voice limit with quality mode (0.21.0). Next:
   measure 0.21.0 on the board, then stage 2 (fast exp2 approximation for all engines, Poly DCO, Mono 3-OSC and FM).
+  Further savings (ideas from analysing another port, approach only, no code taken over):
+  - do not calculate what cannot be heard (e.g. skip the delay completely when its mix is 0);
+  - calculate slow control values once per block instead of per sample (e.g. expf/powf in Mono 3-OSC);
+  - pre-warm a model when switching, so the first block does not cause a load spike;
+  - put hot loops into internal RAM (IRAM_ATTR) and set optimisation levels per source file.
 - [ ] **Bring up the control panel**
   Connect and test the 8Encoder and the display; open points: steps per detent, display rotation/inversion.
 - [ ] **Build the enclosure** (Teko 363.8)
@@ -50,6 +55,11 @@ Items in priorities 2 and 3 are suggestions.
   sterile. Costs hardly any CPU time, because the offsets are only calculated at note-on or in the slow control rate,
   not per sample. Saved in the preset, 0 % switches it off completely. Most useful for Poly VA, Poly DCO, String
   Machine and Wavetable. Later idea: "voice aging" and fixed voice personalities.
+- [ ] **Macro Osc – more models**
+  New models such as wave terrain, phase distortion, speech, particles and grain cloud. Basis is only the original
+  macro oscillator source under the MIT licence (no code from GPL ports, otherwise the whole firmware would have to
+  be GPL). Needs about 380 KB of flash for wavetables; on the MES mini probably only 2–4 voices for these models.
+  A larger task.
 - [ ] **Audio input**
   1. USB audio input (the synth also appears as a speaker): DAW tracks through the synth's effects and an "Audio In"
      source in the modular engine, plus an envelope follower module. Needs clock-drift compensation between computer

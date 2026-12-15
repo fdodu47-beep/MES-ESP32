@@ -18,6 +18,11 @@ Punkte in Priorität 2 und 3 sind Vorschläge.
   und Hall aufgeteilt (0.18.0, Stufe 0 und 1), automatischer Leistungstest (0.20.0), Lastspitzen bei Modular/Engine-Wechsel
   beseitigt, Orgel schneller, Effekte abschaltbar, Hall „Sparsam“, Stimmenlimit mit Qualitätsstufe (0.21.0). Als Nächstes:
   0.21.0 auf dem Board messen, dann Stufe 2 (schnelle exp2-Näherung für alle Engines, Poly DCO, Mono 3-OSC und FM).
+  Weitere Spartricks (Ideen aus der Analyse eines fremden Ports, nur der Ansatz, kein Code übernommen):
+  - Unhörbares nicht rechnen (z. B. Delay ganz überspringen, wenn sein Anteil 0 ist);
+  - langsame Steuergrößen einmal pro Block statt pro Sample berechnen (z. B. expf/powf in Mono 3-OSC);
+  - ein Modell beim Umschalten vorwärmen, damit der erste Block keine Lastspitze erzeugt;
+  - ständig laufende Schleifen in den internen RAM legen (IRAM_ATTR) und Optimierungsstufen je Quelldatei setzen.
 - [ ] **Bedienpanel in Betrieb nehmen**
   8Encoder und Display anschließen und testen; offene Punkte: Schritte pro Rastung, Display-Drehung/Invertierung.
 - [ ] **Gehäuse aufbauen** (Teko 363.8)
@@ -52,6 +57,11 @@ Punkte in Priorität 2 und 3 sind Vorschläge.
   Notenanschlag oder im langsamen Steuertakt berechnet werden, nicht pro Sample. Im Preset speicherbar, 0 % schaltet
   es ganz ab. Am meisten bringt es bei Poly VA, Poly DCO, String Machine und Wavetable. Spätere Idee: „Voice Aging“
   und feste Stimm-Persönlichkeiten.
+- [ ] **Macro Osc – weitere Modelle**
+  Neue Modelle wie Wave Terrain, Phase Distortion, Sprache, Partikel und Grain Cloud. Grundlage ist nur der
+  Original-Quelltext des Makro-Oszillators unter MIT-Lizenz (kein Code aus GPL-Ports, sonst müsste die ganze Firmware
+  unter GPL stehen). Braucht etwa 380 KB Flash für Wavetables; auf dem MES mini für diese Modelle eher 2–4 Stimmen.
+  Ein größeres Vorhaben.
 - [ ] **Audio-Eingang**
   1. USB-Audio-Eingang (der Synth meldet sich zusätzlich als Lautsprecher): DAW-Spuren durch die Effekte des Synths
      und eine Quelle „Audio In“ in der Modular-Engine, dazu ein Hüllkurvenfolger-Modul. Braucht eine Nachregelung
