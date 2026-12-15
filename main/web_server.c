@@ -683,11 +683,11 @@ static void push_task(void *arg)
             int cpu, peak, res, le, lc, ld, lr; uint32_t ur_tot, ur_last;
             audio_stats(&cpu, &peak, &ur_tot, &ur_last, &res);
             audio_load_pct(&le, &lc, &ld, &lr);
-            snprintf(buf, sizeof(buf), "stat %d %d %d %d %d %" PRIu32 " %" PRIu32 " %d %u %u %" PRIu32 " %d %d %d %d",
+            snprintf(buf, sizeof(buf), "stat %d %d %d %d %d %" PRIu32 " %" PRIu32 " %d %u %u %" PRIu32 " %d %d %d %d %d",
                      synth_active_voices(), usb_is_mounted(), usb_audio_is_streaming(), cpu, peak, ur_tot, ur_last, res,
                      (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
                      (unsigned)(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL) / 1024),
-                     (uint32_t)(esp_timer_get_time() / 1000000), le, lc, ld, lr);
+                     (uint32_t)(esp_timer_get_time() / 1000000), le, lc, ld, lr, audio_fx_core_pct());
             web_broadcast(buf);
         }
     }

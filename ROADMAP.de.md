@@ -16,8 +16,8 @@ Punkte in Priorität 2 und 3 sind Vorschläge.
   Erledigt: Knacken über USB behoben (0.7.2), Lastanzeige (0.7.2/0.7.3), Leistungsprotokoll (0.8.0), erstes Protokoll
   ausgewertet, Macro Osc „Additiv“ optimiert, Aufteilung Engine/Effekte (0.8.1), Grundlast gesenkt und Last nach Chorus, Delay
   und Hall aufgeteilt (0.18.0, Stufe 0 und 1), automatischer Leistungstest (0.20.0), Lastspitzen bei Modular/Engine-Wechsel
-  beseitigt, Orgel schneller, Effekte abschaltbar, Hall „Sparsam“, Stimmenlimit mit Qualitätsstufe (0.21.0). Als Nächstes:
-  0.21.0 auf dem Board messen, dann Stufe 2 (schnelle exp2-Näherung für alle Engines, Poly DCO, Mono 3-OSC und FM).
+  beseitigt, Orgel schneller, Effekte abschaltbar, Hall „Sparsam“, Stimmenlimit mit Qualitätsstufe (0.21.0), Effekte auf dem zweiten Kern
+  (0.22.0). Als Nächstes: 0.22.0 auf S3 und P4 messen, ggf. Stimmen einer Engine auf beide Kerne verteilen, dann Stufe 2 (schnelle exp2-Näherung für alle Engines, Poly DCO, Mono 3-OSC und FM).
 - [ ] **Bedienpanel in Betrieb nehmen**
   8Encoder und Display anschließen und testen; offene Punkte: Schritte pro Rastung, Display-Drehung/Invertierung.
 - [ ] **Gehäuse aufbauen** (Teko 363.8)

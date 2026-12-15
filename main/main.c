@@ -16,6 +16,7 @@
 #include <inttypes.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "freertos/semphr.h"
 #include "esp_log.h"
 #include "esp_system.h"
 #include "esp_heap_caps.h"
@@ -101,7 +102,36 @@ static void arp_note_out(uint8_t st, uint8_t n, uint8_t v)
 static volatile int s_chain_req = -1;
 static void seq_chain_req(int idx) { s_chain_req = idx; }
 
-static inline void render_block(int16_t *blk)
+/* Zwei Kerne: Der Audio-Task (Kern 1) rechnet Ereignisse, Sequencer und Engines. Ein Effekt-Task auf Kern 0
+ * rechnet gleichzeitig Chorus, Delay, Hall und Ausgang des vorigen Blocks. Der Ausgang kommt dadurch einen Block
+ * (1 ms) später, der Klang ist sonst derselbe. */
+static synth_dry_t       s_dry[2];
+static int16_t           s_out[2][AUDIO_BLOCK * 2];
+static TaskHandle_t      s_fx_task;
+static SemaphoreHandle_t s_fx_done;
+static volatile int      s_fx_slot;
+static uint32_t          s_fx_busy_us, s_fx_peak_us;   /* vom Effekt-Task, im Lastfenster abgeholt */
+static volatile uint8_t  s_cpu_fx_pct;
+
+int audio_fx_core_pct(void) { return s_cpu_fx_pct; }
+
+static void fx_task(void *arg)
+{
+    (void)arg;
+    for (;;) {
+        ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+        uint32_t t0 = (uint32_t)esp_timer_get_time();
+        int k = s_fx_slot;
+        synth_render_fx(&s_dry[k], s_out[k]);
+        uint32_t dt = (uint32_t)esp_timer_get_time() - t0;
+        __atomic_fetch_add(&s_fx_busy_us, dt, __ATOMIC_RELAXED);
+        if (dt > __atomic_load_n(&s_fx_peak_us, __ATOMIC_RELAXED)) __atomic_store_n(&s_fx_peak_us, dt, __ATOMIC_RELAXED);
+        xSemaphoreGive(s_fx_done);
+    }
+}
+
+/* Trockenen Block k rechnen (Kern 1) und die Last je Sekunde auswerten */
+static inline void render_dry(int k)
 {
     int64_t now = esp_timer_get_time();
     uint32_t t0 = (uint32_t)now;
@@ -109,20 +139,24 @@ static inline void render_block(int16_t *blk)
     seq_process(AUDIO_BLOCK);
     swarm_audio_post(now, AUDIO_BLOCK * 1000000LL / SYNTH_SAMPLE_RATE);
     synth_set_tempo(seq_tempo());
-    synth_render(blk, AUDIO_BLOCK);
+    synth_render_dry(&s_dry[k], AUDIO_BLOCK);
     uint32_t dt = (uint32_t)esp_timer_get_time() - t0;
     s_busy_us += dt;
     if (dt > s_peak_us) s_peak_us = dt;
     uint32_t win = t0 + dt - s_win_start_us;
     if (win >= 1000000) {
         s_cpu_pct = (uint8_t)(s_busy_us * 100u / win > 255 ? 255 : s_busy_us * 100u / win);
+        uint32_t fxb = __atomic_exchange_n(&s_fx_busy_us, 0, __ATOMIC_RELAXED);
+        uint32_t fxp = __atomic_exchange_n(&s_fx_peak_us, 0, __ATOMIC_RELAXED);
+        s_cpu_fx_pct = (uint8_t)(fxb * 100u / win > 255 ? 255 : fxb * 100u / win);
         uint32_t cyc[SYNTH_LOAD_N];
         synth_take_load(cyc);
-        for (int i = 0; i < SYNTH_LOAD_N; i++) {   /* Takte / (µs × MHz) */
+        for (int i = 0; i < SYNTH_LOAD_N; i++) {   /* Takte / (µs × MHz), je Kern gezählt */
             uint64_t pc = (uint64_t)cyc[i] * 100u / ((uint64_t)win * CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ);
             s_load_pct[i] = (uint8_t)(pc > 255 ? 255 : pc);
         }
-        s_cpu_peak_pct = (uint8_t)(s_peak_us / 10 > 255 ? 255 : s_peak_us / 10);   /* 1 ms = 100 % */
+        uint32_t pk = s_peak_us > fxp ? s_peak_us : fxp;   /* längster Block auf einem der beiden Kerne */
+        s_cpu_peak_pct = (uint8_t)(pk / 10 > 255 ? 255 : pk / 10);   /* 1 ms = 100 % */
         s_underruns_last = s_underruns_win;
         s_reserve_frames = (uint16_t)(s_min_fill == UINT32_MAX ? 0 : (s_min_fill > 65535 ? 65535 : s_min_fill));
         s_min_fill = UINT32_MAX;
@@ -137,7 +171,8 @@ static volatile uint32_t s_audio_loops;   /* Lebenszeichen der Audio-Task (für 
 static void audio_task(void *arg)
 {
     (void)arg;
-    static int16_t blk[AUDIO_BLOCK * 2];
+    int k = 0;
+    bool pending = false;                 /* Effekt-Task rechnet gerade Block k ^ 1 */
     s_win_start_us = (uint32_t)esp_timer_get_time();
     for (;;) {
         s_audio_loops++;
@@ -153,20 +188,35 @@ static void audio_task(void *arg)
             if (settled && fill == 0) { s_underruns++; s_underruns_win++; }
             if (settled && fill < s_min_fill) s_min_fill = fill;
             while (fill < target) {
-                render_block(blk);
-                /* nach jedem Block neu nachsehen: ein langer Block (z. B. beim Engine-Wechsel) kann den
-                 * Puffer leeren, ohne dass die Prüfung beim Wecken es sieht */
-                uint32_t now_fill = usb_audio_fifo_frames();
-                if (settled && now_fill == 0) { s_underruns++; s_underruns_win++; }
-                if (settled && now_fill < s_min_fill) s_min_fill = now_fill;
-                if (usb_audio_write(blk, AUDIO_BLOCK) < AUDIO_BLOCK) break;
-                fill = now_fill + AUDIO_BLOCK;
+                render_dry(k);            /* parallel dazu: Effekte von Block k ^ 1 auf Kern 0 */
+                bool full = false;
+                if (pending) {
+                    xSemaphoreTake(s_fx_done, portMAX_DELAY);
+                    pending = false;
+                    /* nach jedem Block neu nachsehen: ein langer Block (z. B. beim Engine-Wechsel) kann den
+                     * Puffer leeren, ohne dass die Prüfung beim Wecken es sieht */
+                    uint32_t now_fill = usb_audio_fifo_frames();
+                    if (settled && now_fill == 0) { s_underruns++; s_underruns_win++; }
+                    if (settled && now_fill < s_min_fill) s_min_fill = now_fill;
+                    full = usb_audio_write(s_out[k ^ 1], AUDIO_BLOCK) < AUDIO_BLOCK;
+                    fill = now_fill + AUDIO_BLOCK;
+                }
+                s_fx_slot = k;
+                pending = true;
+                xTaskNotifyGive(s_fx_task);
+                k ^= 1;
+                if (full) break;
             }
         } else {
             s_was_streaming = false;
             /* Kein Stream: trotzdem in Echtzeit weiterrechnen, damit Hüllkurven
              * und Noten-Events sauber durchlaufen */
-            render_block(blk);
+            render_dry(k);
+            if (pending) { xSemaphoreTake(s_fx_done, portMAX_DELAY); pending = false; }
+            s_fx_slot = k;
+            pending = true;
+            xTaskNotifyGive(s_fx_task);
+            k ^= 1;
             vTaskDelay(1);
         }
     }
@@ -311,6 +361,8 @@ void app_main(void)
     seq_set_hooks(seq_note_out, seq_chain_req);
     synth_set_note_out(arp_note_out);
 
+    s_fx_done = xSemaphoreCreateBinary();
+    xTaskCreatePinnedToCore(fx_task, "fx", 4096, NULL, configMAX_PRIORITIES - 3, &s_fx_task, 0);
     xTaskCreatePinnedToCore(audio_task, "audio", 6144, NULL, configMAX_PRIORITIES - 4, &s_audio_task, 1);
     usb_audio_midi_init(on_midi, s_audio_task);
     xTaskCreatePinnedToCore(ui_task, "ui", 4096, NULL, 3, NULL, 0);

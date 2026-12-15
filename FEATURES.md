@@ -13,7 +13,7 @@ in `README.md`.
 | Feature | Description |
 |---|---|
 | **14 engines** | Poly VA, Mono 3-OSC, Acid Bass, Poly DCO, FM 4-OP, Drums, String Machine, Wavetable, Macro Osc, Strings & Mallets, Organ, Chiptune, Ambient, Modular. Switch in the web interface, on the panel, via MIDI CC 3 or by loading a preset. |
-| **Effects** | Drive, chorus (I / II / I+II), stereo ping-pong delay up to 0.75 s, reverb (Freeverb principle); shared by all engines. Chorus, delay and reverb can be switched off globally (for external effects units); the reverb also has an economy mode with half the CPU time. |
+| **Effects** | Drive, chorus (I / II / I+II), stereo ping-pong delay up to 0.75 s, reverb (Freeverb principle); shared by all engines. Chorus, delay and reverb can be switched off globally (for external effects units); the reverb also has an economy mode with half the CPU time. The effects run on the second processor core. |
 | **Ambient & drone** | Self-moving soundscapes (drift, filter motion, texture, comb filter, shimmer, hold) and a generative part that plays its own notes of a scale around the held note. |
 | **Playing aids** | Velocity sensitivity, pitch bend range, mod wheel, sustain pedal, glide/slide in the mono engines, arpeggio in Chiptune. Selectable voice count (all/4/2/1); with 1–2 voices higher sound quality in Poly VA, FM and Poly DCO. |
 | **Modular engine** | 8 module slots with 17 module types (VCO, noise, filters, VCA, ADSR, LFO, mixer, S&H, slew, quantizer, wavefolder, comb/Karplus, ring mod, clock divider, attenuverter), patched with cables in a rack view; the voice count adapts to the patch size; patches are presets. |

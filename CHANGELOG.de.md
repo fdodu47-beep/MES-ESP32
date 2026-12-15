@@ -8,6 +8,10 @@ Weboberfläche (Kopfzeile und ⚙ Einstellungen), im Startprotokoll über die CO
 Schema: **Haupt.Neben.Korrektur**. Neue Funktionen erhöhen die mittlere Zahl, reine Fehlerbehebungen die letzte.
 Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die Hauptnummer 0.
 
+## 0.22.0 – 15.12.2026
+- **Beide Prozessorkerne:** Die Klangerzeugung läuft jetzt auf zwei Kernen. Kern 1 rechnet Ereignisse, Sequencer und Engines, Kern 0 gleichzeitig Chorus, Delay, Hall und Ausgang des vorigen Blocks. Das entlastet den Audio-Kern um die Effekte (beim Hall bisher rund 13 % auf dem S3). Der Ausgang kommt dafür 1 ms später; der Klang ist sonst bitgleich.
+- **Lastanzeige je Kern:** Die Kopfzeile zeigt „CPU 45 % | 20 %“ (Audio-Kern | Effekt-Kern), der Tooltip die Aufteilung. Das Leistungsprotokoll hat die neue Spalte „Effekt-Kern %“; Chorus, Delay und Hall beziehen sich jetzt auf den Effekt-Kern, „Spitze“ ist der längste Block auf einem der beiden Kerne.
+
 ## 0.21.0 – 14.12.2026
 - **Interne Effekte abschaltbar:** Effekte-Reiter → „Interne Effekte“: Chorus, Delay und Hall werden gar nicht mehr gerechnet, unabhängig vom Preset, etwa für externe Effektgeräte. Die Einstellung gilt für das Gerät und bleibt gespeichert. Beim Wiedereinschalten starten die Effekte mit leeren Puffern.
 - **Hall „Sparsam“:** Effekte-Reiter → „Interne Effekte“ → Hall-Qualität. Der Hall rechnet dann mit halber Abtastrate (gleiche Hallzeiten, etwas weniger Höhen im Nachhall) und braucht rund 40 % weniger Rechenzeit. Gilt für das Gerät und bleibt gespeichert; Standard bleibt „Voll“.

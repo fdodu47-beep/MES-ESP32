@@ -735,8 +735,10 @@ static void layer_update(void)
     }
 }
 
-DSP_HOT void synth_render(int16_t *out, int frames)
+DSP_HOT void synth_render_dry(synth_dry_t *d, int frames)
 {
+    if (frames > SYNTH_DRY_MAX) frames = SYNTH_DRY_MAX;
+    d->frames = frames;
     /* Spielhilfen übernehmen (Seqlock: nur einen stabilen Stand) */
     uint32_t sq = __atomic_load_n(&s_perf_seq, __ATOMIC_ACQUIRE);
     if (!(sq & 1) && sq != s_perf_seen) {
@@ -798,6 +800,38 @@ DSP_HOT void synth_render(int16_t *out, int frames)
         engF->prepare(s_pfade, &cf);
     }
 
+    memcpy(d->p, p, sizeof(d->p));
+
+    for (int base = 0; base < frames; base += CTRL_DIV) {
+        float mono[CTRL_DIV] = {0};
+        if (s_perf.arp_on) arp_tick(CTRL_DIV);
+        uint32_t c0 = SYNTH_CYC();
+        eng->block(mono);
+        if (engB) {
+            float mb[CTRL_DIV] = {0};
+            engB->block(mb);
+            for (int i = 0; i < CTRL_DIV; i++) mono[i] += mb[i] * lvlB;
+        }
+        if (engF && s_fade >= 0) {
+            float mf[CTRL_DIV] = {0};
+            engF->block(mf);
+            for (int i = 0; i < CTRL_DIV; i++) {
+                mono[i] += mf[i] * ((float)s_fade_left * (1.f / FADE_LEN));
+                if (s_fade_left > 0) s_fade_left--;
+            }
+            if (s_fade_left <= 0) { fade_stop(); engF = NULL; }
+        }
+        s_cyc[SYNTH_LOAD_ENGINE] += SYNTH_CYC() - c0;
+        memcpy(d->mono + base, mono, sizeof(mono));
+    }
+}
+
+/* Effekte und Ausgang (Chorus, Delay, Hall, Lautstärke, Begrenzer) für einen mit synth_render_dry()
+ * gerechneten Block. Kann auf dem anderen Kern laufen, während schon der nächste trockene Block entsteht. */
+DSP_HOT void synth_render_fx(const synth_dry_t *d, int16_t *out)
+{
+    const float *p = d->p;
+    const int frames = d->frames;
     const float fb = p[P_DLY_FB], dmix = p[P_DLY_MIX];
     const float vol = p[P_VOLUME] * p[P_VOLUME];               /* annähernd logarithmisch */
     float dtarget = p[P_DLY_TIME] * SR;
@@ -824,26 +858,8 @@ DSP_HOT void synth_render(int16_t *out, int frames)
     s_fx_was_off = fx_off;
 
     for (int base = 0; base < frames; base += CTRL_DIV) {
-        float mono[CTRL_DIV] = {0};
-        if (s_perf.arp_on) arp_tick(CTRL_DIV);
-        uint32_t c0 = SYNTH_CYC();
-        eng->block(mono);
-        if (engB) {
-            float mb[CTRL_DIV] = {0};
-            engB->block(mb);
-            for (int i = 0; i < CTRL_DIV; i++) mono[i] += mb[i] * lvlB;
-        }
-        if (engF && s_fade >= 0) {
-            float mf[CTRL_DIV] = {0};
-            engF->block(mf);
-            for (int i = 0; i < CTRL_DIV; i++) {
-                mono[i] += mf[i] * ((float)s_fade_left * (1.f / FADE_LEN));
-                if (s_fade_left > 0) s_fade_left--;
-            }
-            if (s_fade_left <= 0) { fade_stop(); engF = NULL; }
-        }
+        const float *mono = d->mono + base;
         uint32_t c1 = SYNTH_CYC();
-        s_cyc[SYNTH_LOAD_ENGINE] += c1 - c0;
 
         float L[CTRL_DIV], R[CTRL_DIV], in[CTRL_DIV], pk = 0.f;
         for (int i = 0; i < CTRL_DIV; i++) {
@@ -975,5 +991,16 @@ DSP_HOT void synth_render(int16_t *out, int frames)
             out[(base + i) * 2]     = (int16_t)(softclip(L[i] * vol) * 32767.f);
             out[(base + i) * 2 + 1] = (int16_t)(softclip(R[i] * vol) * 32767.f);
         }
+    }
+}
+
+void synth_render(int16_t *out, int frames)
+{
+    static synth_dry_t d;
+    while (frames > 0) {
+        int n = frames > SYNTH_DRY_MAX ? SYNTH_DRY_MAX : frames;
+        synth_render_dry(&d, n);
+        synth_render_fx(&d, out);
+        out += 2 * n; frames -= n;
     }
 }
