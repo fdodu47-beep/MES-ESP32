@@ -106,6 +106,7 @@ static void seq_chain_req(int idx) { s_chain_req = idx; }
  * rechnet gleichzeitig Chorus, Delay, Hall und Ausgang des vorigen Blocks. Der Ausgang kommt dadurch einen Block
  * (1 ms) später, der Klang ist sonst derselbe. */
 static synth_dry_t       s_dry[2];
+_Static_assert(AUDIO_BLOCK <= SYNTH_DRY_MAX, "SYNTH_DRY_MAX zu klein");
 static int16_t           s_out[2][AUDIO_BLOCK * 2];
 static TaskHandle_t      s_fx_task;
 static SemaphoreHandle_t s_fx_done;

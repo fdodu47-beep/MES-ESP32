@@ -230,7 +230,11 @@ void synth_panic(void);
 void synth_render(int16_t *out, int frames);
 /* Dasselbe in zwei Stufen, damit die Effekte auf dem zweiten Kern laufen können:
  * synth_render_dry() rechnet Ereignisse und Engines (Audio-Task), synth_render_fx() Effekte und Ausgang. */
-#define SYNTH_DRY_MAX 512
+#ifdef SYNTH_HOST
+#define SYNTH_DRY_MAX 512    /* PC-Tests und Vorschau rechnen größere Blöcke */
+#else
+#define SYNTH_DRY_MAX 48     /* Gerät: AUDIO_BLOCK, spart internen RAM */
+#endif
 typedef struct { int frames; float p[NUM_PARAMS]; float mono[SYNTH_DRY_MAX]; } synth_dry_t;
 void synth_render_dry(synth_dry_t *d, int frames);
 void synth_render_fx(const synth_dry_t *d, int16_t *out);
