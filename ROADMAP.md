@@ -2,7 +2,7 @@
 
 [Deutsch](ROADMAP.de.md) · **English**
 
-As of: 2026-12-15 · current version: 0.23.0
+As of: 2026-12-15 · current version: 0.25.0
 
 Planned features, grouped by benefit. The order within each priority is a suggestion.
 Finished items are ticked and marked with the version in which they were implemented.
@@ -17,7 +17,11 @@ Items in priorities 2 and 3 are suggestions.
   Macro Osc "Additive" optimised, engine/effects split (0.8.1), idle load lowered and load split by chorus, delay
   and reverb (0.18.0, stages 0 and 1), automatic performance test (0.20.0), load spikes on Modular/engine change
   removed, faster organ, effects can be switched off, economy reverb, voice limit with quality mode (0.21.0), effects on the second core
-  (0.22.0). Next: measure 0.22.0 on S3 and P4, possibly split an engine's voices across both cores, then stage 2 (fast exp2 approximation for all engines, Poly DCO, Mono 3-OSC and FM).
+  (0.22.0), saving tricks (0.24.0, approach from analysing another port, no code taken over): inaudible parts are not
+  calculated (silent oscillators, chorus at mix 0), expensive control values only when they change, LFO modulation in
+  Mono 3-OSC per block, Macro Osc in IRAM, on the P4 all remaining engines too (no cold start after an engine
+  change; measured on S3 and P4: on the S3 the extra IRAM brought hardly any gain). Next: possibly split an engine's voices across both cores,
+  then stage 2 (fast exp2 approximation for all engines, Poly DCO, Mono 3-OSC and FM).
 - [ ] **Bring up the control panel**
   Connect and test the 8Encoder and the display; open points: steps per detent, display rotation/inversion.
 - [ ] **Build the enclosure** (Teko 363.8)
@@ -45,6 +49,17 @@ Items in priorities 2 and 3 are suggestions.
 
 - [ ] **Modular engine – next steps**
   Sandboxed "formula" module for your own DSP expressions, more module types (delay, envelope follower, sequencer module), drag cables directly in the rack.
+- [ ] **Voice Character (analogue-style variation per voice)**
+  Every voice gets its own fixed offset for pitch, cutoff, resonance, envelope and level, plus a slow drift. One
+  global "Character" control sets the amount, a random button rolls new offsets. Chords and pads sound wider and less
+  sterile. Costs hardly any CPU time, because the offsets are only calculated at note-on or in the slow control rate,
+  not per sample. Saved in the preset, 0 % switches it off completely. Most useful for Poly VA, Poly DCO, String
+  Machine and Wavetable. Later idea: "voice aging" and fixed voice personalities.
+- [ ] **Macro Osc – more models**
+  New models such as wave terrain, phase distortion, speech, particles and grain cloud. Basis is only the original
+  macro oscillator source under the MIT licence (no code from GPL ports, otherwise the whole firmware would have to
+  be GPL). Needs about 380 KB of flash for wavetables; on the MES mini probably only 2–4 voices for these models.
+  A larger task.
 - [ ] **Audio input**
   1. USB audio input (the synth also appears as a speaker): DAW tracks through the synth's effects and an "Audio In"
      source in the modular engine, plus an envelope follower module. Needs clock-drift compensation between computer
@@ -88,6 +103,16 @@ Items in priorities 2 and 3 are suggestions.
   the third generation, shared key from the leader, settings in the web interface (0.19.0, ESP32-S3).
   Next: a start impulse from the leader (generative seed without a played note), density limit per bar, answers
   with their own engine or preset per device, test with three devices.
+- [ ] **MIDI over Wi-Fi (network MIDI, RTP-MIDI)**
+  The MES appears as a network MIDI device: notes, CC, clock and SysEx over Wi-Fi instead of or alongside the USB
+  cable. Built into some operating systems, on others a free RTP-MIDI driver is needed; discovery via mDNS. The data rate
+  is tiny and the latency usually a few milliseconds. Fits MES-Swarm (devices in the same network, also with a
+  router or for the MES pro, where ESP-NOW may not be available). Optional, can be switched off in the web interface.
+- [ ] **Audio over Wi-Fi (experimental, can be switched off, for testing)**
+  Stream the synth output to the computer over Wi-Fi, as an addition to USB audio, not a replacement. Expect 20–50 ms
+  of buffer because Wi-Fi fluctuates – too slow for live playing, but useful for listening along or recording.
+  The radio costs CPU time that is already tight on the MES mini (risk of dropouts again); focus is therefore the
+  MES pro. First step: test latency, dropouts and CPU load on both boards, then decide whether it stays.
 - [ ] **MES as a controller for VCV Rack**
   Stage 1: controller mode, 8 encoders send MIDI CC 16–31 on channel 16 (mapping in VCV with MIDI-Map).
   Stage 2: module "MES Bridge" in the DoeKlong VCV plugin with SysEx feedback for the display.

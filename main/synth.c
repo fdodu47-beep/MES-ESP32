@@ -880,7 +880,15 @@ DSP_HOT void synth_render_fx(const synth_dry_t *d, int16_t *out)
         /* Chorus: Mono → Stereo. Schläft, wenn der Eingang länger als der Puffer still ist. */
         if (ch_mode && !fx_off) {
             s_ch_quiet = quiet ? s_ch_quiet + CTRL_DIV : 0;
-            if (s_ch_quiet <= CH_LEN) {
+            if (s_ch_quiet <= CH_LEN && ch_mix <= 0.f) {
+                /* Anteil 0: nicht hörbar, nur den Eingang mitschreiben (wie beim Delay), LFO läuft weiter */
+                for (int i = 0; i < CTRL_DIV; i++) {
+                    s_ch[s_chw] = in[i];
+                    if (++s_chw >= CH_LEN) s_chw = 0;
+                    s_ch_ph += ch_inc;
+                    if (s_ch_ph >= 1.f) s_ch_ph -= 1.f;
+                }
+            } else if (s_ch_quiet <= CH_LEN) {
                 for (int i = 0; i < CTRL_DIV; i++) {
                     s_ch[s_chw] = in[i];
                     s_ch_ph += ch_inc;

@@ -59,6 +59,11 @@ static env_t    s_fenv, s_aenv;
 static float    s_ph[3], s_drift[3], s_dtgt[3];
 static ladder_t s_lad;
 static float    s_amp, s_mod_lp;
+static fcache_t s_c_hz[3];          /* Merker: nur bei Änderung neu rechnen */
+static ladder_cache_t s_c_lad;
+static float    s_ms;               /* letzter Wert der Modulationsquelle */
+static float    s_pm = 1.f;         /* langsame Modulation: Tonhöhenfaktor am Blockende */
+static float    s_fmod_g;           /* langsame Modulation: Filterkoeffizient g am Blockende (0 = neu) */
 
 static struct {
     const float *p;
@@ -91,6 +96,7 @@ static void mono_kill(void)
     memset(&s_aenv, 0, sizeof(s_aenv));
     memset(&s_lad, 0, sizeof(s_lad));
     s_amp = 0.f;
+    s_pm = 1.f; s_fmod_g = 0.f;
 }
 
 static void mono_reset(void)
@@ -201,40 +207,71 @@ static DSP_HOT void mono_block(float *mono)
     float base = s_pitch + K.bend;
     float n[3] = { base + K.oct[0] + s_drift[0], base + K.oct[1] + K.fine2 + s_drift[1],
                    base + K.oct[2] + K.fine3 + s_drift[2] };
-    float f[3] = { note_hz(n[0]), note_hz(n[1]),
-                   K.lo3 ? 0.5f * exp2f((K.fine3 + 7.f) * (5.f / 14.f)) : note_hz(n[2]) };   /* Lo: 0,5..16 Hz */
+    float f[3] = { note_hz_c(&s_c_hz[0], n[0]), note_hz_c(&s_c_hz[1], n[1]),
+                   K.lo3 ? 0.5f * exp2f((K.fine3 + 7.f) * (5.f / 14.f)) : note_hz_c(&s_c_hz[2], n[2]) };   /* Lo: 0,5..16 Hz */
     float dt[3], idt[3];
     for (int i = 0; i < 3; i++) { dt[i] = clampf(f[i] / SR, 1e-7f, 0.45f); idt[i] = 1.f / dt[i]; }
 
     float fc0 = p[M_CUTOFF] * exp2f(p[M_CONTOUR] * s_fenv.level + K.kt * (s_pitch - 60.f) / 12.f);
-    ladder_coef_t lc;
-    ladder_coef(&lc, fc0, K.emph, 2);
+    ladder_coef_t lc = ladder_coef_c(&s_c_lad, fc0, K.emph, 2);
 
     float target = s_aenv.level * s_velgain * K.outgain;
     float astep = (target - s_amp) * (1.f / CTRL_DIV);
     float osc_depth = K.modamt * K.modamt * 7.f;   /* Halbtöne */
     float flt_depth = K.modamt * 3.f;              /* Oktaven  */
 
+    /* Nur hörbare Oszillatoren rechnen: Mischer-Anteil 0 und nicht Modulationsquelle = stumm */
+    const bool mod_any = K.mod_osc || K.mod_flt;
+    bool on[3];
+    for (int k = 0; k < 3; k++) on[k] = K.mix[k] > 0.f;
+    if (mod_any && K.modmix < 1.f) on[2] = true;
+
+    /* Langsame Modulationsquelle (Osc 3 als LFO, ohne Rauschanteil): Tonhöhenfaktor und Filterkoeffizient
+     * einmal je Block aus dem letzten Wert, dazwischen linear. Hörbar gleich, spart je Sample exp2f/expf.
+     * Mit Rauschen oder Osc 3 im Audiobereich bleibt alles je Sample (das Rauschen hat hörbare Anteile
+     * bis in die Höhen). */
+    const bool slow = mod_any && K.lo3 && K.modmix <= 0.f;
+    float pm_step = 0.f, g_step = 0.f, pm = 1.f;
+    if (slow) {
+        if (K.mod_osc) {
+            float pm1 = exp2f(s_ms * osc_depth * (1.f / 12.f));
+            pm = s_pm; pm_step = (pm1 - s_pm) * (1.f / CTRL_DIV); s_pm = pm1;
+        }
+        if (K.mod_flt) {
+            ladder_coef_t l1;
+            ladder_coef(&l1, fc0 * exp2f(s_ms * flt_depth), K.emph, 2);
+            float g0 = s_fmod_g > 0.f ? s_fmod_g : l1.g;
+            lc.g = g0; lc.k = l1.k; g_step = (l1.g - g0) * (1.f / CTRL_DIV); s_fmod_g = l1.g;
+        }
+    } else {
+        s_pm = 1.f; s_fmod_g = 0.f;
+    }
+
     for (int i = 0; i < CTRL_DIV; i++) {
-        float o[3];
-        for (int k = 0; k < 3; k++) o[k] = mwave(K.w[k], s_ph[k], dt[k], idt[k]);
+        float o[3] = {0.f, 0.f, 0.f};
+        for (int k = 0; k < 3; k++) if (on[k]) o[k] = mwave(K.w[k], s_ph[k], dt[k], idt[k]);
         float nz = rnd();
 
         /* Modulationsquelle: Osc 3 und Rauschen (Rauschen geglättet) */
         s_mod_lp += (nz - s_mod_lp) * 0.02f;
         float ms = (1.f - K.modmix) * o[2] + K.modmix * s_mod_lp * 2.5f;
 
-        float pm = 1.f;
-        if (K.mod_osc) pm = exp2f(ms * osc_depth * (1.f / 12.f));
+        if (slow) {
+            pm += pm_step;
+            lc.g += g_step;
+        } else {
+            pm = 1.f;
+            if (K.mod_osc) pm = exp2f(ms * osc_depth * (1.f / 12.f));
+            if (K.mod_flt) ladder_coef(&lc, fc0 * exp2f(ms * flt_depth), K.emph, 2);
+        }
         for (int k = 0; k < 2; k++) { s_ph[k] += dt[k] * pm; if (s_ph[k] >= 1.f) s_ph[k] -= 1.f; }
         s_ph[2] += dt[2]; if (s_ph[2] >= 1.f) s_ph[2] -= 1.f;
-
-        if (K.mod_flt) ladder_coef(&lc, fc0 * exp2f(ms * flt_depth), K.emph, 2);
 
         float x = K.mix[0] * o[0] + K.mix[1] * o[1] + K.mix[2] * o[2] + K.mix[3] * nz;
         float y = ladder_nl2(&s_lad, &lc, x * K.pre);
         s_amp += astep;
         mono[i] += y * s_amp;
+        s_ms = ms;
     }
 }
 

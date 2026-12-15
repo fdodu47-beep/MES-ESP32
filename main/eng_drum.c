@@ -197,7 +197,7 @@ static inline float metal(float r)
     return s * (1.f / 6.f);
 }
 
-static void drum_block(float *mono)
+static DSP_HOT_MORE void drum_block(float *mono)
 {
     static const float tom_f[3] = {82.f, 118.f, 165.f};
     const float clap_gap = 0.009f * SR, clap_tail = 0.027f * SR, k_burst = decay_k(0.0025f);

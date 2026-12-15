@@ -100,6 +100,8 @@ typedef struct {
     uint32_t age;
     float    velgain, ph1, ph2, ph3, ic1, ic2, amp;
     env_t    aenv, menv;
+    fcache_t c_hz;                          /* Merker: nur bei Änderung neu rechnen */
+    float    c_fc, c_k, c_a1, c_a2, c_a3;   /* c_a1 == 0: ungültig */
 } voice_t;
 
 static voice_t  s_v[SYNTH_MAX_VOICES];
@@ -188,7 +190,7 @@ static inline float wt_read(const float *a, const float *b, float ff, float ph)
     return va + (vb - va) * ff;
 }
 
-static void wt_block(float *mono)
+static DSP_HOT_MORE void wt_block(float *mono)
 {
     if (!s_tab) return;
     const float *p = K.p;
@@ -204,7 +206,7 @@ static void wt_block(float *mono)
         env_tick(&v->menv, K.ma, K.md, K.ms, K.mr);
         if (v->aenv.stage == ENV_IDLE) { v->active = false; continue; }
 
-        float f0 = note_hz((float)v->note + K.bend);
+        float f0 = note_hz_c(&v->c_hz, (float)v->note + K.bend);
         float dt1 = fminf(f0 / SR, 0.45f), dt2 = fminf(f0 * K.det / SR, 0.45f), dt3 = dt1 * 0.5f;
         int lvl = f0 < 330.f ? 0 : f0 < 1300.f ? 1 : 2;
 
@@ -216,8 +218,13 @@ static void wt_block(float *mono)
 
         float fc = clampf(p[WT_CUTOFF] * exp2f(p[WT_FLT_ENV] * v->menv.level + p[WT_KEYTRACK] * ((float)v->note - 60.f) / 12.f),
                           20.f, 0.45f * SR);
-        float g = tanf(PI_F * fc / SR), k = K.k;
-        float a1 = 1.f / (1.f + g * (g + k)), a2 = g * a1, a3 = g * a2;
+        const float k = K.k;
+        if (fc != v->c_fc || k != v->c_k || v->c_a1 == 0.f) {
+            float g = tanf(PI_F * fc / SR);
+            v->c_a1 = 1.f / (1.f + g * (g + k)); v->c_a2 = g * v->c_a1; v->c_a3 = g * v->c_a2;
+            v->c_fc = fc; v->c_k = k;
+        }
+        const float a1 = v->c_a1, a2 = v->c_a2, a3 = v->c_a3;
 
         float target = v->aenv.level * v->velgain * (uni ? 0.95f : 1.35f);
         float astep = (target - v->amp) * (1.f / CTRL_DIV);
