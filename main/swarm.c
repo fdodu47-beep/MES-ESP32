@@ -213,7 +213,9 @@ static bool snap_read(snap_t *out)
 /* ------------------------------------------------------------------ */
 /* Senden                                                              */
 /* ------------------------------------------------------------------ */
+#if SW_ESPNOW
 static const uint8_t BCAST[6] = { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF };
+#endif
 static bool udp_everyone(uint8_t type) { return type == SW_HELLO || type == SW_BYE || type == SW_PANIC; }
 
 static int build(sw_msg_t *m, uint8_t type, uint8_t *out, int cap)
