@@ -51,6 +51,9 @@ void audio_stats(int *cpu_pct, int *peak_pct, uint32_t *underruns_total, uint32_
 /* Anteil der Engine (ohne Effekte) an der Rechenzeit der letzten Sekunde in % */
 /* Anteile an der CPU-Last der letzten Sekunde in % (Engine, Chorus, Delay, Hall) */
 void audio_load_pct(int *engine, int *chorus, int *delay, int *reverb);
+/* Last des Effekt-Kerns (Kern 0: Chorus, Delay, Hall, Ausgang) im Mittel der letzten Sekunde in %;
+ * cpu_pct aus audio_stats() ist der Audio-Kern (Kern 1: Ereignisse, Sequencer, Engines) */
+int  audio_fx_core_pct(void);
 
 /* intern (usb_descriptors.c) */
 void usb_desc_init_serial(void);

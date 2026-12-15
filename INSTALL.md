@@ -35,7 +35,7 @@ If the board had other firmware before, click **Erase Flash** once first.
 
 1. Connect to the Wi-Fi network **"MES-XXXX"**, password **`synth1234`**. `XXXX` are the last 4 hex digits of the MAC address, e.g. "MES-129C", so several devices can be told apart during first setup. The name is also shown in the boot log on the COM port.
 2. Open **http://192.168.4.1** in the browser.
-3. Play on the on-screen keyboard or start a sequencer pattern. The sound arrives at the computer over USB.
+3. Play on the on-screen keyboard or start a sequencer pattern. The sound arrives at the computer over USB. For a first impression: **⚙ Settings → Demo** plays four songs live (also recordable as WAV).
 4. Use the **gear (⚙ Settings)** to connect the board to your home network. After that it is reachable at **http://mes-xxxx.local** (e.g. http://mes-129c.local, same ID as the access point, lower case). With only one device on the network **http://mes.local** works too; with several devices this short name is not unique.
 
 ## 4. MIDI

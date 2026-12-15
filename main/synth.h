@@ -228,6 +228,16 @@ void synth_panic(void);
 
 /* Rendert `frames` Stereo-Frames (interleaved int16). frames muss Vielfaches von 16 sein. */
 void synth_render(int16_t *out, int frames);
+/* Dasselbe in zwei Stufen, damit die Effekte auf dem zweiten Kern laufen können:
+ * synth_render_dry() rechnet Ereignisse und Engines (Audio-Task), synth_render_fx() Effekte und Ausgang. */
+#ifdef SYNTH_HOST
+#define SYNTH_DRY_MAX 512    /* PC-Tests und Vorschau rechnen größere Blöcke */
+#else
+#define SYNTH_DRY_MAX 48     /* Gerät: AUDIO_BLOCK, spart internen RAM */
+#endif
+typedef struct { int frames; float p[NUM_PARAMS]; float mono[SYNTH_DRY_MAX]; } synth_dry_t;
+void synth_render_dry(synth_dry_t *d, int frames);
+void synth_render_fx(const synth_dry_t *d, int16_t *out);
 /* Rechenzeit seit dem letzten Aufruf in CPU-Takten, aufgeteilt nach Engine und Effekten
  * (der Rest der Gesamtlast sind Ausgang, Sequencer, MIDI und Unterbrechungen) */
 enum { SYNTH_LOAD_ENGINE, SYNTH_LOAD_CHORUS, SYNTH_LOAD_DELAY, SYNTH_LOAD_REVERB, SYNTH_LOAD_N };
@@ -256,6 +266,8 @@ void synth_set_perf(const synth_perf_t *p);         /* Thread-sicher, wirkt ab d
 void synth_get_perf(synth_perf_t *p);
 /* Sound B für Layer/Split: komplette Parameter eines Presets (Index 0 = Engine). NULL = kein Sound B. */
 void synth_set_layer_params(const float *values);
+/* Dasselbe ohne Warten (auch aus dem Audio-Task): false = die vorige Übergabe läuft noch, später nochmal */
+bool synth_try_set_layer_params(const float *values);
 /* -1 = Sound B aus (keiner gewählt oder gleiche Engine wie Sound A), sonst Engine von B */
 int  synth_layer_engine(void);
 /* Tempo für den Arpeggiator (BPM), z. B. vom Sequencer oder der MIDI-Clock */

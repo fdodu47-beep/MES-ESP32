@@ -2,7 +2,7 @@
 
 [Deutsch](FEATURES.de.md) · **English**
 
-As of: 2026-12-14 · Version 0.17.0
+As of: 2026-12-15 · Version 0.23.0
 
 Synthesizer on the ESP32-S3 with fourteen switchable sound engines, USB audio, USB MIDI and a web interface over Wi-Fi.
 What changed when is in `CHANGELOG.md`; what is planned is in `ROADMAP.md`. Technical details of each engine are
@@ -13,7 +13,7 @@ in `README.md`.
 | Feature | Description |
 |---|---|
 | **14 engines** | Poly VA, Mono 3-OSC, Acid Bass, Poly DCO, FM 4-OP, Drums, String Machine, Wavetable, Macro Osc, Strings & Mallets, Organ, Chiptune, Ambient, Modular. Switch in the web interface, on the panel, via MIDI CC 3 or by loading a preset. |
-| **Effects** | Drive, chorus (I / II / I+II), stereo ping-pong delay up to 0.75 s, reverb (Freeverb principle); shared by all engines. Chorus, delay and reverb can be switched off globally (for external effects units); the reverb also has an economy mode with half the CPU time. |
+| **Effects** | Drive, chorus (I / II / I+II), stereo ping-pong delay up to 0.75 s, reverb (Freeverb principle); shared by all engines. Chorus, delay and reverb can be switched off globally (for external effects units); the reverb also has an economy mode with half the CPU time. The effects run on the second processor core. |
 | **Ambient & drone** | Self-moving soundscapes (drift, filter motion, texture, comb filter, shimmer, hold) and a generative part that plays its own notes of a scale around the held note. |
 | **Playing aids** | Velocity sensitivity, pitch bend range, mod wheel, sustain pedal, glide/slide in the mono engines, arpeggio in Chiptune. Selectable voice count (all/4/2/1); with 1–2 voices higher sound quality in Poly VA, FM and Poly DCO. |
 | **Modular engine** | 8 module slots with 17 module types (VCO, noise, filters, VCA, ADSR, LFO, mixer, S&H, slew, quantizer, wavefolder, comb/Karplus, ring mod, clock divider, attenuverter), patched with cables in a rack view; the voice count adapts to the patch size; patches are presets. |
@@ -41,6 +41,7 @@ in `README.md`.
 | **Control panel (optional)** | M5Stack 8Encoder and 1.3" ST7789 display, detected automatically at start-up. High-contrast display with a large view of the knob being turned; colours can be inverted from the web interface. Boot screen with the DoeKlong logo and the firmware version. |
 | **MES-Swarm** | Several MES devices over radio (ESP-NOW, no router) on a shared clock: the leader sets tempo, start/stop and position, spreads live notes (round robin, layer, split) and can control preset, pattern and controls of the followers. For now MES mini (ESP32-S3) only. |
 | **Swarm music** | Devices in the swarm answer each other's notes with their own voice: echo, harmony, counter-voice or rhythm, with probability, delay, octave and answer chains, in a shared key set by the leader and on the swarm clock grid. |
+| **Demo songs** | ⚙ Settings → Demo: four pieces (synthwave, acid house, chiptune, ambient, 2–3 minutes each) that the synth plays live with its own engines, split, sound changes and control moves. The output can be recorded over Wi-Fi and downloaded as WAV or compressed (Opus/AAC); optionally listen in the browser. |
 | **Preview without device** | `docs/webinterface-vorschau.html` plays the real sound engine in the browser (WebAssembly). |
 
 ## Diagnostics

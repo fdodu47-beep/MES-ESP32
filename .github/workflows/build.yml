@@ -39,6 +39,8 @@ jobs:
           ./presets_check
           gcc $F test/swarm_test.c main/swarm_proto.c $E main/seq.c main/seq_factory.c main/presets_factory.c -lm -o swarm_test
           ./swarm_test
+          gcc $F test/demo_test.c main/demo.c $E main/seq.c main/seq_factory.c main/presets_factory.c -lm -o demo_test
+          ./demo_test
       - uses: actions/upload-artifact@v5
         with:
           name: klangdemo

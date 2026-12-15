@@ -2,7 +2,7 @@
 
 [Deutsch](ROADMAP.de.md) · **English**
 
-As of: 2026-12-14 · current version: 0.19.0
+As of: 2026-12-15 · current version: 0.23.0
 
 Planned features, grouped by benefit. The order within each priority is a suggestion.
 Finished items are ticked and marked with the version in which they were implemented.
@@ -16,12 +16,13 @@ Items in priorities 2 and 3 are suggestions.
   Done: USB clicks fixed (0.7.2), load display (0.7.2/0.7.3), performance log (0.8.0), first log analysed,
   Macro Osc "Additive" optimised, engine/effects split (0.8.1), idle load lowered and load split by chorus, delay
   and reverb (0.18.0, stages 0 and 1), automatic performance test (0.20.0), load spikes on Modular/engine change
-  removed, faster organ, effects can be switched off, economy reverb, voice limit with quality mode (0.21.0). Next:
-  measure 0.21.0 on the board, then stage 2 (fast exp2 approximation for all engines, Poly DCO, Mono 3-OSC and FM).
+  removed, faster organ, effects can be switched off, economy reverb, voice limit with quality mode (0.21.0), effects on the second core
+  (0.22.0). Next: measure 0.22.0 on S3 and P4, possibly split an engine's voices across both cores, then stage 2 (fast exp2 approximation for all engines, Poly DCO, Mono 3-OSC and FM).
 - [ ] **Bring up the control panel**
   Connect and test the 8Encoder and the display; open points: steps per detent, display rotation/inversion.
 - [ ] **Build the enclosure** (Teko 363.8)
   Cut-outs, assembly and wiring as described in the README; then version 1.0.
+- [x] **Demo songs** (0.23.0) – four songs in different genres played live by the synth (⚙ Settings → Demo), output downloadable as WAV or compressed.
 
 ## New platform – ESP32-P4 with 4.3" touch display (planned)
 

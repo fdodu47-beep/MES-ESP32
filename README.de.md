@@ -4,7 +4,7 @@
 
 **Deutsch** · [English](README.md)
 
-Version **0.19.0** (siehe `VERSION`) · Funktionen: `FEATURES.de.md` · Änderungen: `CHANGELOG.de.md` · Pläne: `ROADMAP.de.md` · Installation: `INSTALL.de.md` · Einkaufsliste: `docs/SHOPPING.de.md` · Firmware-Download: [Releases](https://github.com/fdodu47-beep/MES-ESP32/releases/latest) · Hörprobe: `docs/MES-demo-sounds.mp3` (je Engine 4 Werks-Patterns mit ihrem Sound, erzeugt mit `test/demo_sounds.c`)
+Version **0.23.0** (siehe `VERSION`) · Funktionen: `FEATURES.de.md` · Änderungen: `CHANGELOG.de.md` · Pläne: `ROADMAP.de.md` · Installation: `INSTALL.de.md` · Einkaufsliste: `docs/SHOPPING.de.md` · Firmware-Download: [Releases](https://github.com/fdodu47-beep/MES-ESP32/releases/latest) · Hörprobe: `docs/MES-demo-sounds.mp3` (je Engine 4 Werks-Patterns mit ihrem Sound, erzeugt mit `test/demo_sounds.c`) · Demo-Songs: ⚙ Einstellungen → Demo (siehe [Demo-Songs](#demo-songs))
 
 **MES** ist ein Synthesizer mit **vierzehn umschaltbaren Klangerzeugungen** für den **ESP32-S3**:
 
@@ -244,6 +244,34 @@ Maße je nach Hersteller um 1–2 mm abweichend: **vor dem Sägen mit dem Messsc
 
 > Hinweis: Das Gehäuse muss nicht abgeschirmt sein. Bei einer Metallfrontplatte darf sie keine offenen Kontakte berühren; die Unterseite des DevKitC hat Lötstellen, daher die Abstandshalter.
 
+## Demo-Songs
+
+**⚙ Einstellungen → Demo** enthält vier Stücke, die der Synth live mit seinen eigenen Engines spielt. So bekommt man
+einen Eindruck vom MES-Sound, ohne selbst zu spielen:
+
+| Song | Genre | Klänge | Tempo | Länge |
+|---|---|---|---|---|
+| Neon Drive | Synthwave | Poly DCO + Drums | 100 BPM | 2:48 |
+| Acid Rain | Acid House | Acid Bass + String Machine + Drums | 124 BPM | 2:39 |
+| Pixel Quest | Chiptune | Chiptune + Drums | 140 BPM | 2:06 |
+| Glass Garden | Ambient | Saiten & Mallets + String Machine | 72 BPM | 2:21 |
+
+Jeder Song ist eine Liste von Abschnitten in `main/demo_songs.inc`: Szenen (Sound A aus einem Werksklang mit
+Abweichungen, Sound B per Split, Effekte), Patterns je Spur in einer kompakten Schreibweise (Noten mit Dauer, Akkorde,
+Arpeggien, Slides, Betonungen; Drum-Zeilen als Schrittraster) und Reglerfahrten. `main/demo.c` übersetzt das beim
+Start in eine sortierte Ereignisliste und spielt sie im Audio-Task sampelgenau ab; die Regler in der Oberfläche
+bewegen sich mit. Der Sequencer hält an, Effekte und volle Stimmenzahl sind während des Demos an. Danach sind voriger
+Klang, Spielhilfen und Sound B wieder da.
+
+**Aufnahme:** Mit „Ausgabe aufnehmen“ sammelt `main/rec.c` den Ausgang in einem Ringpuffer im PSRAM und schickt ihn in
+Blöcken zu 2041 Frames als binäre WebSocket-Nachrichten an diesen Browser-Tab (verlustfrei 192 KB/s, mit „Sparsam
+übertragen“ als IMA-ADPCM mit 48 KB/s). Am Ende bietet der Tab eine WAV-Datei und eine komprimierte Datei
+(Opus/WebM über MediaRecorder, in Safari AAC/M4A) an. „Im Browser mithören“ spielt den Strom mit etwa einer Sekunde
+Verzögerung mit, praktisch ohne USB-Audio-Verbindung. Ist das WLAN zu langsam, meldet die Anzeige die Länge der Lücken.
+
+Der PC-Test `test/demo_test.c` spielt alle Songs wie im Gerät und prüft Länge, Noten, Pegel und das Wiederherstellen
+des vorigen Klangs; mit einem Ordner als Argument schreibt er je Song eine WAV-Datei.
+
 ## MES-Swarm: mehrere Geräte im Verbund
 
 Ab 0.15.0 (vorerst nur MES mini mit ESP32-S3) spielen mehrere MES-Geräte zusammen. Sie funken über ESP-NOW direkt
@@ -422,6 +450,8 @@ main/
   gfx.c/.h, font_data.c Grafik und Schriften
   wifi.c/.h             WLAN (Heimnetz / Access Point), mDNS
   web_server.c/.h       HTTP + WebSocket, Firmware-Update (POST /api/ota)
+  demo.c/.h, demo_songs.inc  Demo-Songs: Schreibweise, Übersetzung in Ereignisse, Abspielen im Audio-Task (portabel)
+  rec.c/.h              Aufnahme der Demo-Ausgabe für den Browser (Ringpuffer, IMA-ADPCM, WebSocket)
   swarm.c/.h            MES-Swarm: ESP-NOW, Rollen, Takt, Notenverteilung, Fernsteuerung
   swarm_proto.c/.h      MES-Swarm-Protokoll (plattformunabhängig)
   web/index.html        Weboberfläche, Deutsch/Englisch (wird in die Firmware eingebettet)
@@ -434,6 +464,7 @@ test/seq_demo.c         PC-Test des Sequencers (alle 1792 Werks-Patterns, hänge
 test/perf_test.c        PC-Test der Spielhilfen (Arpeggiator-Modi, Latch, Layer/Split, MIDI-Learn)
 test/mod_test.c         PC-Test der Modular-Engine (jeder Modultyp mit jedem Eingang, Stimmen, Last)
 test/demo_sounds.c      Hörprobe docs/MES-demo-sounds.mp3 (je Engine 4 Patterns)
+test/demo_test.c        PC-Test der Demo-Songs (Länge, Noten, Pegel, Wiederherstellen; wahlweise WAV je Song)
 test/engines_demo.c     PC-Test aller Engines (Pegel, Stabilität, Rechenzeit, WAV)
 test/swarm_test.c       PC-Test von MES-Swarm (Pakete, Zeitabgleich, Takt mit dem echten Sequencer)
 test/presets_check.c    PC-Test aller Werksklänge (Pegel, Übersteuerung, hängende Töne)

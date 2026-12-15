@@ -21,6 +21,8 @@
  *     seq cell <schritt> <zeile> <0|1>, seq flag <schritt> <a|t> <0|1>, seq clear
  *     seq load <slot> [nosound], seq save <slot> [name], seq erase <slot>
  *     swarm on|role|group|prio|mode|send|accept <wert>, swarm panic   MES-Swarm einstellen
+ *     demo play <nr> [rec [adpcm]], demo stop   Demo-Song spielen (rec: Ausgang an diesen Client senden,
+ *                            unkomprimiert oder mit adpcm sparsam, siehe rec.h)
  *   Gerät → Client
  *     p <id> <wert>          Parameter hat sich geändert
  *     preset <nr>            aktuelles Preset
@@ -30,12 +32,15 @@
  *     seqstep <n>            aktueller Schritt (-1 = gestoppt)
  *     seq ...                Änderung am Pattern (wie oben), seqreload = /api/seq neu laden
  *     swarm                  MES-Swarm hat sich geändert, /api/swarm neu laden
+ *     demo <nr> <sekunden>   laufender Demo-Song (-1 = keiner), etwa jede Sekunde und bei Änderung
+ *     demo recend <blöcke> <verlorene frames>   Aufnahme vollständig (davor binäre Nachrichten, siehe rec.h)
  *     msg <text> / err <text>
  *
  * HTTP: /api/state (Parameter der aktuellen Engine, Presets ihrer Bank),
  *       /api/seq, /api/defs?e=<engine>, /api/bank?b=<bank> (Export als JSON),
  *       /api/patterns (selbst gespeicherte Patterns aller Bänke als JSON),
- *       /api/swarm (MES-Swarm: Einstellungen, Rolle, Geräte), POST /api/ota (Firmware-Update über WLAN)
+ *       /api/swarm (MES-Swarm: Einstellungen, Rolle, Geräte), /api/demo (Demo-Songs),
+ *       POST /api/ota (Firmware-Update über WLAN)
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -61,6 +66,8 @@
 #include "web_server.h"
 #include "perf.h"
 #include "swarm.h"
+#include "demo.h"
+#include "rec.h"
 
 static const char *TAG = "web";
 
@@ -100,6 +107,38 @@ void web_broadcast(const char *msg)
     if (!s_server || !msg) return;
     char *copy = strdup(msg);
     if (copy && httpd_queue_work(s_server, ws_send_all, copy) != ESP_OK) free(copy);
+}
+
+typedef struct { int fd; size_t len; bool bin; void (*done)(void); uint8_t data[]; } ws_one_t;
+
+static void ws_send_one(void *arg)
+{
+    ws_one_t *m = (ws_one_t *)arg;
+    httpd_ws_frame_t f = { .type = m->bin ? HTTPD_WS_TYPE_BINARY : HTTPD_WS_TYPE_TEXT, .payload = m->data, .len = m->len, .final = true };
+    if (httpd_ws_get_fd_info(s_server, m->fd) == HTTPD_WS_CLIENT_WEBSOCKET) httpd_ws_send_frame_async(s_server, m->fd, &f);
+    if (m->done) m->done();
+    free(m);
+}
+
+bool web_send_binary(int fd, void *buf, size_t len, void (*done)(void))
+{
+    /* Kopf und Daten in einem Block (PSRAM), damit die Arbeit in der Server-Task nur einmal freigibt */
+    ws_one_t *m = s_server ? big_alloc(sizeof(ws_one_t) + len) : NULL;
+    if (m) { m->fd = fd; m->len = len; m->bin = true; m->done = done; memcpy(m->data, buf, len); }
+    free(buf);
+    if (!m) return false;
+    if (httpd_queue_work(s_server, ws_send_one, m) != ESP_OK) { free(m); return false; }
+    return true;
+}
+
+void web_send_text(int fd, const char *msg)
+{
+    size_t len = strlen(msg);
+    ws_one_t *m = s_server ? malloc(sizeof(ws_one_t) + len + 1) : NULL;
+    if (!m) return;
+    m->fd = fd; m->len = len; m->bin = false; m->done = NULL;
+    memcpy(m->data, msg, len + 1);
+    if (httpd_queue_work(s_server, ws_send_one, m) != ESP_OK) free(m);
 }
 
 static void ws_reply(httpd_req_t *req, const char *msg)
@@ -211,6 +250,16 @@ static void handle_line(httpd_req_t *req, char *line)
     if (!strncmp(line, "unlearn ", 8)) {        /* unlearn <param> | unlearn -1 (alle) */
         int prm;
         if (sscanf(line + 8, "%d", &prm) == 1) { perf_learn_clear(prm); web_broadcast("perf"); }
+        return;
+    }
+    if (!strncmp(line, "demo ", 5)) {           /* demo play <nr> [rec] | demo stop */
+        int nr;
+        if (!strncmp(line + 5, "play ", 5) && sscanf(line + 10, "%d", &nr) == 1) {
+            bool rec = strstr(line + 10, "rec") != NULL, small = strstr(line + 10, "adpcm") != NULL;
+            if (rec && !rec_arm(httpd_req_to_sockfd(req), !small)) ws_reply(req, "err Aufnahme nicht verfügbar (kein PSRAM)");
+            if (!rec) rec_disarm();
+            if (!demo_start(nr)) { rec_disarm(); ws_reply(req, "err Demo konnte nicht gestartet werden"); }
+        } else if (!strcmp(line + 5, "stop")) demo_stop();
         return;
     }
     if (line[0] == 'p' && line[1] == ' ') {
@@ -525,6 +574,21 @@ static esp_err_t perf_handler(httpd_req_t *req)
     return r;
 }
 
+/* Demo-Songs: {"songs":[{"name":..,"genre":..,"sounds":..,"bpm":..,"len":..}],"cur":..,"pos":..,"rec":0|1} */
+static esp_err_t demo_handler(httpd_req_t *req)
+{
+    char b[1024];
+    size_t n = snprintf(b, sizeof(b), "{\"songs\":[");
+    for (int i = 0; i < demo_count() && n < sizeof(b) - 160; i++)
+        n += snprintf(b + n, sizeof(b) - n, "%s{\"name\":\"%s\",\"genre\":\"%s\",\"sounds\":\"%s\",\"bpm\":%g,\"len\":%.1f}",
+                      i ? "," : "", demo_name(i), demo_genre(i), demo_sounds(i), demo_bpm(i), demo_length(i));
+    n += snprintf(b + n, sizeof(b) - n, "],\"cur\":%d,\"pos\":%.1f,\"rec\":%d}", demo_current(), demo_position(), rec_available());
+    if (n >= sizeof(b)) return httpd_resp_send_500(req);
+    httpd_resp_set_type(req, "application/json; charset=utf-8");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+    return httpd_resp_send(req, b, n);
+}
+
 /* Firmware-Update über WLAN (OTA): POST /api/ota mit der App-Datei (esp32_usb_synth.bin) als Rumpf.
  * Die neue Firmware landet im jeweils anderen App-Bereich; erst wenn sie vollständig und gültig ist,
  * wird sie als Startbereich eingetragen und der Synth startet neu. Presets, Patterns und WLAN bleiben. */
@@ -671,6 +735,14 @@ static void push_task(void *arg)
             web_broadcast(buf);
         }
         if (swarm_poll_changed()) web_broadcast("swarm");
+        /* Demo-Song: bei Start/Ende sofort, sonst etwa jede Sekunde */
+        static uint32_t demo_ser;
+        uint32_t ds = demo_serial();
+        if (ds != demo_ser || (demo_current() >= 0 && tick % 40 == 20)) {
+            demo_ser = ds;
+            snprintf(buf, sizeof(buf), "demo %d %.1f", demo_current(), demo_position());
+            web_broadcast(buf);
+        }
         uint64_t mask = synth_take_dirty();
         if (mask) {
             size_t n = 0;
@@ -683,11 +755,11 @@ static void push_task(void *arg)
             int cpu, peak, res, le, lc, ld, lr; uint32_t ur_tot, ur_last;
             audio_stats(&cpu, &peak, &ur_tot, &ur_last, &res);
             audio_load_pct(&le, &lc, &ld, &lr);
-            snprintf(buf, sizeof(buf), "stat %d %d %d %d %d %" PRIu32 " %" PRIu32 " %d %u %u %" PRIu32 " %d %d %d %d",
+            snprintf(buf, sizeof(buf), "stat %d %d %d %d %d %" PRIu32 " %" PRIu32 " %d %u %u %" PRIu32 " %d %d %d %d %d",
                      synth_active_voices(), usb_is_mounted(), usb_audio_is_streaming(), cpu, peak, ur_tot, ur_last, res,
                      (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
                      (unsigned)(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL) / 1024),
-                     (uint32_t)(esp_timer_get_time() / 1000000), le, lc, ld, lr);
+                     (uint32_t)(esp_timer_get_time() / 1000000), le, lc, ld, lr, audio_fx_core_pct());
             web_broadcast(buf);
         }
     }
@@ -719,6 +791,7 @@ void web_server_start(void)
         { .uri = "/api/names", .method = HTTP_GET, .handler = names_handler },
         { .uri = "/api/perf",  .method = HTTP_GET, .handler = perf_handler },
         { .uri = "/api/swarm", .method = HTTP_GET, .handler = swarm_handler },
+        { .uri = "/api/demo",  .method = HTTP_GET, .handler = demo_handler },
         { .uri = "/ws",        .method = HTTP_GET, .handler = ws_handler, .is_websocket = true },
     };
     for (size_t i = 0; i < sizeof(uris) / sizeof(uris[0]); i++) httpd_register_uri_handler(s_server, &uris[i]);

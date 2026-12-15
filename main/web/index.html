@@ -194,6 +194,12 @@ svg.g2 line{stroke:var(--pline)}
 .stabs button{flex:1;border:0;background:transparent;border-radius:7px;padding:6px 10px;color:var(--mut);white-space:nowrap}
 .stabs button.on{background:var(--card);color:var(--fg);box-shadow:0 1px 3px #0002;font-weight:600}
 #dlgSet .spane{flex:1;overflow:auto;min-height:0}
+.demorow{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.demorow:last-child{border-bottom:0}.demorow .hint{display:block;margin:2px 0 0}
+.demoplay{width:38px;height:38px;border-radius:50%;padding:0;font-size:15px;flex:none}
+.demorow.on .demoplay{background:var(--acc,#2f7fd8);color:#fff}
+#demoBar{width:100%;height:6px;margin:6px 0 2px}
+#dlgSet [hidden]{display:none!important}
 .tabs button{border:0;background:transparent;border-radius:7px;padding:5px 12px;color:var(--mut)}
 .tabs button.on{background:var(--card);color:var(--fg);box-shadow:0 1px 3px #0002;font-weight:600}
 .tabs .pop{padding:5px 8px}
@@ -360,7 +366,7 @@ svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
 
 <dialog id="dlgSet">
   <div class="shead"><h3>Einstellungen</h3><button id="setClose" aria-label="Schließen">✕</button></div>
-  <nav id="setTabs" class="stabs"><button data-t="gen" class="on">Allgemein</button><button data-t="sw">MES-Swarm</button><button data-t="swm">Schwarm-Musik</button><button data-t="log">Leistung</button><button data-t="ota">Update</button><button data-t="info">Bedienung</button></nav>
+  <nav id="setTabs" class="stabs"><button data-t="gen" class="on">Allgemein</button><button data-t="demo">Demo</button><button data-t="sw">MES-Swarm</button><button data-t="swm">Schwarm-Musik</button><button data-t="log">Leistung</button><button data-t="ota">Update</button><button data-t="info">Bedienung</button></nav>
   <div class="spane" data-t="gen">
   <div class="f"><label>Language / Sprache <select id="langSel"><option value="en">English</option><option value="de">Deutsch</option></select></label></div>
   <p class="hint" id="wifiInfo"></p>
@@ -372,6 +378,23 @@ svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
   <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
     <button id="wifiForget">Access-Point-Modus</button><button id="wifiSave" class="on">WLAN speichern</button>
   </div>
+  </div>
+  <div class="spane" data-t="demo" hidden>
+  <p class="hint">Vier Stücke in verschiedenen Genres, die der Synth live spielt: mit seinen eigenen Engines, Effekten und dem Split aus Sound A und Sound B, Regler bewegen sich dabei mit. Zu hören am USB-Audio-Ausgang. Danach ist der vorige Klang wieder da.</p>
+  <div id="demoList"></div>
+  <progress id="demoBar" max="1" value="0"></progress>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+    <span class="hint" id="demoInfo" style="margin:0">Kein Demo läuft.</span><button id="demoStop" disabled>■ Stopp</button>
+  </div>
+  <div id="demoRecBox">
+    <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="demoRec"> Ausgabe aufnehmen (zum Herunterladen als WAV oder komprimiert)</label>
+    <label style="display:flex;gap:8px;align-items:center" id="demoListenRow"><input type="checkbox" id="demoListen"> Im Browser mithören (leicht verzögert)</label>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="demoSmall"> Sparsam übertragen (ein Viertel der WLAN-Daten, etwas weniger Klangtreue)</label>
+    <p class="hint" id="demoRecInfo"></p>
+    <div id="demoDl" style="display:flex;gap:8px;flex-wrap:wrap" hidden><button id="demoWav" class="on">WAV herunterladen</button><button id="demoComp">Komprimiert herunterladen</button></div>
+  </div>
+  <p class="hint" id="demoNoRec" hidden>Aufnahme ist auf diesem Gerät nicht verfügbar (braucht PSRAM).</p>
+  <p class="hint">Die Aufnahme kommt über WLAN in diesen Browser-Tab und wird erst beim Herunterladen als Datei gespeichert. Den Tab bis zum Ende des Stücks offen lassen. Ohne USB-Audio-Verbindung zum Rechner einfach „Im Browser mithören“ einschalten.</p>
   </div>
   <div class="spane" data-t="sw" hidden>
   <div id="swBox">
@@ -459,6 +482,25 @@ svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
 let LANG='en';try{LANG=localStorage.getItem('mesLang')||'en'}catch(e){}
 const EN={
 'Arpeggiator & Spielhilfen':'Arpeggiator & play aids','Effekte':'Effects',
+'Vier Stücke in verschiedenen Genres, die der Synth live spielt: mit seinen eigenen Engines, Effekten und dem Split aus Sound A und Sound B, Regler bewegen sich dabei mit. Zu hören am USB-Audio-Ausgang. Danach ist der vorige Klang wieder da.':
+ 'Four pieces in different genres that the synth plays live: with its own engines, effects and the split of sound A and sound B, with the controls moving along. Listen at the USB audio output. Afterwards the previous sound is back.',
+'Kein Demo läuft.':'No demo playing.','■ Stopp':'■ Stop',
+'Ausgabe aufnehmen (zum Herunterladen als WAV oder komprimiert)':'Record the output (to download as WAV or compressed)',
+'Im Browser mithören (leicht verzögert)':'Listen in the browser (slightly delayed)',
+'Sparsam übertragen (ein Viertel der WLAN-Daten, etwas weniger Klangtreue)':'Transfer sparingly (a quarter of the Wi-Fi data, slightly lower fidelity)',
+'WAV herunterladen':'Download WAV','Komprimiert herunterladen':'Download compressed',
+'Aufnahme ist auf diesem Gerät nicht verfügbar (braucht PSRAM).':'Recording is not available on this device (needs PSRAM).',
+'Die Aufnahme kommt über WLAN in diesen Browser-Tab und wird erst beim Herunterladen als Datei gespeichert. Den Tab bis zum Ende des Stücks offen lassen. Ohne USB-Audio-Verbindung zum Rechner einfach „Im Browser mithören“ einschalten.':
+ 'The recording comes over Wi-Fi into this browser tab and is only saved as a file when you download it. Keep the tab open until the piece has ended. Without a USB audio connection to the computer, simply turn on “Listen in the browser”.',
+'Diese Firmware enthält keine Demo-Songs.':'This firmware contains no demo songs.',
+'Demo-Songs konnten nicht geladen werden.':'Demo songs could not be loaded.',
+'Abspielen':'Play','Stoppen':'Stop',
+'Aufnahme wartet auf den Start …':'Recording waits for the start …',
+'Aufnahme abgebrochen.':'Recording cancelled.',
+'Komprimierte Datei wird fertiggestellt …':'Finishing the compressed file …',
+'Dieser Browser kann keine komprimierte Datei erzeugen – bitte WAV verwenden.':'This browser cannot create a compressed file – please use WAV.',
+'Demo konnte nicht gestartet werden':'Demo could not be started',
+'Aufnahme nicht verfügbar (kein PSRAM)':'Recording not available (no PSRAM)',
 'Drive, Chorus, Delay, Hall und Master – unabhängig von der Engine':'Drive, chorus, delay, reverb and master – independent of the engine',
 'Diese Ansicht in einem eigenen Fenster öffnen (z. B. auf einem zweiten Bildschirm)':'Open this view in its own window (e.g. on a second screen)',
 'Engine':'Engine',
@@ -750,8 +792,12 @@ const EN_RX=[
  [/^Update fehlgeschlagen \(keine gültige Firmware-Datei\) – die bisherige Firmware bleibt aktiv$/,'Update failed (not a valid firmware file) – the previous firmware stays active'],
  [/^Update fehlgeschlagen \(Firmware für einen anderen Chip\) – die bisherige Firmware bleibt aktiv$/,'Update failed (firmware for a different chip) – the previous firmware stays active'],
  [/^Update fehlgeschlagen \(Firmware eines anderen Projekts\) – die bisherige Firmware bleibt aktiv$/,'Update failed (firmware of a different project) – the previous firmware stays active'],
+ [/^Läuft: (.+) · (\S+) von (\S+)$/,'Playing: $1 · $2 of $3'],
+ [/^Aufnahme läuft: (\S+) · (\S+ MB)(.*)$/,(m,a,b,r)=>`Recording: ${a} · ${b}`+r.replace(' · Lücken: ',' · gaps: ')],
+ [/^Aufnahme fertig: (\S+), WAV (\S+ MB)(.*)$/,(m,a,b,r)=>`Recording done: ${a}, WAV ${b}`+r.replace(', komprimiert ',', compressed ').replace(' · ⚠ Lücken von insgesamt ',' · ⚠ gaps totalling ').replace(' (WLAN zu langsam – „Sparsam übertragen“ hilft)',' (Wi-Fi too slow – “Transfer sparingly” helps)')],
+ [/^Komprimiert herunterladen \((.*)\)$/,'Download compressed ($1)'],[/^WAV herunterladen \((.*)\)$/,'Download WAV ($1)'],
  [/^(\d+) Stimmen?$/,'$1 voices'],[/^1 Stimme$/,'1 voice'],[/^CPU (\d+) %(.*)$/,(m,a,b)=>'CPU '+a+' %'+b.replace(' · Reserve ',' · reserve ').replace(/ · (\d+) Aussetzer/,' · $1 dropouts')],
- [/^Rechenlast der Klangerzeugung im Mittel der letzten Sekunde(.*)$/s,(m,r)=>'Sound engine load, average of the last second'+r.replace(/\(Engine (\d+) %, Effekte und Rest (\d+) %\)/,'(engine $1 %, effects and rest $2 %)').replace(/\(Engine (\d+) %, Chorus (\d+) %, Delay (\d+) %, Hall (\d+) %, Rest (\d+) %\)/,'(engine $1 %, chorus $2 %, delay $3 %, reverb $4 %, rest $5 %)').replace('; längster 1-ms-Block:','; longest 1 ms block:').replace('Reserve = Audio-Vorrat im Puffer (wenig Reserve → Gefahr von Knacksern).','Reserve = audio left in the buffer (little reserve → risk of clicks).')],
+ [/^Rechenlast der Klangerzeugung im Mittel der letzten Sekunde(.*)$/s,(m,r)=>'Sound engine load, average of the last second'+r.replace(/\(Engine (\d+) %, Effekte und Rest (\d+) %\)/,'(engine $1 %, effects and rest $2 %)').replace(/\(Engine (\d+) %, Chorus (\d+) %, Delay (\d+) %, Hall (\d+) %, Rest (\d+) %\)/,'(engine $1 %, chorus $2 %, delay $3 %, reverb $4 %, rest $5 %)').replace(/ – Audio-Kern (\d+) % \(Engine (\d+) %, Rest (\d+) %\), Effekt-Kern (\d+) % \(Chorus (\d+) %, Delay (\d+) %, Hall (\d+) %, Ausgang\)/,' – audio core $1 % (engine $2 %, rest $3 %), effects core $4 % (chorus $5 %, delay $6 %, reverb $7 %, output)').replace('; längster 1-ms-Block:','; longest 1 ms block:').replace('Reserve = Audio-Vorrat im Puffer (wenig Reserve → Gefahr von Knacksern).','Reserve = audio left in the buffer (little reserve → risk of clicks).')],
  [/^Installiert: (.+)$/,'Installed: $1'],[/^MES Firmware (\S+) · gebaut (.*)$/,'MES firmware $1 · built $2'],[/^Firmware (\S+) · gebaut (.*)$/,'Firmware $1 · built $2'],
  [/^Multi-Engine Synth · Firmware (.+)$/,'Multi-Engine Synth · firmware $1'],
  [/^Datei: Version (\S+) – installiert ist (\S+)(.*)$/,(m,a,b,c)=>`File: version ${a} – installed is ${b}`+c.replace('(neuer)','(newer)').replace('(älter!)','(older!)').replace('(gleich)','(same)')],
@@ -1036,7 +1082,7 @@ $('panic').onclick=()=>sendNow('panic');
 
 /* ---------- Einstellungen ---------- */
 let wifi={};
-$('settings').onclick=()=>{swLoad();$('wifiInfo').textContent=wifi.mode=='ap'?`Access-Point-Modus: Netz „${wifi.ssid}“, Adresse http://${wifi.ip}`:`Verbunden mit „${wifi.ssid}“ · http://${wifi.ip} · http://${wifi.host}${wifi.alias?` · http://${wifi.alias}`:''}`;$('dlgSet').showModal()};
+$('settings').onclick=()=>{swLoad();demoLoad();$('wifiInfo').textContent=wifi.mode=='ap'?`Access-Point-Modus: Netz „${wifi.ssid}“, Adresse http://${wifi.ip}`:`Verbunden mit „${wifi.ssid}“ · http://${wifi.ip} · http://${wifi.host}${wifi.alias?` · http://${wifi.alias}`:''}`;$('dlgSet').showModal()};
 $('setClose').onclick=()=>$('dlgSet').close();
 function setTab(t){document.querySelectorAll('#setTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));
   document.querySelectorAll('#dlgSet .spane').forEach(p=>p.hidden=p.dataset.t!=t);try{localStorage.setItem('mesSetTab',t)}catch(e){}}
@@ -1045,6 +1091,98 @@ try{const t=localStorage.getItem('mesSetTab');if(t&&document.querySelector(`#set
 $('langSel').value=LANG;$('langSel').onchange=e=>{try{localStorage.setItem('mesLang',e.target.value)}catch(x){}location.reload()};
 $('wifiSave').onclick=()=>{const s=$('ssid').value.trim();if(!s){toast('Bitte WLAN-Name eingeben');return}sendNow(`wifi ${s}\t${$('pass').value}`)};
 $('wifiForget').onclick=()=>{if(confirm('WLAN-Zugang löschen und im Access-Point-Modus neu starten?'))sendNow('wififorget')};
+
+/* ---------- Demo-Songs: der Synth spielt sie live; Aufnahme kommt per WebSocket (siehe rec.h) ---------- */
+let DM={songs:[],cur:-1,pos:0,t0:0,rec:0,preview:false},DR=null;
+const fmtT=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const mb=b=>(b/1048576).toFixed(1).replace('.',LANG=='en'?'.':',')+' MB';
+async function demoLoad(){
+  try{const d=await getJSON('/api/demo');DM.songs=d.songs||[];DM.rec=d.rec;DM.preview=!!d.preview;demoSet(d.cur,d.pos)}
+  catch(e){DM.songs=null}
+  demoBuild()}
+function demoBuild(){const L=$('demoList');L.innerHTML='';
+  if(!DM.songs||!DM.songs.length){L.className='hint';L.textContent=DM.songs?'Diese Firmware enthält keine Demo-Songs.':'Demo-Songs konnten nicht geladen werden.';return}
+  L.className='';
+  DM.songs.forEach((sg,i)=>{const r=document.createElement('div');r.className='demorow';r.dataset.i=i;
+    const b=document.createElement('button');b.className='demoplay';b.onclick=()=>demoPlay(i);
+    const t=document.createElement('div'),nm=document.createElement('b'),h=document.createElement('span');h.className='hint';
+    nm.textContent=sg.name;h.textContent=`${sg.genre} · ${sg.sounds.split(' + ').map(x=>tr(x)).join(' + ')} · ${sg.bpm} BPM · ${fmtT(sg.len)}`;
+    t.append(nm,h);r.append(b,t);L.append(r)});
+  $('demoRecBox').hidden=!DM.rec;$('demoNoRec').hidden=!!DM.rec;$('demoListenRow').hidden=DM.preview;demoShow()}
+function demoSet(c,p){DM.cur=c;DM.pos=p;DM.t0=performance.now();demoShow()}
+function demoShow(){
+  const sg=DM.songs&&DM.songs[DM.cur],pos=sg?Math.min(sg.len,DM.pos+(performance.now()-DM.t0)/1000):0;
+  document.querySelectorAll('.demorow').forEach(r=>{const on=+r.dataset.i===DM.cur;r.classList.toggle('on',on);
+    const b=r.querySelector('button');b.textContent=on?'■':'▶';b.title=on?'Stoppen':'Abspielen'});
+  $('demoBar').value=sg?pos/sg.len:0;$('demoStop').disabled=!sg;
+  $('demoInfo').textContent=sg?`Läuft: ${sg.name} · ${fmtT(pos)} von ${fmtT(sg.len)}`:'Kein Demo läuft.';
+  if(DR&&!DR.done)demoRecInfo()}
+setInterval(()=>{if(DM.cur>=0&&$('dlgSet').open)demoShow()},250);
+function demoPlay(i){
+  if(DM.cur===i){sendNow('demo stop');return}
+  const rec=DM.rec&&($('demoRec').checked||$('demoListen').checked&&!DM.preview);
+  if(rec)recStart(i);else recDrop();
+  sendNow(`demo play ${i}${rec?' rec'+($('demoSmall').checked?' adpcm':''):''}`)}
+$('demoStop').onclick=()=>sendNow('demo stop');
+$('demoListen').onchange=()=>{if(DR&&DR.lg)DR.lg.gain.value=$('demoListen').checked?1:0};
+
+/* Aufnahme im Browser */
+const IMA_STEP=[7,8,9,10,11,12,13,14,16,17,19,21,23,25,28,31,34,37,41,45,50,55,60,66,73,80,88,97,107,118,130,143,157,173,190,209,230,253,279,307,
+337,371,408,449,494,544,598,658,724,796,876,963,1060,1166,1282,1411,1552,1707,1878,2066,2272,2499,2749,3024,3327,3660,4026,4428,4871,5358,
+5894,6484,7132,7845,8630,9493,10442,11487,12635,13899,15289,16818,18500,20350,22385,24623,27086,29794,32767],IMA_IDX=[-1,-1,-1,-1,2,4,6,8,-1,-1,-1,-1,2,4,6,8];
+function imaBlock(b){   /* IMA-ADPCM, Stereo, 2048 Byte → 2041 Frames */
+  const out=new Int16Array(2041*2),pr=[0,0],ix=[b[2],b[6]];
+  for(let c=0;c<2;c++){let v=b[c*4]|b[c*4+1]<<8;if(v>32767)v-=65536;pr[c]=v;out[c]=v}
+  let p=8;
+  for(let g=0;g<255;g++)for(let c=0;c<2;c++)for(let k=0;k<4;k++){const by=b[p++];
+    for(let h=0;h<2;h++){const code=h?by>>4:by&15,st=IMA_STEP[ix[c]];let dq=st>>3;
+      if(code&4)dq+=st;if(code&2)dq+=st>>1;if(code&1)dq+=st>>2;
+      let v=pr[c]+(code&8?-dq:dq);v=v>32767?32767:v<-32768?-32768:v;pr[c]=v;
+      let ni=ix[c]+IMA_IDX[code];ix[c]=ni<0?0:ni>88?88:ni;
+      out[(1+g*8+k*2+h)*2+c]=v}}
+  return out}
+function recDrop(){if(DR){try{DR.mr&&DR.mr.state!='inactive'&&DR.mr.stop()}catch(e){}try{DR.ac&&DR.ac.close()}catch(e){}}DR=null;$('demoDl').hidden=true;$('demoRecInfo').textContent=''}
+function recStart(i){recDrop();
+  DR={i,name:DM.songs[i].name,pcm:[],frames:0,lost:0,done:false,next:0,comp:null};
+  const AC=window.AudioContext||window.webkitAudioContext;
+  try{DR.ac=new AC({sampleRate:48000});DR.g=DR.ac.createGain();DR.lg=DR.ac.createGain();
+    DR.lg.gain.value=$('demoListen').checked&&!DM.preview?1:0;DR.g.connect(DR.lg);DR.lg.connect(DR.ac.destination);
+    if(window.MediaRecorder&&DR.ac.createMediaStreamDestination){
+      const mt=['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/mp4;codecs=mp4a.40.2','audio/mp4'].find(t=>MediaRecorder.isTypeSupported(t));
+      if(mt){const dst=DR.ac.createMediaStreamDestination();DR.g.connect(dst);DR.mt=mt;DR.parts=[];
+        DR.mr=new MediaRecorder(dst.stream,{mimeType:mt,audioBitsPerSecond:192000});DR.mr.ondataavailable=e=>{if(e.data.size)DR&&DR.parts.push(e.data)}}}
+  }catch(e){DR.ac=null}
+  $('demoDl').hidden=true;$('demoRecInfo').textContent='Aufnahme wartet auf den Start …'}
+function recChunk(pcm){   /* Int16 Stereo: speichern und (für Mithören und die komprimierte Datei) abspielen */
+  DR.pcm.push(pcm);DR.frames+=pcm.length/2;const ac=DR.ac;if(!ac)return;
+  if(DR.mr&&DR.mr.state=='inactive'){DR.mr.start(1000);DR.next=ac.currentTime+0.8}
+  const n=pcm.length/2,buf=ac.createBuffer(2,n,48000),L=buf.getChannelData(0),R=buf.getChannelData(1);
+  for(let k=0;k<n;k++){L[k]=pcm[2*k]/32768;R[k]=pcm[2*k+1]/32768}
+  if(DR.next<ac.currentTime+0.05)DR.next=ac.currentTime+0.3;   /* Lücke im WLAN: weiter, statt zu stapeln */
+  const src=ac.createBufferSource();src.buffer=buf;src.connect(DR.g);src.start(DR.next);DR.next+=n/48000}
+function demoBin(ab){if(!DR||DR.done)return;
+  const u=new Uint8Array(ab),m=String.fromCharCode(u[0],u[1],u[2],u[3]),dv=new DataView(ab),first=dv.getUint32(4,true),nb=dv.getUint16(8,true);
+  if(DR.blk!==undefined&&first>DR.blk)DR.lost+=(first-DR.blk)*2041;DR.blk=first+nb;
+  if(m=='MESP')recChunk(new Int16Array(ab.slice(12)));
+  else if(m=='MESA')for(let k=0;k<nb;k++)recChunk(imaBlock(u.subarray(12+k*2048,12+(k+1)*2048)));
+  demoRecInfo()}
+function demoRecInfo(){if(!DR)return;
+  const sec=DR.frames/48000,gap=DR.lost/48000;
+  $('demoRecInfo').textContent=DR.done?`Aufnahme fertig: ${fmtT(sec)}, WAV ${mb(44+DR.frames*4)}`+(DR.comp?`, komprimiert ${mb(DR.comp.size)}`:'')+(gap>0.05?` · ⚠ Lücken von insgesamt ${gap.toFixed(1)} s (WLAN zu langsam – „Sparsam übertragen“ hilft)`:'')
+    :DR.frames?`Aufnahme läuft: ${fmtT(sec)} · ${mb(DR.frames*4)}`+(gap>0.05?` · Lücken: ${gap.toFixed(1)} s`:''):'Aufnahme wartet auf den Start …'}
+function recEnd(blocks,lost){if(!DR)return;DR.lost+=lost;if(DR.blk!==undefined&&blocks>DR.blk)DR.lost+=(blocks-DR.blk)*2041;DR.done=true;
+  $('demoDl').hidden=false;$('demoComp').disabled=true;$('demoComp').textContent='Komprimiert herunterladen';
+  if(DR.mr&&DR.mr.state!='inactive'){const d=DR,wait=Math.max(0,(d.next-d.ac.currentTime)*1000)+400;$('demoRecInfo').textContent='Komprimierte Datei wird fertiggestellt …';
+    d.mr.onstop=()=>{d.comp=new Blob(d.parts,{type:d.mt.split(';')[0]});if(DR===d){$('demoComp').disabled=false;demoRecInfo()}};setTimeout(()=>{try{d.mr.stop()}catch(e){}},wait)}
+  else{$('demoComp').title='Dieser Browser kann keine komprimierte Datei erzeugen – bitte WAV verwenden.'}
+  demoRecInfo()}
+function saveBlob(name,blob){const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=name;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+const recName=ext=>`MES-Demo-${DR.i+1}-${DR.name.replace(/\W+/g,'-')}.${ext}`;
+$('demoWav').onclick=()=>{if(!DR)return;const n=DR.frames*4,h=new DataView(new ArrayBuffer(44)),w=(o,t)=>{for(let k=0;k<4;k++)h.setUint8(o+k,t.charCodeAt(k))};
+  w(0,'RIFF');h.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');h.setUint32(16,16,true);h.setUint16(20,1,true);h.setUint16(22,2,true);
+  h.setUint32(24,48000,true);h.setUint32(28,192000,true);h.setUint16(32,4,true);h.setUint16(34,16,true);w(36,'data');h.setUint32(40,n,true);
+  saveBlob(recName('wav'),new Blob([h.buffer,...DR.pcm],{type:'audio/wav'}))};
+$('demoComp').onclick=()=>{if(DR&&DR.comp)saveBlob(recName(DR.mt.includes('mp4')?'m4a':DR.mt.includes('ogg')?'ogg':'webm'),DR.comp)};
 
 /* ---------- MES-Swarm ---------- */
 let SW=null;
@@ -1172,9 +1310,9 @@ function engName(){try{return P[0].opts.split('|')[engine]??engine}catch(e){retu
 function presetName(){return cur>=0&&Math.floor(cur/BS)==bank?`${bank}:${String(cur%BS+1).padStart(3,'0')} ${presets[cur%BS]??''}`:''}
 function logRow(ev,a){
   const t=new Date(),r=[t.toLocaleTimeString('de-DE'),((t-logT0)/1000).toFixed(1),engName(),presetName()];
-  if(a){const fx=a.length>15,rest=fx?Math.max(0,+a[4]-a[12]-a[13]-a[14]-a[15]):a.length>12?Math.max(0,+a[4]-+a[12]):'';
-    r.push(a[1],a[4]??'',a.length>12?a[12]:'',fx?a[13]:'',fx?a[14]:'',fx?a[15]:'',rest,a[5]??'',a.length>8?(+a[8]/48).toFixed(1):'',a[7]??'',a[6]??'',a[3],a[9]??'',a[10]??'',a[11]??'')}
-  else r.push('','','','','','','','','','','','','','','');
+  if(a){const fx=a.length>15,dual=a.length>16,rest=dual?Math.max(0,+a[4]-a[12]):fx?Math.max(0,+a[4]-a[12]-a[13]-a[14]-a[15]):a.length>12?Math.max(0,+a[4]-+a[12]):'';
+    r.push(a[1],a[4]??'',dual?a[16]:'',a.length>12?a[12]:'',fx?a[13]:'',fx?a[14]:'',fx?a[15]:'',rest,a[5]??'',a.length>8?(+a[8]/48).toFixed(1):'',a[7]??'',a[6]??'',a[3],a[9]??'',a[10]??'',a[11]??'')}
+  else r.push('','','','','','','','','','','','','','','','');
   r.push(SQ&&SQ.playing?'an':'aus',SQ?SQ.bpm:'',ev||'');
   if(LOG.length>=LOGMAX)LOG.shift();LOG.push(r);logInfo()}
 function logStat(a){if(!logOn)return;if(engine!==logLastEng){logLastEng=engine;logRow('Engine '+engName())}logRow('',a)}
@@ -1187,8 +1325,10 @@ $('logClear').onclick=()=>{LOG=[];logT0=Date.now();logInfo()};
 $('logSave').onclick=()=>{if(!LOG.length){toast('Das Protokoll ist leer');return}
   const q=v=>/[;"\n]/.test(String(v))?`"${String(v).replace(/"/g,'""')}"`:v;
   const head=[`# MES Leistungsprotokoll`,`# Firmware ${FW} (gebaut ${FWB})`,`# Start ${new Date(logT0).toLocaleString('de-DE')}`,`# Browser ${navigator.userAgent}`,
-    '# CPU = mittlere Rechenlast der letzten Sekunde, Spitze = längster 1-ms-Block (100 % = 1 ms), Reserve = kleinster Audio-Vorrat im Puffer','# Rest = Ausgang, Sequencer, MIDI und Unterbrechungen durch USB'];
-  const cols=['Uhrzeit','Sekunde','Engine','Preset','Stimmen','CPU %','davon Engine %','davon Chorus %','davon Delay %','davon Hall %','davon Rest %','Spitze %','Reserve ms','Aussetzer/s','Aussetzer gesamt','USB-Audio','RAM frei KB','RAM min KB','Laufzeit s','Sequencer','BPM','Ereignis'];
+    '# CPU = mittlere Rechenlast der letzten Sekunde, Spitze = längster 1-ms-Block (100 % = 1 ms), Reserve = kleinster Audio-Vorrat im Puffer',
+    '# Ab 0.22.0 zwei Kerne: CPU % = Audio-Kern (Engines, Sequencer, Ereignisse), Effekt-Kern % = Chorus, Delay, Hall und Ausgang; Chorus/Delay/Hall % beziehen sich dann auf den Effekt-Kern',
+    '# Rest = Sequencer, MIDI und Unterbrechungen durch USB (bei einem Kern auch der Ausgang)'];
+  const cols=['Uhrzeit','Sekunde','Engine','Preset','Stimmen','CPU %','Effekt-Kern %','davon Engine %','davon Chorus %','davon Delay %','davon Hall %','davon Rest %','Spitze %','Reserve ms','Aussetzer/s','Aussetzer gesamt','USB-Audio','RAM frei KB','RAM min KB','Laufzeit s','Sequencer','BPM','Ereignis'];
   const txt=head.join('\n')+'\n'+cols.join(';')+'\n'+LOG.map(r=>r.map(q).join(';')).join('\n')+'\n';
   const d=new Date(),f=`mes-protokoll-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}-${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}.csv`;
   const u=URL.createObjectURL(new Blob(['﻿'+txt],{type:'text/csv;charset=utf-8'}));const l=document.createElement('a');l.href=u;l.download=f;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)};
@@ -1223,10 +1363,10 @@ setTimeout(logInfo,0);
 function loadStateRetry(n=0){loadState().catch(()=>{if(n<3)setTimeout(()=>loadStateRetry(n+1),1000*(n+1));else toast('Status konnte nicht geladen werden')})}
 let reloadT=null;function reloadSoon(){clearTimeout(reloadT);reloadT=setTimeout(()=>loadState().catch(()=>toast('Status konnte nicht geladen werden')),60)}
 function connect(){
-  ws=new WebSocket(`ws://${location.host}/ws`);
+  ws=new WebSocket(`ws://${location.host}/ws`);ws.binaryType='arraybuffer';
   ws.onopen=()=>{$('conn').textContent='verbunden';$('conn').className='pill ok';loadStateRetry();sqLoad()};
   ws.onclose=()=>{$('conn').textContent='getrennt';$('conn').className='pill bad';setTimeout(connect,1500)};
-  ws.onmessage=e=>{for(const line of e.data.split('\n')){
+  ws.onmessage=e=>{if(typeof e.data!='string'){demoBin(e.data);return}for(const line of e.data.split('\n')){
     const a=line.split(' ');
     if(a[0]=='p'){const id=+a[1];if(id==0&&Math.round(+a[2])!==engine){reloadSoon();continue}const p=P[id];if(p)setLocal(p,+a[2])}
     else if(a[0]=='preset'){logEvent('Preset '+a[1]);cur=+a[1];if(Math.floor(cur/BS)==bank)$('preset').value=cur%BS;favBtn()}
@@ -1237,14 +1377,15 @@ function connect(){
     else if(a[0]=='seqqueued'){const PS=SQ?SQ.pbs??128:128,n=SQ&&SQ.patterns[(+a[1])%PS];const q=$('sqnext');q.textContent='Als Nächstes: '+(n||((+a[1])%PS+1));q.hidden=false}
     else if(a[0]=='perf'){perfLoad()}
     else if(a[0]=='swarm'){swLoad()}
+    else if(a[0]=='demo'){if(a[1]=='recend')recEnd(+a[2],+a[3]);else{const c=+a[1];if(c<0&&DM.cur>=0&&DR&&!DR.frames&&!DR.done){recDrop();$('demoRecInfo').textContent='Aufnahme abgebrochen.'}demoSet(c,+a[2])}}
     else if(a[0]=='learn'){const pp=P[+a[2]];toast(`CC ${a[1]} → ${pp&&pp.label?pp.label:'Parameter '+a[2]}`);perfLoad()}
     else if(a[0]=='seq'){sqApply(a)}
     else if(a[0]=='stat'){logStat(a);$('voices').textContent=a[1]+(a[1]=='1'?' Stimme':' Stimmen');
       const u=$('usb');u.textContent=a[3]=='1'?'USB-Audio läuft':a[2]=='1'?'USB verbunden':'USB getrennt';u.className='pill'+(a[3]=='1'?' ok':'');
       if(a.length>5){const c=$('cpu'),ur=+a[7]||0,st=a[3]=='1',res=a.length>8?(+a[8])/48:null;
-        c.textContent=`CPU ${a[4]} %`+(st&&res!==null?` · Reserve ${res.toFixed(1)} ms`:'')+(+a[6]?` · ${a[6]} Aussetzer`:'');
-        c.title=`Rechenlast der Klangerzeugung im Mittel der letzten Sekunde`+(a.length>15?` (Engine ${a[12]} %, Chorus ${a[13]} %, Delay ${a[14]} %, Hall ${a[15]} %, Rest ${Math.max(0,+a[4]-a[12]-a[13]-a[14]-a[15])} %)`:a.length>12?` (Engine ${a[12]} %, Effekte und Rest ${Math.max(0,+a[4]-+a[12])} %)`:'')+`; längster 1-ms-Block: ${a[5]} %. Reserve = Audio-Vorrat im Puffer (wenig Reserve → Gefahr von Knacksern).`;
-        c.className='pill'+(ur>0||(st&&res!==null&&res<2)||+a[4]>=100?' bad':(+a[4]>=85||(st&&res!==null&&res<4))?' warn':'')}}
+        c.textContent=`CPU ${a[4]} %`+(a.length>16?` | ${a[16]} %`:'')+(st&&res!==null?` · Reserve ${res.toFixed(1)} ms`:'')+(+a[6]?` · ${a[6]} Aussetzer`:'');
+        c.title=`Rechenlast der Klangerzeugung im Mittel der letzten Sekunde`+(a.length>16?` – Audio-Kern ${a[4]} % (Engine ${a[12]} %, Rest ${Math.max(0,+a[4]-a[12])} %), Effekt-Kern ${a[16]} % (Chorus ${a[13]} %, Delay ${a[14]} %, Hall ${a[15]} %, Ausgang)`:a.length>15?` (Engine ${a[12]} %, Chorus ${a[13]} %, Delay ${a[14]} %, Hall ${a[15]} %, Rest ${Math.max(0,+a[4]-a[12]-a[13]-a[14]-a[15])} %)`:a.length>12?` (Engine ${a[12]} %, Effekte und Rest ${Math.max(0,+a[4]-+a[12])} %)`:'')+`; längster 1-ms-Block: ${a[5]} %. Reserve = Audio-Vorrat im Puffer (wenig Reserve → Gefahr von Knacksern).`;
+        const mx=Math.max(+a[4],a.length>16?+a[16]:0);c.className='pill'+(ur>0||(st&&res!==null&&res<2)||mx>=100?' bad':(mx>=85||(st&&res!==null&&res<4))?' warn':'')}}
     else if(a[0]=='otaok'){toast('Neue Firmware bestätigt.');$('otaInfo').textContent=`Installiert: ${FW}`}
     else if(a[0]=='msg')toast(line.slice(4));
     else if(a[0]=='err'){if(waitAck){const w=waitAck;waitAck=null;w.rej(new Error(line.slice(4)))}toast('⚠ '+line.slice(4))}

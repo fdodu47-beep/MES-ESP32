@@ -8,6 +8,17 @@ The current version number is in the file `VERSION`. It is built into the firmwa
 Scheme: **major.minor.patch**. New features increase the middle number, pure bug fixes the last one.
 The major number stays 0 until the hardware (panel, enclosure) is fully built and tested.
 
+## 0.23.0 – 2026-12-15
+- **Demo songs:** ⚙ Settings → new tab "Demo" with four pieces in different genres that the synth plays live with its own engines (about 2–3 minutes each): "Neon Drive" (synthwave, Poly DCO + Drums), "Acid Rain" (acid house, Acid Bass + String Machine + Drums), "Pixel Quest" (chiptune with a key change, Chiptune + Drums) and "Glass Garden" (ambient, Strings & Mallets + String Machine). Every song uses the split of sound A and sound B, changes sounds between sections and moves controls such as cutoff and resonance (visible in the interface). Afterwards the previous sound, play aids and sound B are restored; the sequencer stops for the demo. Effects and full voice count are switched on for the duration of the demo.
+- **Download the output:** with "Record the output" the synth sends what it plays over Wi-Fi to the browser tab; at the end there is a WAV file (48 kHz, 16 bit, stereo, lossless) and a compressed file (Opus/WebM, or AAC/M4A in Safari) to download. Optionally "Listen in the browser" (also without a USB audio connection) and "Transfer sparingly" (IMA ADPCM, a quarter of the Wi-Fi data) for a weak Wi-Fi connection. Needs PSRAM.
+- The web preview without a device plays the demo songs too (real code as WebAssembly), including the download.
+- PC test `test/demo_test.c`: plays all songs as on the device and checks length, notes, level, valid output and that the previous sound is restored.
+- This release also contains version 0.22.0 (effects on the second core), which was not released on its own. The dry audio block on the device now only reserves 48 frames (4 KB less internal RAM).
+
+## 0.22.0 – 2026-12-15
+- **Both processor cores:** sound generation now runs on two cores. Core 1 handles events, sequencer and engines; core 0 computes chorus, delay, reverb and output of the previous block at the same time. This takes the effects off the audio core (the reverb alone was about 13 % on the S3). Output is 1 ms later in exchange; the sound is otherwise bit-identical.
+- **Load display per core:** the header shows "CPU 45 % | 20 %" (audio core | effects core), the tooltip the breakdown. The performance log has the new column "Effekt-Kern %" (effects core); chorus, delay and reverb now refer to the effects core, "Peak" is the longest block on either core.
+
 ## 0.21.0 – 2026-12-14
 - **Internal effects can be switched off:** Effects tab → "Internal effects": chorus, delay and reverb are not computed at all, regardless of the preset, for example when using external effects units. The setting applies to the device and is saved. When switched back on, the effects start with empty buffers.
 - **Economy reverb:** Effects tab → "Internal effects" → reverb quality. The reverb then runs at half the sample rate (same reverb times, slightly fewer highs in the tail) and needs about 40 % less CPU time. Applies to the device and is saved; the default stays "Full".
