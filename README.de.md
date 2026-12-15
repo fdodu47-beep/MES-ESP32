@@ -168,7 +168,8 @@ Alternative: ein **3D-gedrucktes Pultgehäuse** von ca. 180 × 95 mm, vorne 32 m
 ### 3D-Druck-Gehäuse (STL)
 
 Fertige Druckdateien liegen in `case/stl/`, das parametrische Modell in `case/mes_case.scad` (OpenSCAD). Ändert man
-die Maße in der `.scad`-Datei, rendert GitHub die STL-Dateien automatisch neu (Workflow „Case STL“, ohne Firmware-Build).
+die Maße in der `.scad`-Datei, rendert GitHub die STL-Dateien automatisch neu (Workflow „Case STL“, ohne Firmware-Build), und
+`tools/gen_3mf.py` baut daraus die mehrfarbige 3MF-Datei.
 
 | Datei | Teil | Druck |
 |---|---|---|
@@ -176,6 +177,7 @@ die Maße in der `.scad`-Datei, rendert GitHub die STL-Dateien automatisch neu (
 | `MES-case-panel.stl` | Deckplatte mit Display-Fenster und 8Encoder-Ausschnitt | mit der Sichtseite nach unten, ohne Stützen |
 | `MES-case-holders.stl` | Halteleisten: 2 × 8Encoder, 1 × Display | flach |
 | `MES-mini-all-black.stl` + `-white.stl` + `-orange.stl` (oder `MES-mini-base.stl` + `MES-mini-lid-black/-white/-orange.stl`) | **Mini-Gehäuse** 31 × 69 × 19 mm nur für den DevKitC (ohne Display und Regler), Schiebedeckel ohne Schrauben; **dreifarbig:** Gehäuse schwarz, Schrift und Logo-Quadrat weiß, unterster Balken orange (0,6 mm tiefe Einlagen im Deckel) | Unterteil aufrecht, Deckel flach. Die drei Dateien eines Satzes **zusammen** laden, „als ein Objekt mit mehreren Teilen laden“ mit Ja beantworten und jedem Teil sein Filament zuweisen (AMS) |
+| **`case/3mf/MES-mini-3colour.3mf`** | **Mini-Gehäuse, fertig fürs AMS:** dieselben drei Teile als ein Objekt, Filamente schon zugeordnet (1 = schwarz, 2 = weiß, 3 = orange) | in Bambu Studio öffnen, Filament 1–3 auf Schwarz, Weiß und Orange stellen (oder vom AMS übernehmen), slicen. Die Datei enthält keine Drucker- oder Filamentprofile, deine eigene P1S-Einstellung bleibt also unverändert |
 | `MES-case-all.stl` | alle Teile zusammen, fertig angeordnet (156 × 252 mm) | eine Druckplatte (A1/P1S/P2S), PETG/PLA |
 
 Material PETG oder PLA (ASA mit geschlossenem Drucker), 0,2 mm Schicht, 3–4 Wandlinien, 15–20 % Füllung. Die

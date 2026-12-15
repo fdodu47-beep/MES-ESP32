@@ -60,4 +60,4 @@ zu jeder Engine stehen im `README.de.md`.
 | **Build in der Cloud** | GitHub Actions baut Firmware, PC-Tests und Web-Vorschau; die fertige Firmware liegt im Branch `firmware`. |
 | **Flashen im Browser** | Eine Datei an Adresse 0x0, ohne Installation (Chrome/Edge); Anleitung in `INSTALL.de.md`; Download unter Releases. Danach Updates über WLAN. |
 | **Hörprobe** | `docs/MES-demo-sounds.mp3`: je Engine vier Werks-Patterns mit ihrem Sound. |
-| **Gehäuse** | Konzept für Teko 363.8 mit Ausschnitten, Montage und Verkabelung im README und in `docs/gehaeuse-konzept.xlsx`; 3D-Druck-Gehäuse mit STL-Dateien in `case/stl/` (parametrisch, `case/mes_case.scad`); Mini-Gehäuse nur für den DevKitC (`case/mes_mini.scad`); DoeKlong-Logo als Gravur. |
+| **Gehäuse** | Konzept für Teko 363.8 mit Ausschnitten, Montage und Verkabelung im README und in `docs/gehaeuse-konzept.xlsx`; 3D-Druck-Gehäuse mit STL-Dateien in `case/stl/` (parametrisch, `case/mes_case.scad`); Mini-Gehäuse nur für den DevKitC (`case/mes_mini.scad`), auch als dreifarbige 3MF mit schon zugeordneten Filamenten (`case/3mf/`); DoeKlong-Logo als Gravur. |

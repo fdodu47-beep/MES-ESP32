@@ -9,6 +9,9 @@ Schema: **Haupt.Neben.Korrektur**. Neue Funktionen erhöhen die mittlere Zahl, r
 Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die Hauptnummer 0.
 
 ## Unveröffentlicht
+- **Mini-Gehäuse als fertige 3MF fürs AMS:** `case/3mf/MES-mini-3colour.3mf` enthält Unterteil, Deckel und die
+  Einlagen als ein Objekt, die Filamente sind schon zugeordnet (1 = schwarz, 2 = weiß, 3 = orange). Erzeugt von
+  `tools/gen_3mf.py`; der Workflow „Case STL“ baut die Datei nach jeder Änderung an den `.scad`-Dateien neu.
 - **Englische und deutsche Texte angeglichen:** Die englischen Dokumente entsprechen jetzt inhaltlich den deutschen
   (Änderungsprotokoll 0.10.0–0.12.0, README, INSTALL, FEATURES, BASEBOARD, MIDI, Einkaufsliste); die deutsche README
   nennt jetzt auch `POST /api/ota`. Versionsangaben in README, FEATURES und ROADMAP auf 0.26.0 gebracht.

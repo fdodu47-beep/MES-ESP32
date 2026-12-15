@@ -169,7 +169,7 @@ Alternative: a **3D-printed console enclosure** of about 180 × 95 mm, 32 mm hig
 
 Ready-to-print files are in `case/stl/`, the parametric model in `case/mes_case.scad` (OpenSCAD). When the
 dimensions in the `.scad` file change, GitHub re-renders the STL files automatically (workflow "Case STL", no
-firmware build).
+firmware build), and `tools/gen_3mf.py` builds the multi-colour 3MF from them.
 
 | File | Part | Printing |
 |---|---|---|
@@ -177,6 +177,7 @@ firmware build).
 | `MES-case-panel.stl` | top panel with display window and 8Encoder cut-out | face down, no supports |
 | `MES-case-holders.stl` | holder bars: 2 × 8Encoder, 1 × display | flat |
 | `MES-mini-all-black.stl` + `-white.stl` + `-orange.stl` (or `MES-mini-base.stl` + `MES-mini-lid-black/-white/-orange.stl`) | **mini case** 31 × 69 × 19 mm for the bare DevKitC (no display, no encoders), sliding lid without screws; **three colours:** black case, white lettering and logo square, orange bottom bar (inlays 0.6 mm deep in the lid) | bottom upright, lid flat. Load the three files of a set **together** and answer "load as a single object with multiple parts" with yes, then give each part its filament (AMS) |
+| **`case/3mf/MES-mini-3colour.3mf`** | **mini case, ready for AMS:** the same three parts as one object, filaments already assigned (1 = black, 2 = white, 3 = orange) | open in Bambu Studio, set filaments 1–3 to black, white and orange (or sync them from the AMS), slice. The file holds no printer or filament presets, so your own P1S setup stays as it is |
 | `MES-case-all.stl` | all parts together, laid out (156 × 252 mm) | one build plate (A1/P1S/P2S), PETG/PLA |
 
 Material PETG or PLA (ASA on an enclosed printer), 0.2 mm layers, 3–4 walls, 15–20 % infill. The engraving "MES"

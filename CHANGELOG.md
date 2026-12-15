@@ -9,6 +9,9 @@ Scheme: **major.minor.patch**. New features increase the middle number, pure bug
 The major number stays 0 until the hardware (panel, enclosure) is fully built and tested.
 
 ## Unreleased
+- **Mini case as a ready 3MF for the AMS:** `case/3mf/MES-mini-3colour.3mf` holds the bottom, the lid and the
+  inlays as one object with the filaments already assigned (1 = black, 2 = white, 3 = orange). Built by
+  `tools/gen_3mf.py`; the "Case STL" workflow rebuilds it after every change to the `.scad` files.
 - **English and German texts aligned:** the English documents now match the German ones in content (changelog
   0.10.0–0.12.0, README, INSTALL, FEATURES, BASEBOARD, MIDI, shopping list); the German README now also mentions
   `POST /api/ota`. Version stamps in README, FEATURES and ROADMAP updated to 0.26.0.
