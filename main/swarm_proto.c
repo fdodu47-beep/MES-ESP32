@@ -468,3 +468,34 @@ bool sw_respond(const sw_resp_cfg_t *c, uint8_t note, uint8_t vel, uint8_t gen, 
     for (int i = 0; i < out->n; i++) if (out->vel[i] < 1) out->vel[i] = 1;
     return true;
 }
+
+/* ------------------------------------------------------------------ */
+/* Tonart erkennen                                                     */
+/* ------------------------------------------------------------------ */
+float sw_key_detect(const float hist[12], uint8_t *root, uint8_t *scale)
+{
+    /* Krumhansl-Kessler-Profile */
+    static const float prof[2][12] = {
+        { 6.35f, 2.23f, 3.48f, 2.33f, 4.38f, 4.09f, 2.52f, 5.19f, 2.39f, 3.66f, 2.29f, 2.88f },
+        { 6.33f, 2.68f, 3.52f, 5.38f, 2.60f, 3.53f, 2.54f, 4.75f, 3.98f, 2.69f, 3.34f, 3.17f } };
+    float hm = 0.f;
+    for (int i = 0; i < 12; i++) hm += hist[i];
+    hm /= 12.f;
+    float best = -2.f;
+    *root = 0; *scale = SW_SCALE_MAJOR;
+    for (int m = 0; m < 2; m++) {
+        float pm = 0.f;
+        for (int i = 0; i < 12; i++) pm += prof[m][i];
+        pm /= 12.f;
+        for (int r = 0; r < 12; r++) {
+            float sxy = 0.f, sxx = 0.f, syy = 0.f;
+            for (int i = 0; i < 12; i++) {
+                float x = hist[(r + i) % 12] - hm, y = prof[m][i] - pm;
+                sxy += x * y; sxx += x * x; syy += y * y;
+            }
+            float c = (sxx > 0.f && syy > 0.f) ? sxy / sqrtf(sxx * syy) : -1.f;
+            if (c > best + 1e-6f) { best = c; *root = (uint8_t)r; *scale = m ? SW_SCALE_MINOR : SW_SCALE_MAJOR; }
+        }
+    }
+    return best;
+}

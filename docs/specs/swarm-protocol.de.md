@@ -129,8 +129,14 @@ eigene Stimme; der Schwarm wird zu einem kleinen Ensemble.
 1. **Zuhören:** Jedes Gerät meldet die Noten, die es spielt, mit PLAYED (Tastatur, DAW, Sequencer, Arpeggiator und
    eigene Antworten). Note-Offs werden nicht gesendet. Auf eigene Pakete antwortet ein Gerät nie.
 2. **Tonart:** Der Leiter sendet seine Tonart mit KEY. Folger übernehmen die Tonart des Leiters; ohne Leiter gilt die
-   eigene Einstellung. Antworten werden immer auf diese Skala gerundet.
-3. **Antworten:** Ein Gerät mit eingeschalteter Antwort würfelt für jedes gehörte PLAYED gegen seine
+   eigene Einstellung. Antworten werden immer auf diese Skala gerundet. Mit *Tonart automatisch* (Standard) schätzt der
+   Leiter die Tonart aus den gespielten Noten aller Geräte (nur Generation 0): Ein Tonklassen-Histogramm, gewichtet mit
+   der Velocity und alle 2 s um 25 % abklingend, wird mit den Krumhansl-Kessler-Profilen aller 24 Dur- und Molltonarten
+   verglichen. Eine neue Tonart gilt, wenn sie zweimal hintereinander mit einer Korrelation von mindestens 0,5 gewinnt.
+3. **Dichte:** Ein Gerät beantwortet höchstens *Antworten pro Takt* Noten je Takt (1–8 oder unbegrenzt) und auf Wunsch
+   nur Noten auf den Zählzeiten oder am Taktanfang (±3 Ticks im gemeinsamen Takt; ohne Takt mit Mindestabstand von
+   einem Viertel oder einem Takt).
+4. **Antworten:** Ein Gerät mit eingeschalteter Antwort würfelt für jedes gehörte PLAYED gegen seine
    Wahrscheinlichkeit (0–100 %). Antwortet es, plant es Noten nach seinem Charakter:
 
    | Charakter | Antwort |
@@ -141,10 +147,10 @@ eigene Stimme; der Schwarm wird zu einem kleinen Ensemble.
    | Rhythmus | ein kurzes Motiv aus Grundton, Quinte und Grundton auf wechselnden Sechzehnteln, ab *Verzögerung* |
 
    Dazu kommt eine Oktavlage von −2 bis +2. Die *Verzögerung* beträgt 1–16 Sechzehntel.
-4. **Timing:** Läuft der Schwarm-Takt, fallen Antworten auf das Sechzehntelraster des Leiters (Position aus dem
+5. **Timing:** Läuft der Schwarm-Takt, fallen Antworten auf das Sechzehntelraster des Leiters (Position aus dem
    Taktmodell). Ohne laufenden Takt zählt das Gerät die Sechzehntel ab dem Moment, in dem es die Note gehört hat, mit
    seinem eigenen Tempo.
-5. **Generationen:** Eine Antwort wird mit PLAYED und Generation + 1 gemeldet, sodass andere Geräte wiederum darauf
+6. **Generationen:** Eine Antwort wird mit PLAYED und Generation + 1 gemeldet, sodass andere Geräte wiederum darauf
    antworten können. Ein Gerät antwortet nur auf Noten, deren Generation unter seiner Tiefe (1–3) liegt. Jede
    Generation ist leiser (85 %, 70 %, 55 % der Velocity, mindestens 20), damit Ketten ausklingen und nicht endlos
    wachsen.

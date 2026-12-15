@@ -125,8 +125,14 @@ becomes a small ensemble.
 1. **Listening:** every device reports the notes it plays with PLAYED (keyboard, DAW, sequencer, arpeggiator and its
    own answers). Note offs are not sent. A device never answers its own packets.
 2. **Key:** the leader sends its key with KEY. Followers use the leader's key; without a leader every device uses its
-   own setting. Answers are always snapped to this scale.
-3. **Answering:** a device with answering switched on rolls against its probability (0–100 %) for every PLAYED it
+   own setting. Answers are always snapped to this scale. With *automatic key* (default) the leader estimates the key
+   from the played notes of all devices (generation 0 only): a pitch-class histogram, weighted by velocity and decaying
+   by 25 % every 2 s, is correlated with the Krumhansl-Kessler profiles for all 24 major and minor keys. A new key
+   applies once it wins twice in a row with a correlation of at least 0.5.
+3. **Density:** a device answers at most *max per bar* notes per bar (1–8 or unlimited) and, if set, only notes on the
+   beats or at the start of a bar (within ±3 ticks of the shared clock; without a clock, a minimum gap of a quarter
+   note or a bar).
+4. **Answering:** a device with answering switched on rolls against its probability (0–100 %) for every PLAYED it
    hears. If it answers, it schedules notes according to its character:
 
    | Character | Answer |
@@ -137,9 +143,9 @@ becomes a small ensemble.
    | Rhythm | a short motif of root, fifth and root on varying sixteenths, starting after *delay* |
 
    An octave shift of −2 to +2 applies on top. *Delay* is 1–16 sixteenths.
-4. **Timing:** while the swarm clock runs, answers land on the sixteenth grid of the leader (position from the clock
+5. **Timing:** while the swarm clock runs, answers land on the sixteenth grid of the leader (position from the clock
    model). Without a running clock the device counts sixteenths from the moment it heard the note, at its own tempo.
-5. **Generations:** an answer is reported with PLAYED and generation + 1, so other devices can answer it in turn. A
+6. **Generations:** an answer is reported with PLAYED and generation + 1, so other devices can answer it in turn. A
    device only answers notes whose generation is below its depth (1–3). Each generation is quieter (85 %, 70 %, 55 %
    of the velocity, at least 20), so chains fade out and cannot grow without limit.
 

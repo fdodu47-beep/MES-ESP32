@@ -78,18 +78,23 @@ typedef struct {
     /* ab 0.19.0: Schwarm-Musik */
     uint8_t  resp, character, prob, delay, depth, root, scale;
     int8_t   octave;
+    /* ab 0.26.0: Tonart automatisch, Dichtegrenze, Filter */
+    uint8_t  autokey, maxbar, filt, _r2;
 } swarm_cfg_t;
 #define CFG_SIZE_V1 12                          /* Einstellungen bis 0.16 (ohne Schwarm-Musik) */
+#define CFG_SIZE_V2 20                          /* Einstellungen 0.19 bis 0.25 */
+enum { FILT_ALL = 0, FILT_BEAT = 1, FILT_BAR = 2 };
 
 static swarm_cfg_t s_cfg = { CFG_MAGIC, 0, SW_ROLE_AUTO, 0, 100, SW_MAP_OFF, 0, 1, 0,
-                             0, SW_CHAR_HARMONY, 60, 4, 2, 0, SW_SCALE_MINOR, 0 };
+                             0, SW_CHAR_HARMONY, 60, 4, 1, 0, SW_SCALE_MINOR, 0,
+                             1, 4, FILT_BEAT, 0 };
 
 static void cfg_load(void)
 {
     nvs_handle_t h;
     if (nvs_open("swarm", NVS_READONLY, &h) != ESP_OK) return;
     swarm_cfg_t c = s_cfg; size_t n = sizeof(c);
-    if (nvs_get_blob(h, "cfg", &c, &n) == ESP_OK && (n == sizeof(c) || n == CFG_SIZE_V1) && c.magic == CFG_MAGIC) s_cfg = c;
+    if (nvs_get_blob(h, "cfg", &c, &n) == ESP_OK && (n == sizeof(c) || n == CFG_SIZE_V1 || n == CFG_SIZE_V2) && c.magic == CFG_MAGIC) s_cfg = c;
     nvs_close(h);
 }
 
@@ -151,6 +156,15 @@ static bool        s_alloc_dirty = true;
 
 /* Schwarm-Musik */
 static uint8_t  s_lkey_root = 0xFF, s_lkey_scale;  /* Tonart vom Leiter (0xFF = keine) */
+/* Tonart erkennen (Leiter oder allein): Tonklassen der gespielten Noten, klingt mit der Zeit ab */
+static float    s_hist[12];
+static float    s_hist_sum;
+static uint8_t  s_akey_root = 0xFF, s_akey_scale;  /* erkannte Tonart (0xFF = noch keine) */
+static int64_t  s_akey_t;
+/* Dichte: Antworten im laufenden Takt, Filter: zuletzt beantwortete Note */
+static int64_t  s_bar_idx = -1;
+static int      s_bar_count;
+static int64_t  s_last_heard_t;
 static uint32_t s_rnd = 0x2545F491u;
 typedef struct { uint8_t note, vel, gen; } played_t;
 static played_t s_played[32];                      /* hier gespielte Noten, swarm_task meldet sie */
@@ -456,6 +470,8 @@ void swarm_note_played(uint8_t status, uint8_t note, uint8_t vel)
     push_played(note & 127, vel & 127, 0);
 }
 
+static void key_count(uint8_t note, uint8_t vel);
+
 /* hier gespielte Noten an die anderen melden (swarm_task) */
 static void send_played(void)
 {
@@ -469,13 +485,51 @@ static void send_played(void)
         sw_msg_t m = { 0 };
         m.u.played.note = pl.note; m.u.played.vel = pl.vel; m.u.played.gen = pl.gen;
         send_msg(&m, SW_PLAYED);
+        if (!pl.gen) key_count(pl.note, pl.vel);
     }
 }
 
 static void key_now(uint8_t *root, uint8_t *scale)
 {
     if (s_act == ACT_FOLLOWER && s_lkey_root < 12) { *root = s_lkey_root; *scale = s_lkey_scale; }
+    else if (s_cfg.autokey && s_akey_root < 12) { *root = s_akey_root; *scale = s_akey_scale; }
     else { *root = s_cfg.root % 12; *scale = s_cfg.scale % SW_NUM_SCALES; }
+}
+
+/* gespielte Note (eigene oder gehörte, nur Generation 0) für die Tonart zählen (swarm_task) */
+static void key_count(uint8_t note, uint8_t vel)
+{
+    float w = 0.5f + vel / 254.f;
+    s_hist[note % 12] += w;
+    s_hist_sum += w;
+}
+
+/* alle 2 s: Tonart neu schätzen; ein Wechsel gilt erst, wenn dieselbe neue Tonart zweimal hintereinander
+ * am besten passt (swarm_task) */
+static void key_update(int64_t now)
+{
+    static uint8_t cand_r = 0xFF, cand_s;
+    if (now - s_akey_t < 2000000) return;
+    s_akey_t = now;
+    if (s_hist_sum >= 6.f) {                           /* sonst zu wenig Noten */
+        uint8_t r, sc;
+        float q = sw_key_detect(s_hist, &r, &sc);
+        if (q >= 0.5f && (r != s_akey_root || sc != s_akey_scale)) {
+            if (s_akey_root >= 12 || (r == cand_r && sc == cand_s)) {
+                s_akey_root = r; s_akey_scale = sc;
+                s_alloc_dirty = true;                  /* KEY gleich mit senden */
+                s_changed = true;
+                cand_r = 0xFF;
+                ESP_LOGI(TAG, "Tonart erkannt: %u %s (%.2f)", r, sc == SW_SCALE_MINOR ? "Moll" : "Dur", (double)q);
+            } else {
+                cand_r = r; cand_s = sc;
+            }
+        } else {
+            cand_r = 0xFF;
+        }
+    }
+    for (int i = 0; i < 12; i++) s_hist[i] *= 0.75f;  /* ältere Noten zählen weniger */
+    s_hist_sum *= 0.75f;
 }
 
 /* Raster des gemeinsamen Takts: Position in Ticks zur eigenen Zeit t. false = kein laufender Takt. */
@@ -507,14 +561,30 @@ static void ans_put(int64_t due, uint8_t note, uint8_t vel, uint8_t gen, uint8_t
 static void respond(const sw_played_t *pl, int64_t heard_t)
 {
     if (!s_cfg.resp) return;
+    double pos = 0., tpus = 0.;
+    bool grid = grid_pos(heard_t, &pos, &tpus);
+    if (!grid || tpus <= 0.) { tpus = (double)seq_tempo() * SW_PPQN / 60e6; }
+    /* Filter: nur Noten auf Zählzeiten oder am Taktanfang (ohne Takt: Mindestabstand) */
+    if (s_cfg.filt != FILT_ALL) {
+        double span = s_cfg.filt == FILT_BAR ? 96. : 24.;
+        if (grid) {
+            double ph = fmod(pos, span);
+            if (ph > 3. && ph < span - 3.) return;
+        } else if (s_last_heard_t && (double)(heard_t - s_last_heard_t) * tpus < span - 3.) {
+            return;
+        }
+        s_last_heard_t = heard_t;
+    }
+    /* Dichte: höchstens maxbar Antworten je Takt */
+    int64_t bar = grid ? (int64_t)floor(pos / 96.) : (int64_t)((double)heard_t * tpus / 96.);
+    if (bar != s_bar_idx) { s_bar_idx = bar; s_bar_count = 0; }
+    if (s_cfg.maxbar && s_bar_count >= s_cfg.maxbar) return;
     sw_resp_cfg_t c = { s_cfg.character, s_cfg.prob, s_cfg.delay, s_cfg.depth, s_cfg.octave, 0, 0 };
     key_now(&c.root, &c.scale);
     s_rnd = s_rnd * 1664525u + 1013904223u + (uint32_t)heard_t;
     sw_answer_t a;
     if (!sw_respond(&c, pl->note, pl->vel, pl->gen, s_rnd, &a)) return;
-    double pos = 0., tpus = 0.;
-    bool grid = grid_pos(heard_t, &pos, &tpus);
-    if (!grid || tpus <= 0.) { tpus = (double)seq_tempo() * SW_PPQN / 60e6; }
+    s_bar_count++;
     double step_us = 6. / tpus;                       /* ein Sechzehntel */
     for (int i = 0; i < a.n; i++) {
         int64_t due;
@@ -589,7 +659,12 @@ static void handle_packet(const rx_item_t *it)
         return;
     }
     if (m.h.type == SW_PANIC) { synth_panic(); memset(s_lnotes, 0, sizeof(s_lnotes)); return; }
-    if (m.h.type == SW_PLAYED) { if (s_act != ACT_OFF) respond(&m.u.played, it->t); return; }
+    if (m.h.type == SW_PLAYED) {
+        if (s_act == ACT_OFF) return;
+        if (!m.u.played.gen) key_count(m.u.played.note, m.u.played.vel);
+        respond(&m.u.played, it->t);
+        return;
+    }
 
     if (s_act == ACT_LEADER) {
         if (m.h.type == SW_SYNC_REQ) {
@@ -733,8 +808,7 @@ static void leader_voicemap(int64_t now)
     s_last_map_t = now;
     send_msg(&m, SW_VOICEMAP);
     memset(&m, 0, sizeof(m));
-    m.u.key.root = s_cfg.root % 12;                    /* gemeinsame Tonart für die Schwarm-Musik */
-    m.u.key.scale = s_cfg.scale % SW_NUM_SCALES;
+    key_now(&m.u.key.root, &m.u.key.scale);           /* gemeinsame Tonart (eingestellt oder erkannt) */
     send_msg(&m, SW_KEY);
 }
 
@@ -844,6 +918,7 @@ static void swarm_task(void *arg)
                     send_msg(&m, SW_SYNC_REQ);
                 }
             }
+            if (s_cfg.autokey && s_act != ACT_FOLLOWER) key_update(now);
             if (s_act == ACT_LEADER) {
                 leader_clock(now);
                 leader_voicemap(now);
@@ -990,6 +1065,9 @@ bool swarm_command(const char *key, int v)
     else if (!strcmp(key, "oct"))    s_cfg.octave = (int8_t)(v < -2 ? -2 : v > 2 ? 2 : v);
     else if (!strcmp(key, "root"))   { s_cfg.root = (uint8_t)(v < 0 || v > 11 ? 0 : v); s_alloc_dirty = true; }
     else if (!strcmp(key, "scale"))  { s_cfg.scale = (uint8_t)(v < 0 || v >= SW_NUM_SCALES ? 0 : v); s_alloc_dirty = true; }
+    else if (!strcmp(key, "autokey")) { s_cfg.autokey = v != 0; s_alloc_dirty = true; }
+    else if (!strcmp(key, "maxbar")) s_cfg.maxbar = (uint8_t)(v < 0 ? 0 : v > 16 ? 16 : v);
+    else if (!strcmp(key, "filt"))   s_cfg.filt = (uint8_t)(v < 0 || v > 2 ? 0 : v);
     else if (!strcmp(key, "panic"))  { sw_msg_t m = { 0 }; send_msg(&m, SW_PANIC); synth_panic(); }
     else ok = false;
     if (ok && strcmp(key, "panic")) cfg_save();
@@ -1015,12 +1093,12 @@ size_t swarm_status_json(char *b, size_t cap)
         "\"id\":\"%08" PRIx32 "\",\"name\":\"%s\",\"channel\":%u,\"ap\":%d,\"act\":\"%s\",\"leader\":\"%08" PRIx32 "\","
         "\"synced\":%d,\"offset\":%lld,\"rtt\":%lld,"
         "\"resp\":%u,\"char\":%u,\"prob\":%u,\"delay\":%u,\"depth\":%u,\"oct\":%d,\"root\":%u,\"scale\":%u,"
-        "\"kroot\":%u,\"kscale\":%u,\"answers\":%d,\"espnow\":%d,\"udp\":%d,\"members\":[",
+        "\"kroot\":%u,\"kscale\":%u,\"answers\":%d,\"autokey\":%u,\"maxbar\":%u,\"filt\":%u,\"detected\":%d,\"espnow\":%d,\"udp\":%d,\"members\":[",
         s_cfg.on, link_ok(), s_cfg.role, s_cfg.group, s_cfg.prio, s_cfg.mode, s_cfg.send, s_cfg.accept,
         s_id, s_name, ch, wifi_is_ap_mode(), ACT_NAMES[s_act], s_leader,
         s_offset_ok, (long long)s_offset, (long long)s_rtt,
         s_cfg.resp, s_cfg.character, s_cfg.prob, s_cfg.delay, s_cfg.depth, s_cfg.octave, s_cfg.root, s_cfg.scale,
-        kr, ks, s_answers_total, s_espnow_ok, (int)s_udp_ok);
+        kr, ks, s_answers_total, s_cfg.autokey, s_cfg.maxbar, s_cfg.filt, s_akey_root < 12, s_espnow_ok, (int)s_udp_ok);
     for (int i = 0; i < s_nmembers && n < cap; i++) {
         const sw_member_t *m = &s_members[i];
         n += (size_t)snprintf(b + n, cap - n,

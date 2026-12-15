@@ -420,8 +420,11 @@ svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
       <label>Charakter <select id="swChar"><option value="0">Echo (gleicher Ton, später)</option><option value="1">Harmonie (Terz, Quinte, Sexte, Oktave)</option><option value="2">Gegenstimme (Gegenbewegung nach unten)</option><option value="3">Rhythmus (kurzes Motiv)</option></select></label>
       <label>Wahrscheinlichkeit <span style="display:flex;gap:8px;align-items:center"><input id="swProb" type="range" min="0" max="100" step="5" style="flex:1"><span id="swProbV" style="min-width:42px;text-align:right"></span></span></label>
       <label>Verzögerung in Sechzehnteln <select id="swDelay"></select></label>
+      <label>Antworten auf <select id="swFilt"><option value="0">alle Noten</option><option value="1">nur Noten auf den Zählzeiten</option><option value="2">nur Noten am Taktanfang</option></select></label>
+      <label>Höchstens Antworten pro Takt <select id="swMaxbar"><option value="0">unbegrenzt</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="6">6</option><option value="8">8</option></select></label>
       <label>Antwortketten <select id="swDepth"><option value="1">nur auf gespielte Noten antworten</option><option value="2">auch auf Antworten antworten</option><option value="3">bis zur dritten Antwort</option></select></label>
       <label>Oktavlage <select id="swOct"><option value="-2">-2 Okt</option><option value="-1">-1 Okt</option><option value="0">0 Okt</option><option value="1">+1 Okt</option><option value="2">+2 Okt</option></select></label>
+      <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="swAuto"> Tonart automatisch aus den gespielten Noten erkennen</label>
       <label>Tonart (gibt der Leiter vor) <span style="display:flex;gap:8px"><select id="swRoot"></select><select id="swScale"><option value="0">Dur</option><option value="1">Moll</option><option value="2">Dorisch</option><option value="3">Pentatonik Dur</option><option value="4">Pentatonik Moll</option><option value="5">Chromatisch</option></select></span></label>
     </div>
     <p class="hint">Jedes Gerät meldet die Noten, die es spielt (Sequencer, Arpeggiator, Klaviatur, MIDI). Geräte mit eingeschalteter Antwort spielen darauf eine eigene Stimme, im Raster des gemeinsamen Takts, wenn der Sequencer läuft. Antworten werden ebenfalls gemeldet; „Antwortketten“ legt fest, wie weit das weitergeht. Mit Wahrscheinlichkeit unter 100 % bleibt Platz für Pausen.</p>
@@ -499,7 +502,7 @@ window.fetch=(u,o)=>{u=String(u);
   if(u.includes('/api/defs'))return Promise.resolve(new Response(JSON.stringify({engine:q('e'),params:defs(q('e')).map(d=>({name:d.name,def:d.def}))})));
   if(u.includes('/api/bank'))return Promise.resolve(new Response(JSON.stringify(bankJSON(q('b')))));
   if(u.includes('/api/perf'))return Promise.resolve(new Response(JSON.stringify(PF)));
-  if(u.includes('/api/swarm'))return Promise.resolve(new Response(JSON.stringify({available:true,on:0,ok:1,role:2,group:0,prio:100,mode:0,send:0,accept:1,id:'00000000',name:'mes-preview',channel:6,ap:1,act:'off',leader:'00000000',synced:0,offset:0,rtt:0,resp:0,char:1,prob:60,delay:4,depth:2,oct:0,root:0,scale:1,kroot:0,kscale:1,answers:0,members:[]})));
+  if(u.includes('/api/swarm'))return Promise.resolve(new Response(JSON.stringify({available:true,on:0,ok:1,role:2,group:0,prio:100,mode:0,send:0,accept:1,id:'00000000',name:'mes-preview',channel:6,ap:1,act:'off',leader:'00000000',synced:0,offset:0,rtt:0,resp:0,char:1,prob:60,delay:4,depth:2,oct:0,root:0,scale:1,kroot:0,kscale:1,answers:0,autokey:1,maxbar:4,filt:1,detected:0,espnow:1,udp:1,members:[]})));
   if(u.includes('/api/demo'))return Promise.resolve(new Response(JSON.stringify({songs:D.demos,cur:DEMO.cur,pos:DEMO.pos,rec:1,preview:1})));
   if(u.includes('/api/names'))return Promise.resolve(new Response(JSON.stringify(Array.from({length:NE},(_,b)=>bankList(b)))));
   if(u.includes('/api/patterns'))return Promise.resolve(new Response(JSON.stringify(Object.values(PAT).filter(p=>p.user))));
@@ -796,7 +799,7 @@ const EN={
 'Schwarm-Musik':'Swarm music','Oktavlage':'Octave','Auf die Noten der anderen Geräte antworten':'Answer the notes of the other devices','Charakter':'Character',
 'Echo (gleicher Ton, später)':'Echo (same note, later)','Harmonie (Terz, Quinte, Sexte, Oktave)':'Harmony (third, fifth, sixth, octave)',
 'Gegenstimme (Gegenbewegung nach unten)':'Counter-voice (contrary motion downwards)','Rhythmus (kurzes Motiv)':'Rhythm (short motif)',
-'Wahrscheinlichkeit':'Probability','Verzögerung in Sechzehnteln':'Delay in sixteenths','Antwortketten':'Answer chains',
+'Wahrscheinlichkeit':'Probability','Verzögerung in Sechzehnteln':'Delay in sixteenths','Antwortketten':'Answer chains','Antworten auf':'Answer to','alle Noten':'all notes','nur Noten auf den Zählzeiten':'only notes on the beats','nur Noten am Taktanfang':'only notes at the start of a bar','Höchstens Antworten pro Takt':'Maximum answers per bar','unbegrenzt':'unlimited','Tonart automatisch aus den gespielten Noten erkennen':'Detect the key automatically from the played notes',
 'nur auf gespielte Noten antworten':'answer played notes only','auch auf Antworten antworten':'also answer answers','bis zur dritten Antwort':'up to the third answer',
 'Lage':'Register','Tonart (gibt der Leiter vor)':'Key (set by the leader)','Dur':'Major','Moll':'Minor','Pentatonik Dur':'Major pentatonic','Pentatonik Moll':'Minor pentatonic','Chromatisch':'Chromatic',
 'Jedes Gerät meldet die Noten, die es spielt (Sequencer, Arpeggiator, Klaviatur, MIDI). Geräte mit eingeschalteter Antwort spielen darauf eine eigene Stimme, im Raster des gemeinsamen Takts, wenn der Sequencer läuft. Antworten werden ebenfalls gemeldet; „Antwortketten“ legt fest, wie weit das weitergeht. Mit Wahrscheinlichkeit unter 100 % bleibt Platz für Pausen.':'Every device reports the notes it plays (sequencer, arpeggiator, keyboard, MIDI). Devices with answering switched on play their own voice in response, on the grid of the shared clock when the sequencer is running. Answers are reported too; “Answer chains” sets how far this goes. A probability below 100 % leaves room for rests.','Aufzeichnen (jede Sekunde CPU, Reserve, Stimmen, Engine, Preset)':'Record (CPU, reserve, voices, engine, preset every second)',
@@ -1329,7 +1332,8 @@ function swShow(){
   $('swSend').checked=!!SW.send;$('swAccept').checked=!!SW.accept;
   if(SW.resp!==undefined){$('swResp').checked=!!SW.resp;$('swChar').value=SW.char;$('swProb').value=SW.prob;$('swProbV').textContent=SW.prob+' %';
     $('swDelay').value=SW.delay;$('swDepth').value=SW.depth;$('swOct').value=SW.oct;
-    const follow=SW.act=='follower';$('swRoot').value=follow?SW.kroot:SW.root;$('swScale').value=follow?SW.kscale:SW.scale;$('swRoot').disabled=$('swScale').disabled=follow}
+    if(SW.autokey!==undefined){$('swAuto').checked=!!SW.autokey;$('swMaxbar').value=SW.maxbar;$('swFilt').value=SW.filt}
+    const follow=SW.act=='follower',auto=!!SW.autokey&&!!SW.detected;$('swRoot').value=follow||auto?SW.kroot:SW.root;$('swScale').value=follow||auto?SW.kscale:SW.scale;$('swRoot').disabled=$('swScale').disabled=follow||!!SW.autokey}
   const ms=SW.members||[],n=ms.length+1,lead=ms.find(m=>m.id==SW.leader);
   const act={off:swL('aus','off'),alone:swL('kein Leiter','no leader'),leader:swL('Leiter','leader'),follower:swL('Folger','follower')}[SW.act]||SW.act;
   pill.textContent=`Swarm: ${act} · ${n} `+swL(n==1?'Gerät':'Geräte',n==1?'device':'devices');
@@ -1356,6 +1360,9 @@ $('swProb').oninput=e=>{$('swProbV').textContent=e.target.value+' %'};
 $('swProb').onchange=e=>sendNow(`swarm prob ${e.target.value}`);
 $('swDelay').onchange=e=>sendNow(`swarm delay ${e.target.value}`);
 $('swDepth').onchange=e=>sendNow(`swarm depth ${e.target.value}`);
+$('swFilt').onchange=e=>sendNow(`swarm filt ${e.target.value}`);
+$('swMaxbar').onchange=e=>sendNow(`swarm maxbar ${e.target.value}`);
+$('swAuto').onchange=e=>sendNow(`swarm autokey ${e.target.checked?1:0}`);
 $('swOct').onchange=e=>sendNow(`swarm oct ${e.target.value}`);
 $('swRoot').onchange=e=>sendNow(`swarm root ${e.target.value}`);
 $('swScale').onchange=e=>sendNow(`swarm scale ${e.target.value}`);
@@ -1496,7 +1503,7 @@ setTimeout(logInfo,0);
 
 /* Status laden, bei Fehler (z. B. Gerät gerade beschäftigt) bis zu 3-mal nachfassen */
 function loadStateRetry(n=0){loadState().catch(()=>{if(n<3)setTimeout(()=>loadStateRetry(n+1),1000*(n+1));else toast('Status konnte nicht geladen werden')})}
-let reloadT=null;function reloadSoon(){clearTimeout(reloadT);reloadT=setTimeout(()=>loadState().catch(()=>toast('Status konnte nicht geladen werden')),60)}
+let reloadT=null;function reloadSoon(){clearTimeout(reloadT);reloadT=setTimeout(()=>loadStateRetry(),60)}
 function connect(){
   ws=new WebSocket(`ws://${location.host}/ws`);ws.binaryType='arraybuffer';
   ws.onopen=()=>{$('conn').textContent='verbunden';$('conn').className='pill ok';loadStateRetry();sqLoad()};
@@ -1504,7 +1511,7 @@ function connect(){
   ws.onmessage=e=>{if(typeof e.data!='string'){demoBin(e.data);return}for(const line of e.data.split('\n')){
     const a=line.split(' ');
     if(a[0]=='p'){const id=+a[1];if(id==0&&Math.round(+a[2])!==engine){reloadSoon();continue}const p=P[id];if(p)setLocal(p,+a[2])}
-    else if(a[0]=='preset'){logEvent('Preset '+a[1]);cur=+a[1];if(Math.floor(cur/BS)==bank)$('preset').value=cur%BS;favBtn()}
+    else if(a[0]=='preset'){logEvent('Preset '+a[1]);cur=+a[1];if(Math.floor(cur/BS)==bank)$('preset').value=cur%BS;else reloadSoon();favBtn()}
     else if((a[0]=='bok'||a[0]=='pok')&&waitAck){const w=waitAck;waitAck=null;w.res()}
     else if(a[0]=='presets'){NAMES=null;loadState()}
     else if(a[0]=='seqstep'){sqHighlight(+a[1]);if(SQ&&(+a[1]>=0)!==SQ.playing)sqPlayBtn(+a[1]>=0)}

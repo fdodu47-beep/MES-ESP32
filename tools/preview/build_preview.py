@@ -120,7 +120,7 @@ window.fetch=(u,o)=>{u=String(u);
   if(u.includes('/api/defs'))return Promise.resolve(new Response(JSON.stringify({engine:q('e'),params:defs(q('e')).map(d=>({name:d.name,def:d.def}))})));
   if(u.includes('/api/bank'))return Promise.resolve(new Response(JSON.stringify(bankJSON(q('b')))));
   if(u.includes('/api/perf'))return Promise.resolve(new Response(JSON.stringify(PF)));
-  if(u.includes('/api/swarm'))return Promise.resolve(new Response(JSON.stringify({available:true,on:0,ok:1,role:2,group:0,prio:100,mode:0,send:0,accept:1,id:'00000000',name:'mes-preview',channel:6,ap:1,act:'off',leader:'00000000',synced:0,offset:0,rtt:0,resp:0,char:1,prob:60,delay:4,depth:2,oct:0,root:0,scale:1,kroot:0,kscale:1,answers:0,members:[]})));
+  if(u.includes('/api/swarm'))return Promise.resolve(new Response(JSON.stringify({available:true,on:0,ok:1,role:2,group:0,prio:100,mode:0,send:0,accept:1,id:'00000000',name:'mes-preview',channel:6,ap:1,act:'off',leader:'00000000',synced:0,offset:0,rtt:0,resp:0,char:1,prob:60,delay:4,depth:2,oct:0,root:0,scale:1,kroot:0,kscale:1,answers:0,autokey:1,maxbar:4,filt:1,detected:0,espnow:1,udp:1,members:[]})));
   if(u.includes('/api/demo'))return Promise.resolve(new Response(JSON.stringify({songs:D.demos,cur:DEMO.cur,pos:DEMO.pos,rec:1,preview:1})));
   if(u.includes('/api/names'))return Promise.resolve(new Response(JSON.stringify(Array.from({length:NE},(_,b)=>bankList(b)))));
   if(u.includes('/api/patterns'))return Promise.resolve(new Response(JSON.stringify(Object.values(PAT).filter(p=>p.user))));

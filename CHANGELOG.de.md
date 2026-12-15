@@ -13,7 +13,13 @@ Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die 
   - Der MES mini sendet über ESP-NOW und UDP, wenn er ein Netz hat; doppelte Pakete fallen heraus. So spielen MES mini und MES pro im selben Schwarm.
   - Der MES pro muss im selben Netz sein wie die anderen: alle Geräte am selben Router oder der MES pro im Access Point eines MES mini (`MES-XXXX`).
   - Die Einstellungen zeigen, über welchen Weg jedes Gerät zu hören ist (ESP-NOW, WLAN oder beides).
-- **Protokoll:** Entwurf 0.4 (Transport über UDP), siehe `docs/specs/swarm-protocol.de.md`.
+- **Schwarm-Musik klingt musikalischer** (nach dem ersten Test mit dem Berlin Arp, auf den in falscher Tonart und viel zu dicht geantwortet wurde):
+  - **Tonart automatisch:** Der Leiter erkennt die Tonart aus den gespielten Noten aller Geräte (Dur oder Moll, Krumhansl-Profile, alle 2 s neu geschätzt; ein Wechsel muss zweimal hintereinander gewinnen) und sendet sie an die Folger. Standardmäßig an; ausgeschaltet gilt die eingestellte Tonart.
+  - **Antworten auf:** alle Noten, nur Noten auf den Zählzeiten (Standard) oder nur Noten am Taktanfang.
+  - **Höchstens Antworten pro Takt:** 1–8 oder unbegrenzt (Standard 4).
+  - Antwortketten sind standardmäßig aus (nur auf gespielte Noten antworten).
+- **Weboberfläche:** Nach einem Presetwechsel in eine andere Bank lädt die Oberfläche ihren Status neu, mit Wiederholung; vorher konnten die Spalten Engine und Preset im Leistungsprotokoll nach einem fehlgeschlagenen Nachladen auf der alten Engine stehen bleiben.
+- **Protokoll:** Entwurf 0.4 (Transport über UDP, Tonart automatisch), siehe `docs/specs/swarm-protocol.de.md`.
 
 ## 0.25.0 – 15.12.2026
 - **Neue Demo-Songs:** Drei der vier Demo-Songs durch progressivere Stücke ersetzt: „Night Circuit“ (Berliner Schule, 120 BPM: ineinandergreifende Sequenzerlinien auf Poly VA, die parallel transponiert werden, Flächen der String Machine, ein Solo auf dem Mono 3-OSC mit Glide, lange Filterfahrten), „Mandala“ (Progressive Goa, 138 BPM: rollender Offbeat-Bass, phrygische Sechzehntellinien, Breakdown mit Flächen und Thema) und „Basalt Echo“ (Electro-Dub, 116 BPM: gebrochener Electro-Beat mit tiefer, lang ausklingender Bassdrum, Offbeat-Akkordstabs mit Dub-Echo und Echo-Würfen, Zwischenteil mit FM-Piano). „Glass Garden“ (Ambient) bleibt.
