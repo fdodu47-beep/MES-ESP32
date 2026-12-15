@@ -6,6 +6,7 @@ on:
       - 'case/*.scad'
       - '.github/workflows/case.yml'
       - 'tools/gen_3mf.py'
+      - 'tools/bambu_p1s_petg.json'
   workflow_dispatch:
 
 permissions:

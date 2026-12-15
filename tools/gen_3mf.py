@@ -4,20 +4,23 @@
 The mini case comes as three STLs that share one origin (black body, white inlays, orange inlay).
 This script puts them into ONE object with three parts and assigns each part its filament slot:
   filament 1 = black (base + lid), filament 2 = white (lettering, logo square), filament 3 = orange (bar).
-The 3MF holds geometry and the filament assignment only, no printer or filament presets, so Bambu Studio
-keeps the printer and filaments that are set up there (e.g. synced from the AMS).
+The 3MF is a complete Bambu Studio project: P1S 0.4 mm nozzle, 0.20 mm Standard, three filaments
+"Generic PETG" in black, white and orange (settings from tools/bambu_p1s_petg.json, see gen_bambu_profile.py).
+Without that filament list Bambu Studio puts every part on filament 1.
 
 Usage: python3 tools/gen_3mf.py        (standard library only; reads case/stl, writes case/3mf)
 """
-import os, struct, zipfile
+import json, os, struct, zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STL = os.path.join(ROOT, "case", "stl")
 OUT = os.path.join(ROOT, "case", "3mf")
-BED = (256.0, 256.0)   # P1S / X1 / P2S build plate; A1 is 256 x 256 too
+BED = (256.0, 256.0)   # P1S build plate
+PROFILE = os.path.join(ROOT, "tools", "bambu_p1s_petg.json")
+APP = "BambuStudio-02.00.00.95"   # 2.0 or newer reads the project without conversion
 
 SETS = [
-    ("MES-mini-3colour.3mf", "MES mini case", [
+    ("MES-mini-3colour.3mf", "MES mini case", ["#161616", "#FFFFFF", "#FF6A13"], [
         ("MES-mini-all-black.stl",  "case black",            1),
         ("MES-mini-all-white.stl",  "lettering + logo white", 2),
         ("MES-mini-all-orange.stl", "logo bar orange",        3),
@@ -68,7 +71,20 @@ def fmt(x):
     return "0" if s in ("-0", "") else s
 
 
-def build(name, title, parts):
+def project_settings(colours):
+    """Metadata/project_settings.config with one filament per colour."""
+    prof = json.load(open(PROFILE, encoding="utf-8"))
+    cfg, n = dict(prof["settings"]), len(colours)
+    for k in prof["filament_keys"]:
+        if k in cfg:
+            cfg[k] = [cfg[k][0]] * n
+    cfg["filament_colour"] = list(colours)
+    cfg["filament_self_index"] = [str(i + 1) for i in range(n)]
+    cfg["filament_map"] = ["1"] * n
+    return json.dumps(cfg, indent=4, ensure_ascii=False) + "\n"
+
+
+def build(name, title, colours, parts):
     meshes = [(read_stl(os.path.join(STL, f)), label, ext) for f, label, ext in parts]
     allv = [v for tris, _, _ in meshes for t in tris for v in t]
     if not allv:
@@ -82,7 +98,7 @@ def build(name, title, parts):
              '<model unit="millimeter" xml:lang="en-US" '
              'xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" '
              'xmlns:BambuStudio="http://schemas.bambulab.com/package/2021">',
-             ' <metadata name="Application">BambuStudio-01.10.02.76</metadata>',
+             ' <metadata name="Application">%s</metadata>' % APP,
              ' <metadata name="BambuStudio:3mfVersion">1</metadata>',
              ' <metadata name="Title">%s</metadata>' % title,
              ' <metadata name="Designer">DoeKlong</metadata>',
@@ -158,7 +174,8 @@ def build(name, title, parts):
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
         for arc, text in (("[Content_Types].xml", content_types), ("_rels/.rels", rels),
                           ("3D/3dmodel.model", "\n".join(model) + "\n"),
-                          ("Metadata/model_settings.config", config)):
+                          ("Metadata/model_settings.config", config),
+                          ("Metadata/project_settings.config", project_settings(colours))):
             info = zipfile.ZipInfo(arc, fixed)
             info.compress_type = zipfile.ZIP_DEFLATED
             z.writestr(info, text)
