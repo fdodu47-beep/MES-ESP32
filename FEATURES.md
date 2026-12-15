@@ -2,7 +2,7 @@
 
 [Deutsch](FEATURES.de.md) · **English**
 
-As of: 2026-12-15 · Version 0.25.0
+As of: 2026-12-15 · Version 0.24.0
 
 Synthesizer on the ESP32-S3 with fourteen switchable sound engines, USB audio, USB MIDI and a web interface over Wi-Fi.
 What changed when is in `CHANGELOG.md`; what is planned is in `ROADMAP.md`. Technical details of each engine are

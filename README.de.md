@@ -4,7 +4,7 @@
 
 **Deutsch** · [English](README.md)
 
-Version **0.25.0** (siehe `VERSION`) · Funktionen: `FEATURES.de.md` · Änderungen: `CHANGELOG.de.md` · Pläne: `ROADMAP.de.md` · Installation: `INSTALL.de.md` · Einkaufsliste: `docs/SHOPPING.de.md` · Firmware-Download: [Releases](https://github.com/fdodu47-beep/MES-ESP32/releases/latest) · Hörprobe: `docs/MES-demo-sounds.mp3` (je Engine 4 Werks-Patterns mit ihrem Sound, erzeugt mit `test/demo_sounds.c`) · Demo-Songs: ⚙ Einstellungen → Demo (siehe [Demo-Songs](#demo-songs))
+Version **0.24.0** (siehe `VERSION`) · Funktionen: `FEATURES.de.md` · Änderungen: `CHANGELOG.de.md` · Pläne: `ROADMAP.de.md` · Installation: `INSTALL.de.md` · Einkaufsliste: `docs/SHOPPING.de.md` · Firmware-Download: [Releases](https://github.com/fdodu47-beep/MES-ESP32/releases/latest) · Hörprobe: `docs/MES-demo-sounds.mp3` (je Engine 4 Werks-Patterns mit ihrem Sound, erzeugt mit `test/demo_sounds.c`) · Demo-Songs: ⚙ Einstellungen → Demo (siehe [Demo-Songs](#demo-songs))
 
 **MES** ist ein Synthesizer mit **vierzehn umschaltbaren Klangerzeugungen** für den **ESP32-S3**:
 

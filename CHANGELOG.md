@@ -8,7 +8,7 @@ The current version number is in the file `VERSION`. It is built into the firmwa
 Scheme: **major.minor.patch**. New features increase the middle number, pure bug fixes the last one.
 The major number stays 0 until the hardware (panel, enclosure) is fully built and tested.
 
-## 0.25.0 – 2026-12-15
+## 0.24.0 – 2026-12-15
 - **Less CPU time, same sound** (approach from analysing another macro oscillator port; no code taken over):
   - **Inaudible parts are not calculated:** oscillators with mixer level 0 in Mono 3-OSC (62 of 128 factory sounds) and Poly VA, the unused waveform pair in Macro Osc (VA, wavefolder, chord) with Morph at 0 or 100 %, and the chorus with mix 0 (only the input is written, so turning it up starts with the last notes).
   - **Expensive control values only when they change:** pitch, filter coefficients (exp2f, tanf, expf) and the Macro Osc "Additive" partials (8 powf + 8 expf per voice) are kept per voice and only recalculated when their input changes. Poly VA, Poly DCO, Wavetable, Acid Bass, Mono 3-OSC and Macro Osc. About 20 % fewer maths library calls over all factory sounds (Macro Osc 30 → 19, Poly VA 18.6 → 12.9 per 16 samples).
