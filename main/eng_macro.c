@@ -133,7 +133,7 @@ static const float s_vowel[5][2] = { {730, 1090}, {530, 1840}, {270, 2290}, {570
 static const int8_t s_chords[8][4] = { {0, 12, 24, 36}, {0, 7, 12, 19}, {0, 4, 7, 12}, {0, 3, 7, 12},
                                        {0, 4, 7, 11}, {0, 3, 7, 10}, {0, 5, 7, 12}, {0, 4, 7, 14} };
 
-static DSP_HOT_MORE void mc_block(float *mono)
+static DSP_HOT void mc_block(float *mono)
 {
     const float *p = K.p;
     s_lfo_ph += p[MC_LFO_RATE] / CTRL_RATE;

@@ -19,8 +19,8 @@ Punkte in Priorität 2 und 3 sind Vorschläge.
   beseitigt, Orgel schneller, Effekte abschaltbar, Hall „Sparsam“, Stimmenlimit mit Qualitätsstufe (0.21.0), Effekte auf dem zweiten Kern
   (0.22.0), Spartricks (0.24.0, Ansatz aus der Analyse eines fremden Ports, kein Code übernommen): Unhörbares wird nicht
   gerechnet (stumme Oszillatoren, Chorus mit Anteil 0), teure Steuergrößen nur bei Änderung, LFO-Modulation in Mono 3-OSC
-  blockweise, alle übrigen Engines im IRAM (Kaltstart nach Engine-Wechsel entfällt; Modular und Ambient nur auf dem P4).
-  Als Nächstes: 0.24.0 auf S3 und P4 messen (Last und freies RAM), ggf. Stimmen einer Engine auf beide Kerne verteilen, dann
+  blockweise, Macro Osc im IRAM, auf dem P4 auch alle übrigen Engines (Kaltstart nach Engine-Wechsel entfällt; auf S3 und
+  P4 gemessen: auf dem S3 brachte das zusätzliche IRAM kaum Gewinn). Als Nächstes: ggf. Stimmen einer Engine auf beide Kerne verteilen, dann
   Stufe 2 (schnelle exp2-Näherung für alle Engines, Poly DCO, Mono 3-OSC und FM).
 - [ ] **Bedienpanel in Betrieb nehmen**
   8Encoder und Display anschließen und testen; offene Punkte: Schritte pro Rastung, Display-Drehung/Invertierung.

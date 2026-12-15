@@ -19,8 +19,8 @@ Items in priorities 2 and 3 are suggestions.
   removed, faster organ, effects can be switched off, economy reverb, voice limit with quality mode (0.21.0), effects on the second core
   (0.22.0), saving tricks (0.24.0, approach from analysing another port, no code taken over): inaudible parts are not
   calculated (silent oscillators, chorus at mix 0), expensive control values only when they change, LFO modulation in
-  Mono 3-OSC per block, all remaining engines in IRAM (no cold start after an engine change; Modular and Ambient on the
-  P4 only). Next: measure 0.24.0 on S3 and P4 (load and free RAM), possibly split an engine's voices across both cores,
+  Mono 3-OSC per block, Macro Osc in IRAM, on the P4 all remaining engines too (no cold start after an engine
+  change; measured on S3 and P4: on the S3 the extra IRAM brought hardly any gain). Next: possibly split an engine's voices across both cores,
   then stage 2 (fast exp2 approximation for all engines, Poly DCO, Mono 3-OSC and FM).
 - [ ] **Bring up the control panel**
   Connect and test the 8Encoder and the display; open points: steps per detent, display rotation/inversion.
