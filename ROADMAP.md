@@ -44,6 +44,12 @@ Items in priorities 2 and 3 are suggestions.
 
 - [ ] **Modular engine – next steps**
   Sandboxed "formula" module for your own DSP expressions, more module types (delay, envelope follower, sequencer module), drag cables directly in the rack.
+- [ ] **Voice Character (analogue-style variation per voice)**
+  Every voice gets its own fixed offset for pitch, cutoff, resonance, envelope and level, plus a slow drift. One
+  global "Character" control sets the amount, a random button rolls new offsets. Chords and pads sound wider and less
+  sterile. Costs hardly any CPU time, because the offsets are only calculated at note-on or in the slow control rate,
+  not per sample. Saved in the preset, 0 % switches it off completely. Most useful for Poly VA, Poly DCO, String
+  Machine and Wavetable. Later idea: "voice aging" and fixed voice personalities.
 - [ ] **Audio input**
   1. USB audio input (the synth also appears as a speaker): DAW tracks through the synth's effects and an "Audio In"
      source in the modular engine, plus an envelope follower module. Needs clock-drift compensation between computer

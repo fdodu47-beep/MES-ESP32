@@ -45,6 +45,13 @@ Punkte in Priorität 2 und 3 sind Vorschläge.
 
 - [ ] **Modular-Engine – nächste Schritte**
   Abgeschottetes „Formel“-Modul für eigene DSP-Ausdrücke, weitere Modultypen (Delay, Hüllkurvenfolger, Sequencer-Modul), Kabel direkt im Rack ziehen.
+- [ ] **Voice Character (analoge Streuung je Stimme)**
+  Jede Stimme bekommt einen festen eigenen Versatz für Tonhöhe, Cutoff, Resonanz, Hüllkurve und Pegel, dazu eine
+  langsame Drift. Ein globaler Regler „Charakter“ bestimmt die Stärke, ein Zufallsknopf würfelt neue Versätze.
+  Akkorde und Flächen klingen breiter und weniger steril. Kostet kaum Rechenzeit, weil die Abweichungen nur beim
+  Notenanschlag oder im langsamen Steuertakt berechnet werden, nicht pro Sample. Im Preset speicherbar, 0 % schaltet
+  es ganz ab. Am meisten bringt es bei Poly VA, Poly DCO, String Machine und Wavetable. Spätere Idee: „Voice Aging“
+  und feste Stimm-Persönlichkeiten.
 - [ ] **Audio-Eingang**
   1. USB-Audio-Eingang (der Synth meldet sich zusätzlich als Lautsprecher): DAW-Spuren durch die Effekte des Synths
      und eine Quelle „Audio In“ in der Modular-Engine, dazu ein Hüllkurvenfolger-Modul. Braucht eine Nachregelung
