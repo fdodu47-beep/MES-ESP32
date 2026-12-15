@@ -398,7 +398,7 @@ svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
   </div>
   <div class="spane" data-t="sw" hidden>
   <div id="swBox">
-    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="swOn"> Mit anderen MES-Geräten verbinden (Funk über ESP-NOW)</label>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="swOn"> Mit anderen MES-Geräten verbinden (Funk über ESP-NOW und WLAN)</label>
     <div class="f">
       <label>Rolle <select id="swRole"><option value="2">Automatisch</option><option value="1">Leiter</option><option value="0">Folger</option></select></label>
       <label>Gruppe <select id="swGroup"></select></label>
@@ -409,7 +409,7 @@ svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="swAccept"> Als Folger Fernsteuerung vom Leiter annehmen</label>
     <p class="hint" id="swInfo"></p>
     <div id="swList" class="hint"></div>
-    <p class="hint">Alle Geräte einer Gruppe müssen auf demselben WLAN-Kanal funken: am einfachsten alle mit demselben Router verbinden oder alle im Access-Point-Modus lassen (Kanal 6). Audio wird nicht übertragen, jedes Gerät gibt seinen Klang selbst aus. Folger übernehmen Start, Stopp und Tempo vom Leiter; MIDI-Clock vom Rechner wirkt dann nur beim Leiter.</p>
+    <p class="hint">Alle Geräte einer Gruppe müssen auf demselben WLAN-Kanal funken: am einfachsten alle mit demselben Router verbinden oder alle im Access-Point-Modus lassen (Kanal 6). Ein MES pro (ESP32-P4) kann kein ESP-NOW und erreicht die anderen nur über ein gemeinsames WLAN: alle Geräte mit demselben Router verbinden oder den MES pro mit dem Access Point eines MES mini (MES-XXXX). Audio wird nicht übertragen, jedes Gerät gibt seinen Klang selbst aus. Folger übernehmen Start, Stopp und Tempo vom Leiter; MIDI-Clock vom Rechner wirkt dann nur beim Leiter.</p>
   </div>
   <p class="hint" id="swNA" hidden>MES-Swarm ist auf diesem Gerät noch nicht verfügbar.</p>
   </div>
@@ -420,8 +420,11 @@ svg.alg path,svg.alg line{stroke:var(--karc);stroke-width:1.5;fill:none}
       <label>Charakter <select id="swChar"><option value="0">Echo (gleicher Ton, später)</option><option value="1">Harmonie (Terz, Quinte, Sexte, Oktave)</option><option value="2">Gegenstimme (Gegenbewegung nach unten)</option><option value="3">Rhythmus (kurzes Motiv)</option></select></label>
       <label>Wahrscheinlichkeit <span style="display:flex;gap:8px;align-items:center"><input id="swProb" type="range" min="0" max="100" step="5" style="flex:1"><span id="swProbV" style="min-width:42px;text-align:right"></span></span></label>
       <label>Verzögerung in Sechzehnteln <select id="swDelay"></select></label>
+      <label>Antworten auf <select id="swFilt"><option value="0">alle Noten</option><option value="1">nur Noten auf den Zählzeiten</option><option value="2">nur Noten am Taktanfang</option></select></label>
+      <label>Höchstens Antworten pro Takt <select id="swMaxbar"><option value="0">unbegrenzt</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="6">6</option><option value="8">8</option></select></label>
       <label>Antwortketten <select id="swDepth"><option value="1">nur auf gespielte Noten antworten</option><option value="2">auch auf Antworten antworten</option><option value="3">bis zur dritten Antwort</option></select></label>
       <label>Oktavlage <select id="swOct"><option value="-2">-2 Okt</option><option value="-1">-1 Okt</option><option value="0">0 Okt</option><option value="1">+1 Okt</option><option value="2">+2 Okt</option></select></label>
+      <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="swAuto"> Tonart automatisch aus den gespielten Noten erkennen</label>
       <label>Tonart (gibt der Leiter vor) <span style="display:flex;gap:8px"><select id="swRoot"></select><select id="swScale"><option value="0">Dur</option><option value="1">Moll</option><option value="2">Dorisch</option><option value="3">Pentatonik Dur</option><option value="4">Pentatonik Moll</option><option value="5">Chromatisch</option></select></span></label>
     </div>
     <p class="hint">Jedes Gerät meldet die Noten, die es spielt (Sequencer, Arpeggiator, Klaviatur, MIDI). Geräte mit eingeschalteter Antwort spielen darauf eine eigene Stimme, im Raster des gemeinsamen Takts, wenn der Sequencer läuft. Antworten werden ebenfalls gemeldet; „Antwortketten“ legt fest, wie weit das weitergeht. Mit Wahrscheinlichkeit unter 100 % bleibt Platz für Pausen.</p>
@@ -651,19 +654,19 @@ const EN={
  'After saving, the synth restarts and connects to this Wi-Fi. If that fails, it opens its own access point again. Holding the BOOT button for 5 s also resets the Wi-Fi.',
 'Leistungsprotokoll':'Performance log',
 'MES-Swarm: mehrere MES-Geräte im Verbund – Einstellungen (⚙)':'MES-Swarm: several MES devices linked – settings (⚙)',
-'Mit anderen MES-Geräten verbinden (Funk über ESP-NOW)':'Link with other MES devices (radio via ESP-NOW)',
+'Mit anderen MES-Geräten verbinden (Funk über ESP-NOW und WLAN)':'Link with other MES devices (radio via ESP-NOW and Wi-Fi)',
 'Rolle':'Role','Automatisch':'Automatic','Leiter':'Leader','Folger':'Follower','Gruppe':'Group',
 'Priorität (bei „Automatisch“ wird Leiter, wer die höchste hat)':'Priority (with “Automatic”, the highest becomes leader)',
 'Noten verteilen (als Leiter)':'Spread notes (as leader)','Reihum (mehr Stimmen)':'Round robin (more voices)',
 'Layer (alle spielen)':'Layer (all play)','Split (nach Tonlage)':'Split (by pitch)',
 'Als Leiter Klang, Preset und Pattern an die Folger senden':'As leader, send sound, preset and pattern to the followers',
 'Als Folger Fernsteuerung vom Leiter annehmen':'As follower, accept remote control from the leader',
-'Alle Geräte einer Gruppe müssen auf demselben WLAN-Kanal funken: am einfachsten alle mit demselben Router verbinden oder alle im Access-Point-Modus lassen (Kanal 6). Audio wird nicht übertragen, jedes Gerät gibt seinen Klang selbst aus. Folger übernehmen Start, Stopp und Tempo vom Leiter; MIDI-Clock vom Rechner wirkt dann nur beim Leiter.':'All devices of a group must use the same Wi-Fi channel: the easiest way is to connect all of them to the same router or leave all in access point mode (channel 6). Audio is not transmitted; every device outputs its own sound. Followers take start, stop and tempo from the leader; MIDI clock from the computer then only affects the leader.',
+'Alle Geräte einer Gruppe müssen auf demselben WLAN-Kanal funken: am einfachsten alle mit demselben Router verbinden oder alle im Access-Point-Modus lassen (Kanal 6). Ein MES pro (ESP32-P4) kann kein ESP-NOW und erreicht die anderen nur über ein gemeinsames WLAN: alle Geräte mit demselben Router verbinden oder den MES pro mit dem Access Point eines MES mini (MES-XXXX). Audio wird nicht übertragen, jedes Gerät gibt seinen Klang selbst aus. Folger übernehmen Start, Stopp und Tempo vom Leiter; MIDI-Clock vom Rechner wirkt dann nur beim Leiter.':'All devices of a group must use the same Wi-Fi channel: the easiest way is to connect all of them to the same router or leave all in access point mode (channel 6). An MES pro (ESP32-P4) cannot use ESP-NOW and only reaches the others over a shared Wi-Fi network: connect all devices to the same router, or connect the MES pro to the access point of an MES mini (MES-XXXX). Audio is not transmitted; every device outputs its own sound. Followers take start, stop and tempo from the leader; MIDI clock from the computer then only affects the leader.',
 'MES-Swarm ist auf diesem Gerät noch nicht verfügbar.':'MES-Swarm is not available on this device yet.',
 'Schwarm-Musik':'Swarm music','Oktavlage':'Octave','Auf die Noten der anderen Geräte antworten':'Answer the notes of the other devices','Charakter':'Character',
 'Echo (gleicher Ton, später)':'Echo (same note, later)','Harmonie (Terz, Quinte, Sexte, Oktave)':'Harmony (third, fifth, sixth, octave)',
 'Gegenstimme (Gegenbewegung nach unten)':'Counter-voice (contrary motion downwards)','Rhythmus (kurzes Motiv)':'Rhythm (short motif)',
-'Wahrscheinlichkeit':'Probability','Verzögerung in Sechzehnteln':'Delay in sixteenths','Antwortketten':'Answer chains',
+'Wahrscheinlichkeit':'Probability','Verzögerung in Sechzehnteln':'Delay in sixteenths','Antwortketten':'Answer chains','Antworten auf':'Answer to','alle Noten':'all notes','nur Noten auf den Zählzeiten':'only notes on the beats','nur Noten am Taktanfang':'only notes at the start of a bar','Höchstens Antworten pro Takt':'Maximum answers per bar','unbegrenzt':'unlimited','Tonart automatisch aus den gespielten Noten erkennen':'Detect the key automatically from the played notes',
 'nur auf gespielte Noten antworten':'answer played notes only','auch auf Antworten antworten':'also answer answers','bis zur dritten Antwort':'up to the third answer',
 'Lage':'Register','Tonart (gibt der Leiter vor)':'Key (set by the leader)','Dur':'Major','Moll':'Minor','Pentatonik Dur':'Major pentatonic','Pentatonik Moll':'Minor pentatonic','Chromatisch':'Chromatic',
 'Jedes Gerät meldet die Noten, die es spielt (Sequencer, Arpeggiator, Klaviatur, MIDI). Geräte mit eingeschalteter Antwort spielen darauf eine eigene Stimme, im Raster des gemeinsamen Takts, wenn der Sequencer läuft. Antworten werden ebenfalls gemeldet; „Antwortketten“ legt fest, wie weit das weitergeht. Mit Wahrscheinlichkeit unter 100 % bleibt Platz für Pausen.':'Every device reports the notes it plays (sequencer, arpeggiator, keyboard, MIDI). Devices with answering switched on play their own voice in response, on the grid of the shared clock when the sequencer is running. Answers are reported too; “Answer chains” sets how far this goes. A probability below 100 % leaves room for rests.','Aufzeichnen (jede Sekunde CPU, Reserve, Stimmen, Engine, Preset)':'Record (CPU, reserve, voices, engine, preset every second)',
@@ -1196,20 +1199,23 @@ function swShow(){
   $('swSend').checked=!!SW.send;$('swAccept').checked=!!SW.accept;
   if(SW.resp!==undefined){$('swResp').checked=!!SW.resp;$('swChar').value=SW.char;$('swProb').value=SW.prob;$('swProbV').textContent=SW.prob+' %';
     $('swDelay').value=SW.delay;$('swDepth').value=SW.depth;$('swOct').value=SW.oct;
-    const follow=SW.act=='follower';$('swRoot').value=follow?SW.kroot:SW.root;$('swScale').value=follow?SW.kscale:SW.scale;$('swRoot').disabled=$('swScale').disabled=follow}
+    if(SW.autokey!==undefined){$('swAuto').checked=!!SW.autokey;$('swMaxbar').value=SW.maxbar;$('swFilt').value=SW.filt}
+    const follow=SW.act=='follower',auto=!!SW.autokey&&!!SW.detected;$('swRoot').value=follow||auto?SW.kroot:SW.root;$('swScale').value=follow||auto?SW.kscale:SW.scale;$('swRoot').disabled=$('swScale').disabled=follow||!!SW.autokey}
   const ms=SW.members||[],n=ms.length+1,lead=ms.find(m=>m.id==SW.leader);
   const act={off:swL('aus','off'),alone:swL('kein Leiter','no leader'),leader:swL('Leiter','leader'),follower:swL('Folger','follower')}[SW.act]||SW.act;
   pill.textContent=`Swarm: ${act} · ${n} `+swL(n==1?'Gerät':'Geräte',n==1?'device':'devices');
   pill.className='pill'+(SW.act=='leader'||(SW.act=='follower'&&SW.synced)?' ok':SW.act=='alone'?' warn':'');
-  let t=swL(`Dieses Gerät: ${SW.name} · Kanal ${SW.channel}${SW.ap?' (Access Point)':''} · Rolle jetzt: ${act}`,`This device: ${SW.name} · channel ${SW.channel}${SW.ap?' (access point)':''} · current role: ${act}`);
-  if(SW.on&&!SW.ok)t+=swL(' · ⚠ Funk (ESP-NOW) startet nicht',' · ⚠ radio (ESP-NOW) does not start');
+  const via=SW.espnow===undefined?'ESP-NOW':[SW.espnow?'ESP-NOW':'',SW.udp?swL('WLAN','Wi-Fi'):''].filter(x=>x).join(' + ');
+  const ch=SW.channel?swL(` · Kanal ${SW.channel}`,` · channel ${SW.channel}`):'';
+  let t=swL(`Dieses Gerät: ${SW.name}${ch}${SW.ap?' (Access Point)':''} · ${via||'–'} · Rolle jetzt: ${act}`,`This device: ${SW.name}${ch}${SW.ap?' (access point)':''} · ${via||'–'} · current role: ${act}`);
+  if(SW.on&&!SW.ok)t+=swL(' · ⚠ Funk startet nicht',' · ⚠ radio does not start');
   if(SW.act=='follower')t+=swL(` · Leiter: ${lead?lead.name:SW.leader}`,` · leader: ${lead?lead.name:SW.leader}`)+(SW.synced?swL(` · Zeitabgleich ${(SW.rtt/1000).toFixed(1)} ms Laufzeit`,` · time sync ${(SW.rtt/1000).toFixed(1)} ms round trip`):swL(' · Zeitabgleich läuft …',' · syncing time …'));
   if(SW.resp&&SW.on)t+=swL(` · ${SW.answers} Antworten gespielt`,` · ${SW.answers} answers played`);
   if(SW.act=='alone'&&SW.on)t+=swL(' · Kein Gerät ist Leiter: eines auf „Leiter“ oder „Automatisch“ stellen.',' · No device is leader: set one to “Leader” or “Automatic”.');
   $('swInfo').textContent=t;
   const PL=['mini','pro','VCV'],RO=[swL('Folger','follower'),swL('Leiter','leader'),swL('Auto','auto')],ENG=P&&P[0]?engNames():[];
-  $('swList').innerHTML=ms.length?'<table style="width:100%;border-collapse:collapse"><tr><th align=left>'+swL('Gerät','Device')+'</th><th align=left>MES</th><th align=left>Firmware</th><th align=left>'+swL('Rolle','Role')+'</th><th align=left>Engine</th><th align=right>'+swL('frei','free')+'</th></tr>'+
-    ms.map(m=>`<tr><td>${m.id==SW.leader?'★ ':''}${m.name.replace(/[<>&]/g,'')}</td><td>${PL[m.platform]||'?'}</td><td>${m.fw}${m.fw.split('.').slice(0,2).join('.')!=(FW||'').split('.').slice(0,2).join('.')?' ⚠':''}</td><td>${RO[m.role]||'?'} (${m.prio})</td><td>${ENG[m.engine]||'–'}</td><td align=right>${m.free}</td></tr>`).join('')+'</table>'
+  $('swList').innerHTML=ms.length?'<table style="width:100%;border-collapse:collapse"><tr><th align=left>'+swL('Gerät','Device')+'</th><th align=left>MES</th><th align=left>Firmware</th><th align=left>'+swL('Rolle','Role')+'</th><th align=left>Engine</th><th align=left>'+swL('über','via')+'</th><th align=right>'+swL('frei','free')+'</th></tr>'+
+    ms.map(m=>`<tr><td>${m.id==SW.leader?'★ ':''}${m.name.replace(/[<>&]/g,'')}</td><td>${PL[m.platform]||'?'}</td><td>${m.fw}${m.fw.split('.').slice(0,2).join('.')!=(FW||'').split('.').slice(0,2).join('.')?' ⚠':''}</td><td>${RO[m.role]||'?'} (${m.prio})</td><td>${ENG[m.engine]||'–'}</td><td>${{e:'ESP-NOW',u:swL('WLAN','Wi-Fi'),b:swL('beides','both')}[m.via]||'–'}</td><td align=right>${m.free}</td></tr>`).join('')+'</table>'
     :(SW.on?swL('Noch keine anderen Geräte gefunden.','No other devices found yet.'):'');
 }
 {const NN=['C','Cis','D','Dis','E','F','Fis','G','Gis','A','B','H'],NE=['C','C#','D','D#','E','F','F#','G','G#','A','Bb','B'];
@@ -1221,6 +1227,9 @@ $('swProb').oninput=e=>{$('swProbV').textContent=e.target.value+' %'};
 $('swProb').onchange=e=>sendNow(`swarm prob ${e.target.value}`);
 $('swDelay').onchange=e=>sendNow(`swarm delay ${e.target.value}`);
 $('swDepth').onchange=e=>sendNow(`swarm depth ${e.target.value}`);
+$('swFilt').onchange=e=>sendNow(`swarm filt ${e.target.value}`);
+$('swMaxbar').onchange=e=>sendNow(`swarm maxbar ${e.target.value}`);
+$('swAuto').onchange=e=>sendNow(`swarm autokey ${e.target.checked?1:0}`);
 $('swOct').onchange=e=>sendNow(`swarm oct ${e.target.value}`);
 $('swRoot').onchange=e=>sendNow(`swarm root ${e.target.value}`);
 $('swScale').onchange=e=>sendNow(`swarm scale ${e.target.value}`);
@@ -1361,7 +1370,7 @@ setTimeout(logInfo,0);
 
 /* Status laden, bei Fehler (z. B. Gerät gerade beschäftigt) bis zu 3-mal nachfassen */
 function loadStateRetry(n=0){loadState().catch(()=>{if(n<3)setTimeout(()=>loadStateRetry(n+1),1000*(n+1));else toast('Status konnte nicht geladen werden')})}
-let reloadT=null;function reloadSoon(){clearTimeout(reloadT);reloadT=setTimeout(()=>loadState().catch(()=>toast('Status konnte nicht geladen werden')),60)}
+let reloadT=null;function reloadSoon(){clearTimeout(reloadT);reloadT=setTimeout(()=>loadStateRetry(),60)}
 function connect(){
   ws=new WebSocket(`ws://${location.host}/ws`);ws.binaryType='arraybuffer';
   ws.onopen=()=>{$('conn').textContent='verbunden';$('conn').className='pill ok';loadStateRetry();sqLoad()};
@@ -1369,7 +1378,7 @@ function connect(){
   ws.onmessage=e=>{if(typeof e.data!='string'){demoBin(e.data);return}for(const line of e.data.split('\n')){
     const a=line.split(' ');
     if(a[0]=='p'){const id=+a[1];if(id==0&&Math.round(+a[2])!==engine){reloadSoon();continue}const p=P[id];if(p)setLocal(p,+a[2])}
-    else if(a[0]=='preset'){logEvent('Preset '+a[1]);cur=+a[1];if(Math.floor(cur/BS)==bank)$('preset').value=cur%BS;favBtn()}
+    else if(a[0]=='preset'){logEvent('Preset '+a[1]);cur=+a[1];if(Math.floor(cur/BS)==bank)$('preset').value=cur%BS;else reloadSoon();favBtn()}
     else if((a[0]=='bok'||a[0]=='pok')&&waitAck){const w=waitAck;waitAck=null;w.res()}
     else if(a[0]=='presets'){NAMES=null;loadState()}
     else if(a[0]=='seqstep'){sqHighlight(+a[1]);if(SQ&&(+a[1]>=0)!==SQ.playing)sqPlayBtn(+a[1]>=0)}

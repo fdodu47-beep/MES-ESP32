@@ -2,7 +2,7 @@
 
 > Copy for reference. The authoritative version lives in the [doeklong-common](https://github.com/fdodu47-beep/doeklong-common/tree/main/specs) repository.
 
-Draft 0.3 · [Deutsch](swarm-protocol.de.md)
+Draft 0.4 · [Deutsch](swarm-protocol.de.md)
 
 MES-Swarm links several MES devices (MES mini, MES pro, later also the MES Bridge in VCV Rack) over radio. The devices
 run on the same clock, one device can spread notes across all of them and remote-control the others. **Audio is not
@@ -16,17 +16,25 @@ transmitted:** every device outputs its own sound (USB or line out).
 | Delay of a note from leader to follower | below 5 ms |
 | Devices per group | up to 8 |
 | Groups on the same channel | 16 |
-| Router required | no (ESP-NOW) |
+| Router required | no (ESP-NOW); for the MES pro a shared Wi-Fi network (UDP) |
 
 ## Transport
 
 - **ESP-NOW** is the default: broadcast to `FF:FF:FF:FF:FF:FF`, no router, no pairing. A packet holds at most
   **250 bytes** (ESP-NOW v1). The larger packets of ESP-NOW v2 are not used, so that all devices stay compatible.
-- **UDP multicast** is the fallback when ESP-NOW is not available (for example on the MES pro, if esp_hosted on the
-  ESP32-C6 does not pass ESP-NOW through): group `239.77.69.83`, port `47460`. The packet content is the same.
-- All devices of a group use **the same transport and the same Wi-Fi channel**. ESP-NOW transmits on the channel the
-  Wi-Fi is currently using. If a device is connected to a router, the router sets the channel and the other devices
-  must use it. The web interface shows the channel and warns about mismatches.
+- **UDP** over the shared Wi-Fi network, port `47460`, for devices without ESP-NOW. On the MES pro the Wi-Fi runs
+  through the ESP32-C6 with esp_hosted, which does not pass ESP-NOW through (checked December 2026: esp_hosted only
+  forwards the ESP-NOW init setting, there is no send or receive path). The packet content is the same.
+  - HELLO, BYE and PANIC go as broadcast to `255.255.255.255`, so that devices find each other.
+  - All other packets go directly (unicast) to every member that was heard over UDP in the last 4 s but not over
+    ESP-NOW in the last 3 s. A router holds back broadcasts and multicasts until its next beacon (often 100–300 ms),
+    direct packets are forwarded at once. Multicast (`239.77.69.83` in draft 0.1) is therefore not used.
+  - The sender address of a received UDP packet is the member's address for direct packets.
+- A device with ESP-NOW (MES mini) sends on **both** transports when it has a network. A packet can then arrive twice;
+  the second copy is dropped by sender and sequence number. So an MES pro can join a swarm of MES minis.
+- ESP-NOW transmits on the channel the Wi-Fi is currently using. All ESP-NOW devices of a group must use **the same
+  Wi-Fi channel**: if a device is connected to a router, the router sets the channel. UDP devices must be in **the same
+  network** as the others: connected to the same router, or as a client of a device's access point.
 - Over USB MIDI (for the MES Bridge) a packet is wrapped in SysEx, see *Bridge over MIDI*.
 
 ## Roles
@@ -117,8 +125,14 @@ becomes a small ensemble.
 1. **Listening:** every device reports the notes it plays with PLAYED (keyboard, DAW, sequencer, arpeggiator and its
    own answers). Note offs are not sent. A device never answers its own packets.
 2. **Key:** the leader sends its key with KEY. Followers use the leader's key; without a leader every device uses its
-   own setting. Answers are always snapped to this scale.
-3. **Answering:** a device with answering switched on rolls against its probability (0–100 %) for every PLAYED it
+   own setting. Answers are always snapped to this scale. With *automatic key* (default) the leader estimates the key
+   from the played notes of all devices (generation 0 only): a pitch-class histogram, weighted by velocity and decaying
+   by 25 % every 2 s, is correlated with the Krumhansl-Kessler profiles for all 24 major and minor keys. A new key
+   applies once it wins twice in a row with a correlation of at least 0.5.
+3. **Density:** a device answers at most *max per bar* notes per bar (1–8 or unlimited) and, if set, only notes on the
+   beats or at the start of a bar (within ±3 ticks of the shared clock; without a clock, a minimum gap of a quarter
+   note or a bar).
+4. **Answering:** a device with answering switched on rolls against its probability (0–100 %) for every PLAYED it
    hears. If it answers, it schedules notes according to its character:
 
    | Character | Answer |
@@ -129,9 +143,9 @@ becomes a small ensemble.
    | Rhythm | a short motif of root, fifth and root on varying sixteenths, starting after *delay* |
 
    An octave shift of −2 to +2 applies on top. *Delay* is 1–16 sixteenths.
-4. **Timing:** while the swarm clock runs, answers land on the sixteenth grid of the leader (position from the clock
+5. **Timing:** while the swarm clock runs, answers land on the sixteenth grid of the leader (position from the clock
    model). Without a running clock the device counts sixteenths from the moment it heard the note, at its own tempo.
-5. **Generations:** an answer is reported with PLAYED and generation + 1, so other devices can answer it in turn. A
+6. **Generations:** an answer is reported with PLAYED and generation + 1, so other devices can answer it in turn. A
    device only answers notes whose generation is below its depth (1–3). Each generation is quieter (85 %, 70 %, 55 %
    of the velocity, at least 20), so chains fade out and cannot grow without limit.
 
@@ -166,8 +180,7 @@ Leader with ID `A1 B2 C3 D4` sends BEAT at 120 BPM, tick 96 (bar 2, first quarte
 
 ## Open points
 
-- Does esp_hosted on the MES pro (ESP32-P4 with ESP32-C6) pass ESP-NOW through, and how much delay does SDIO add?
-  Measure first, then choose between ESP-NOW and UDP.
+- How much delay does the MES pro add over SDIO and the router? Measure with an MES mini and an MES pro.
 - Swing currently only applies on the leader; followers play straight sixteenths while they follow the clock.
 - How stable is the clock while Wi-Fi also serves the web interface? Measure with two devices, either with an
   oscilloscope on a gate output each or by recording both USB outputs.

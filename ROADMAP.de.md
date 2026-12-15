@@ -90,9 +90,10 @@ Punkte in Priorität 2 und 3 sind Vorschläge.
   Gemeinsamer Takt per ESP-NOW (ohne Router), ein Leiter verteilt Noten reihum, als Layer oder Split auf die anderen
   Geräte und steuert Presets, Parameter und Patterns fern. Kein Audio über Funk.
   Protokoll: [docs/specs/swarm-protocol.de.md](docs/specs/swarm-protocol.de.md).
-  Erledigt: Umsetzung für den ESP32-S3 mit Einstellungen in der Weboberfläche (0.15.0).
-  Als Nächstes: Taktabweichung mit zwei Geräten messen (Aufnahme beider USB-Ausgänge), ESP-NOW über esp_hosted am
-  ESP32-P4 prüfen (sonst UDP-Multicast), Status am Display des MES mini, Split-Bereiche einstellbar.
+  Erledigt: Umsetzung für den ESP32-S3 mit Einstellungen in der Weboberfläche (0.15.0); MES pro über UDP im
+  gemeinsamen WLAN, weil esp_hosted kein ESP-NOW durchreicht (0.26.0).
+  Als Nächstes: Taktabweichung mit zwei Geräten messen (Aufnahme beider USB-Ausgänge), auch MES mini mit MES pro,
+  Status auf den Displays, Split-Bereiche einstellbar.
 - [ ] **Schwarm-Musik: Geräte antworten einander** (Idee aus dem Brainstorming)
   Mehrere MES-Geräte finden sich per Funk ohne Router. Jedes spielt eine eigene Stimme, hört die Noten der anderen
   und antwortet mit Intervallen und Rhythmen, sodass ein generatives Zusammenspiel entsteht.
@@ -106,7 +107,7 @@ Punkte in Priorität 2 und 3 sind Vorschläge.
     vom Leiter oder von einer gespielten Note.
   Erledigt: Antwortlogik mit Echo, Harmonie, Gegenstimme und Rhythmus, Wahrscheinlichkeit, Verzögerung, Oktavlage,
   Antwortketten bis zur dritten Generation, gemeinsame Tonart vom Leiter, Einstellungen in der Weboberfläche (0.19.0,
-  ESP32-S3).
+  ESP32-S3; ESP32-P4 ab 0.26.0).
   Als Nächstes: Startimpuls vom Leiter (generativer Keim ohne gespielte Note), Dichtegrenze je Takt, eigene Engine
   oder eigenes Preset für Antworten, Test mit drei Geräten.
 - [ ] **MIDI über WLAN (Netzwerk-MIDI, RTP-MIDI)**

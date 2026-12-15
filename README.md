@@ -275,13 +275,15 @@ previous sound; with a folder as argument it writes one WAV file per song.
 
 ## MES-Swarm: several devices linked
 
-From 0.15.0 (for now only MES mini with ESP32-S3), several MES devices play together. They talk to each other directly
-over ESP-NOW, no router needed. Audio is not transmitted: every device outputs its own sound.
+From 0.15.0 several MES devices play together. MES minis talk to each other directly over ESP-NOW, no router needed.
+From 0.26.0 the MES pro joins too: its Wi-Fi chip (ESP32-C6 via esp_hosted) cannot do ESP-NOW, so it uses UDP in the
+shared Wi-Fi network; MES minis send on both ways. Audio is not transmitted: every device outputs its own sound.
 
 1. On every device, switch on **⚙ Settings → MES-Swarm → Link with other MES devices** and choose the same **group**.
 2. Set one device to **Leader** (or all to **Automatic**: then the one with the highest priority becomes leader).
 3. All devices must use the same Wi-Fi channel: connect all to the same router or leave all in access point mode
-   (channel 6).
+   (channel 6). With an MES pro: connect all devices to the same router, or connect the MES pro to the access point of
+   an MES mini (`MES-XXXX`, password `synth1234`). The device list in the settings shows how each device is heard.
 
 What the swarm does:
 
@@ -451,7 +453,7 @@ main/
   web_server.c/.h       HTTP + WebSocket, firmware update (POST /api/ota)
   demo.c/.h, demo_songs.inc  demo songs: notation, translation into events, playback in the audio task (portable)
   rec.c/.h              recording of the demo output for the browser (ring buffer, IMA ADPCM, WebSocket)
-  swarm.c/.h            MES-Swarm: ESP-NOW, roles, clock, note spreading, remote control
+  swarm.c/.h            MES-Swarm: ESP-NOW/UDP, roles, clock, note spreading, remote control
   swarm_proto.c/.h      MES-Swarm protocol (platform-independent)
   web/index.html        web interface, German/English (embedded into the firmware)
   main.c                tasks, BOOT button, status LED

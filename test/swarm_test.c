@@ -248,6 +248,32 @@ static bool in_scale(int note, int root, int scale)
     return false;
 }
 
+static void key_of(const int *notes, int n, uint8_t *r, uint8_t *sc)
+{
+    float h[12] = { 0 };
+    for (int k = 0; k < 4; k++) for (int i = 0; i < n; i++) h[notes[i] % 12] += (i % 4 == 0) ? 1.5f : 1.f;
+    sw_key_detect(h, r, sc);
+}
+
+static void test_key(void)
+{
+    uint8_t r, sc;
+    /* Berlin Arp (Grundton F2 = 41): A E A C / F C F A */
+    static const int berlin[] = { 45, 52, 57, 60, 45, 52, 57, 60, 41, 48, 53, 57, 41, 48, 53, 57 };
+    key_of(berlin, 16, &r, &sc);
+    CHECK((r == 9 && sc == SW_SCALE_MINOR) || (r == 0 && sc == SW_SCALE_MAJOR) || (r == 5 && sc == SW_SCALE_MAJOR),
+          "Berlin Arp: a-Moll, C-Dur oder F-Dur erwartet, nicht %u/%u", r, sc);
+    static const int cmaj[] = { 60, 62, 64, 65, 67, 69, 71, 72, 67, 64, 60 };
+    key_of(cmaj, 11, &r, &sc);
+    CHECK(r == 0 && sc == SW_SCALE_MAJOR, "C-Dur-Tonleiter: %u/%u", r, sc);
+    static const int amin[] = { 57, 60, 64, 57, 59, 60, 62, 64, 65, 64, 62, 60, 59, 57, 56, 57 };
+    key_of(amin, 16, &r, &sc);
+    CHECK(r == 9 && sc == SW_SCALE_MINOR, "a-Moll-Melodie: %u/%u", r, sc);
+    static const int acid[] = { 36, 36, 48, 36, 39, 39, 36, 46, 36, 48, 36, 41, 43, 36, 51 };
+    key_of(acid, 15, &r, &sc);
+    CHECK(r == 0 && sc == SW_SCALE_MINOR, "Acid Line: c-Moll erwartet, nicht %u/%u", r, sc);
+}
+
 static void test_respond(void)
 {
     CHECK(sw_scale_snap(61, 0, SW_SCALE_MAJOR) == 60 || sw_scale_snap(61, 0, SW_SCALE_MAJOR) == 62, "Snap C#");
@@ -297,6 +323,7 @@ int main(void)
     test_elect();
     test_alloc();
     test_respond();
+    test_key();
     test_leader_pos();
     test_join();
     test_follow();

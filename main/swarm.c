@@ -1,8 +1,16 @@
 /*
- * MES-Swarm: Funk (ESP-NOW), Task und Einstellungen (siehe swarm.h, Protokoll in swarm_proto.c)
+ * MES-Swarm: Funk (ESP-NOW und UDP), Task und Einstellungen (siehe swarm.h, Protokoll in swarm_proto.c)
+ *
+ * Transport:
+ *   - ESP-NOW (nur Chips mit eigenem WLAN, also ESP32-S3): Rundsendung, kein Router nötig.
+ *   - UDP (alle, auch ESP32-P4, dessen WLAN über den ESP32-C6 mit esp_hosted läuft und kein ESP-NOW
+ *     durchreicht): HELLO, BYE und PANIC als Rundsendung ins WLAN, alles andere direkt an jedes Gerät,
+ *     das nur über UDP erreichbar ist. Rundsendungen puffert ein Router bis zum nächsten Beacon, direkte
+ *     Pakete nicht. Doppelt ankommende Pakete (ESP-NOW und UDP) fallen über die Paketnummer heraus.
  *
  * Aufteilung:
- *   - Empfang: der ESP-NOW-Rückruf (WLAN-Task) legt Pakete mit Empfangszeit in eine Warteschlange.
+ *   - Empfang: der ESP-NOW-Rückruf (WLAN-Task) und der UDP-Task legen Pakete mit Empfangszeit in eine
+ *     Warteschlange.
  *   - swarm_task (Kern 0): Pakete auswerten, HELLO/BEAT/SYNC senden, Leiter wählen, Fernsteuerung.
  *   - Audio-Task (Kern 1): Folger geben Clock-Ticks an den Sequencer, Leiter merken ihre Position.
  *     Der Austausch läuft über kleine Sequenzsperren (Schreiber zählt hoch, Leser wiederholt bei Änderung).
@@ -38,7 +46,15 @@ bool   swarm_poll_changed(void) { return false; }
 #include "esp_timer.h"
 #include "esp_mac.h"
 #include "esp_wifi.h"
+#include "lwip/sockets.h"
+#include "lwip/inet.h"
+#include <unistd.h>
+#if CONFIG_SOC_WIFI_SUPPORTED && !CONFIG_ESP_WIFI_REMOTE_ENABLED
+#define SW_ESPNOW 1
 #include "esp_now.h"
+#else
+#define SW_ESPNOW 0                                    /* ESP32-P4: WLAN über esp_hosted, nur UDP */
+#endif
 #include "esp_app_desc.h"
 #include "nvs.h"
 
@@ -62,18 +78,23 @@ typedef struct {
     /* ab 0.19.0: Schwarm-Musik */
     uint8_t  resp, character, prob, delay, depth, root, scale;
     int8_t   octave;
+    /* ab 0.26.0: Tonart automatisch, Dichtegrenze, Filter */
+    uint8_t  autokey, maxbar, filt, _r2;
 } swarm_cfg_t;
 #define CFG_SIZE_V1 12                          /* Einstellungen bis 0.16 (ohne Schwarm-Musik) */
+#define CFG_SIZE_V2 20                          /* Einstellungen 0.19 bis 0.25 */
+enum { FILT_ALL = 0, FILT_BEAT = 1, FILT_BAR = 2 };
 
 static swarm_cfg_t s_cfg = { CFG_MAGIC, 0, SW_ROLE_AUTO, 0, 100, SW_MAP_OFF, 0, 1, 0,
-                             0, SW_CHAR_HARMONY, 60, 4, 2, 0, SW_SCALE_MINOR, 0 };
+                             0, SW_CHAR_HARMONY, 60, 4, 1, 0, SW_SCALE_MINOR, 0,
+                             1, 4, FILT_BEAT, 0 };
 
 static void cfg_load(void)
 {
     nvs_handle_t h;
     if (nvs_open("swarm", NVS_READONLY, &h) != ESP_OK) return;
     swarm_cfg_t c = s_cfg; size_t n = sizeof(c);
-    if (nvs_get_blob(h, "cfg", &c, &n) == ESP_OK && (n == sizeof(c) || n == CFG_SIZE_V1) && c.magic == CFG_MAGIC) s_cfg = c;
+    if (nvs_get_blob(h, "cfg", &c, &n) == ESP_OK && (n == sizeof(c) || n == CFG_SIZE_V1 || n == CFG_SIZE_V2) && c.magic == CFG_MAGIC) s_cfg = c;
     nvs_close(h);
 }
 
@@ -92,12 +113,22 @@ static void cfg_save(void)
 enum { ACT_OFF = 0, ACT_ALONE, ACT_LEADER, ACT_FOLLOWER };
 static const char *const ACT_NAMES[] = { "off", "alone", "leader", "follower" };
 
-typedef struct { int64_t t; uint8_t len; uint8_t data[SW_MAX_PACKET]; uint8_t mac[6]; } rx_item_t;
+typedef struct { int64_t t; uint32_t ip; uint8_t via; uint8_t len; uint8_t data[SW_MAX_PACKET]; uint8_t mac[6]; } rx_item_t;
+enum { VIA_ESPNOW = 0, VIA_UDP = 1 };
+#define SW_UDP_PORT 47460                              /* wie in der Spezifikation */
+
+/* Geräte, die über UDP zu hören sind; direkte Pakete gehen an die, die nicht auch per ESP-NOW zu hören sind */
+typedef struct { uint32_t id, ip; int64_t last_udp, last_espnow; } udp_peer_t;
+static udp_peer_t   s_peers[SW_MAX_MEMBERS];
+static portMUX_TYPE s_peer_mux = portMUX_INITIALIZER_UNLOCKED;
+static int          s_udp = -1;
+static volatile bool s_udp_ok;
 
 static QueueHandle_t     s_rxq;
 static SemaphoreHandle_t s_lock;               /* Mitglieder, Status */
 static portMUX_TYPE      s_alloc_mux = portMUX_INITIALIZER_UNLOCKED;
 static bool              s_started, s_espnow_ok;
+static inline bool link_ok(void) { return s_espnow_ok || s_udp_ok; }
 static uint32_t          s_id;
 static char              s_name[SW_NAME_LEN + 1];
 static uint8_t           s_fw[3];
@@ -125,6 +156,15 @@ static bool        s_alloc_dirty = true;
 
 /* Schwarm-Musik */
 static uint8_t  s_lkey_root = 0xFF, s_lkey_scale;  /* Tonart vom Leiter (0xFF = keine) */
+/* Tonart erkennen (Leiter oder allein): Tonklassen der gespielten Noten, klingt mit der Zeit ab */
+static float    s_hist[12];
+static float    s_hist_sum;
+static uint8_t  s_akey_root = 0xFF, s_akey_scale;  /* erkannte Tonart (0xFF = noch keine) */
+static int64_t  s_akey_t;
+/* Dichte: Antworten im laufenden Takt, Filter: zuletzt beantwortete Note */
+static int64_t  s_bar_idx = -1;
+static int      s_bar_count;
+static int64_t  s_last_heard_t;
 static uint32_t s_rnd = 0x2545F491u;
 typedef struct { uint8_t note, vel, gen; } played_t;
 static played_t s_played[32];                      /* hier gespielte Noten, swarm_task meldet sie */
@@ -187,7 +227,10 @@ static bool snap_read(snap_t *out)
 /* ------------------------------------------------------------------ */
 /* Senden                                                              */
 /* ------------------------------------------------------------------ */
+#if SW_ESPNOW
 static const uint8_t BCAST[6] = { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF };
+#endif
+static bool udp_everyone(uint8_t type) { return type == SW_HELLO || type == SW_BYE || type == SW_PANIC; }
 
 static int build(sw_msg_t *m, uint8_t type, uint8_t *out, int cap)
 {
@@ -199,9 +242,61 @@ static int build(sw_msg_t *m, uint8_t type, uint8_t *out, int cap)
     return sw_encode(m, out, cap);
 }
 
+static void udp_send_to(uint32_t ip, const uint8_t *d, int len)
+{
+    struct sockaddr_in a = { 0 };
+    a.sin_family = AF_INET;
+    a.sin_port = htons(SW_UDP_PORT);
+    a.sin_addr.s_addr = ip;
+    sendto(s_udp, d, (size_t)len, 0, (struct sockaddr *)&a, sizeof(a));
+}
+
 static void send_raw(const uint8_t *d, int len)
 {
-    if (s_espnow_ok && len > 0) esp_now_send(BCAST, d, (size_t)len);
+    if (len <= 0) return;
+#if SW_ESPNOW
+    if (s_espnow_ok) esp_now_send(BCAST, d, (size_t)len);
+#endif
+    if (!s_udp_ok || s_udp < 0) return;
+    if (udp_everyone(d[3])) { udp_send_to(htonl(INADDR_BROADCAST), d, len); return; }
+    uint32_t ips[SW_MAX_MEMBERS];
+    int n = 0;
+    int64_t now = esp_timer_get_time();
+    taskENTER_CRITICAL(&s_peer_mux);
+    for (int i = 0; i < SW_MAX_MEMBERS; i++)
+        if (s_peers[i].ip && now - s_peers[i].last_udp < 4000000 && now - s_peers[i].last_espnow > 3000000)
+            ips[n++] = s_peers[i].ip;
+    taskEXIT_CRITICAL(&s_peer_mux);
+    for (int i = 0; i < n; i++) udp_send_to(ips[i], d, len);
+}
+
+/* merkt, über welchen Weg ein Gerät zu hören ist (Rückruf-Kontext: nur kurze Sperre) */
+static void note_peer(uint32_t id, const rx_item_t *it)
+{
+    taskENTER_CRITICAL(&s_peer_mux);
+    int k = -1, old = 0;
+    for (int i = 0; i < SW_MAX_MEMBERS; i++) {
+        if (s_peers[i].id == id) { k = i; break; }
+        int64_t ti = s_peers[i].last_udp > s_peers[i].last_espnow ? s_peers[i].last_udp : s_peers[i].last_espnow;
+        int64_t to = s_peers[old].last_udp > s_peers[old].last_espnow ? s_peers[old].last_udp : s_peers[old].last_espnow;
+        if (ti < to) old = i;
+    }
+    if (k < 0) { k = old; memset(&s_peers[k], 0, sizeof(s_peers[k])); s_peers[k].id = id; }
+    if (it->via == VIA_UDP) { s_peers[k].ip = it->ip; s_peers[k].last_udp = it->t; }
+    else s_peers[k].last_espnow = it->t;
+    taskEXIT_CRITICAL(&s_peer_mux);
+}
+
+static char peer_via(uint32_t id, int64_t now)
+{
+    char c = '-';
+    taskENTER_CRITICAL(&s_peer_mux);
+    for (int i = 0; i < SW_MAX_MEMBERS; i++) if (s_peers[i].id == id) {
+        bool e = now - s_peers[i].last_espnow < 4000000, u = now - s_peers[i].last_udp < 4000000;
+        c = e && u ? 'b' : e ? 'e' : u ? 'u' : '-';
+    }
+    taskEXIT_CRITICAL(&s_peer_mux);
+    return c;
 }
 
 static void send_msg(sw_msg_t *m, uint8_t type)
@@ -239,15 +334,38 @@ static void send_repeats(int64_t now)
 /* ------------------------------------------------------------------ */
 /* Empfang (WLAN-Task)                                                 */
 /* ------------------------------------------------------------------ */
+#if SW_ESPNOW
 static void on_recv(const esp_now_recv_info_t *info, const uint8_t *data, int len)
 {
     if (!s_rxq || len < SW_HDR_LEN || len > SW_MAX_PACKET || data[0] != 0x4D || data[1] != 0x57) return;
     rx_item_t it;
     it.t = esp_timer_get_time();
+    it.ip = 0;
+    it.via = VIA_ESPNOW;
     it.len = (uint8_t)len;
     memcpy(it.data, data, len);
     memcpy(it.mac, info && info->src_addr ? info->src_addr : BCAST, 6);
     xQueueSend(s_rxq, &it, 0);
+}
+#endif
+
+static void udp_task(void *arg)
+{
+    (void)arg;
+    rx_item_t it;
+    for (;;) {
+        struct sockaddr_in from;
+        socklen_t fl = sizeof(from);
+        int len = recvfrom(s_udp, it.data, sizeof(it.data), 0, (struct sockaddr *)&from, &fl);
+        if (len < 0) { vTaskDelay(pdMS_TO_TICKS(100)); continue; }
+        it.t = esp_timer_get_time();
+        if (len < SW_HDR_LEN || it.data[0] != 0x4D || it.data[1] != 0x57 || !s_rxq) continue;
+        it.ip = from.sin_addr.s_addr;
+        it.via = VIA_UDP;
+        it.len = (uint8_t)len;
+        memset(it.mac, 0, 6);
+        xQueueSend(s_rxq, &it, 0);
+    }
 }
 
 /* ------------------------------------------------------------------ */
@@ -297,7 +415,7 @@ static void update_roles(int64_t now)
 
     int act;
     uint32_t leader = 0;
-    if (!s_cfg.on || !s_espnow_ok) {
+    if (!s_cfg.on || !link_ok()) {
         act = ACT_OFF;
     } else {
         sw_member_t all[SW_MAX_MEMBERS + 1];
@@ -352,6 +470,8 @@ void swarm_note_played(uint8_t status, uint8_t note, uint8_t vel)
     push_played(note & 127, vel & 127, 0);
 }
 
+static void key_count(uint8_t note, uint8_t vel);
+
 /* hier gespielte Noten an die anderen melden (swarm_task) */
 static void send_played(void)
 {
@@ -365,13 +485,51 @@ static void send_played(void)
         sw_msg_t m = { 0 };
         m.u.played.note = pl.note; m.u.played.vel = pl.vel; m.u.played.gen = pl.gen;
         send_msg(&m, SW_PLAYED);
+        if (!pl.gen) key_count(pl.note, pl.vel);
     }
 }
 
 static void key_now(uint8_t *root, uint8_t *scale)
 {
     if (s_act == ACT_FOLLOWER && s_lkey_root < 12) { *root = s_lkey_root; *scale = s_lkey_scale; }
+    else if (s_cfg.autokey && s_akey_root < 12) { *root = s_akey_root; *scale = s_akey_scale; }
     else { *root = s_cfg.root % 12; *scale = s_cfg.scale % SW_NUM_SCALES; }
+}
+
+/* gespielte Note (eigene oder gehörte, nur Generation 0) für die Tonart zählen (swarm_task) */
+static void key_count(uint8_t note, uint8_t vel)
+{
+    float w = 0.5f + vel / 254.f;
+    s_hist[note % 12] += w;
+    s_hist_sum += w;
+}
+
+/* alle 2 s: Tonart neu schätzen; ein Wechsel gilt erst, wenn dieselbe neue Tonart zweimal hintereinander
+ * am besten passt (swarm_task) */
+static void key_update(int64_t now)
+{
+    static uint8_t cand_r = 0xFF, cand_s;
+    if (now - s_akey_t < 2000000) return;
+    s_akey_t = now;
+    if (s_hist_sum >= 6.f) {                           /* sonst zu wenig Noten */
+        uint8_t r, sc;
+        float q = sw_key_detect(s_hist, &r, &sc);
+        if (q >= 0.5f && (r != s_akey_root || sc != s_akey_scale)) {
+            if (s_akey_root >= 12 || (r == cand_r && sc == cand_s)) {
+                s_akey_root = r; s_akey_scale = sc;
+                s_alloc_dirty = true;                  /* KEY gleich mit senden */
+                s_changed = true;
+                cand_r = 0xFF;
+                ESP_LOGI(TAG, "Tonart erkannt: %u %s (%.2f)", r, sc == SW_SCALE_MINOR ? "Moll" : "Dur", (double)q);
+            } else {
+                cand_r = r; cand_s = sc;
+            }
+        } else {
+            cand_r = 0xFF;
+        }
+    }
+    for (int i = 0; i < 12; i++) s_hist[i] *= 0.75f;  /* ältere Noten zählen weniger */
+    s_hist_sum *= 0.75f;
 }
 
 /* Raster des gemeinsamen Takts: Position in Ticks zur eigenen Zeit t. false = kein laufender Takt. */
@@ -403,14 +561,30 @@ static void ans_put(int64_t due, uint8_t note, uint8_t vel, uint8_t gen, uint8_t
 static void respond(const sw_played_t *pl, int64_t heard_t)
 {
     if (!s_cfg.resp) return;
+    double pos = 0., tpus = 0.;
+    bool grid = grid_pos(heard_t, &pos, &tpus);
+    if (!grid || tpus <= 0.) { tpus = (double)seq_tempo() * SW_PPQN / 60e6; }
+    /* Filter: nur Noten auf Zählzeiten oder am Taktanfang (ohne Takt: Mindestabstand) */
+    if (s_cfg.filt != FILT_ALL) {
+        double span = s_cfg.filt == FILT_BAR ? 96. : 24.;
+        if (grid) {
+            double ph = fmod(pos, span);
+            if (ph > 3. && ph < span - 3.) return;
+        } else if (s_last_heard_t && (double)(heard_t - s_last_heard_t) * tpus < span - 3.) {
+            return;
+        }
+        s_last_heard_t = heard_t;
+    }
+    /* Dichte: höchstens maxbar Antworten je Takt */
+    int64_t bar = grid ? (int64_t)floor(pos / 96.) : (int64_t)((double)heard_t * tpus / 96.);
+    if (bar != s_bar_idx) { s_bar_idx = bar; s_bar_count = 0; }
+    if (s_cfg.maxbar && s_bar_count >= s_cfg.maxbar) return;
     sw_resp_cfg_t c = { s_cfg.character, s_cfg.prob, s_cfg.delay, s_cfg.depth, s_cfg.octave, 0, 0 };
     key_now(&c.root, &c.scale);
     s_rnd = s_rnd * 1664525u + 1013904223u + (uint32_t)heard_t;
     sw_answer_t a;
     if (!sw_respond(&c, pl->note, pl->vel, pl->gen, s_rnd, &a)) return;
-    double pos = 0., tpus = 0.;
-    bool grid = grid_pos(heard_t, &pos, &tpus);
-    if (!grid || tpus <= 0.) { tpus = (double)seq_tempo() * SW_PPQN / 60e6; }
+    s_bar_count++;
     double step_us = 6. / tpus;                       /* ein Sechzehntel */
     for (int i = 0; i < a.n; i++) {
         int64_t due;
@@ -459,6 +633,7 @@ static void handle_packet(const rx_item_t *it)
     sw_msg_t m;
     if (!sw_decode(it->data, it->len, &m)) return;
     if (m.h.group != s_cfg.group || m.h.src == s_id || !m.h.src) return;
+    note_peer(m.h.src, it);
     if (!sw_dedup_check(&s_dedup, m.h.src, m.h.seq)) return;
 
     if (m.h.type == SW_HELLO) {
@@ -484,7 +659,12 @@ static void handle_packet(const rx_item_t *it)
         return;
     }
     if (m.h.type == SW_PANIC) { synth_panic(); memset(s_lnotes, 0, sizeof(s_lnotes)); return; }
-    if (m.h.type == SW_PLAYED) { if (s_act != ACT_OFF) respond(&m.u.played, it->t); return; }
+    if (m.h.type == SW_PLAYED) {
+        if (s_act == ACT_OFF) return;
+        if (!m.u.played.gen) key_count(m.u.played.note, m.u.played.vel);
+        respond(&m.u.played, it->t);
+        return;
+    }
 
     if (s_act == ACT_LEADER) {
         if (m.h.type == SW_SYNC_REQ) {
@@ -628,8 +808,7 @@ static void leader_voicemap(int64_t now)
     s_last_map_t = now;
     send_msg(&m, SW_VOICEMAP);
     memset(&m, 0, sizeof(m));
-    m.u.key.root = s_cfg.root % 12;                    /* gemeinsame Tonart für die Schwarm-Musik */
-    m.u.key.scale = s_cfg.scale % SW_NUM_SCALES;
+    key_now(&m.u.key.root, &m.u.key.scale);           /* gemeinsame Tonart (eingestellt oder erkannt) */
     send_msg(&m, SW_KEY);
 }
 
@@ -739,6 +918,7 @@ static void swarm_task(void *arg)
                     send_msg(&m, SW_SYNC_REQ);
                 }
             }
+            if (s_cfg.autokey && s_act != ACT_FOLLOWER) key_update(now);
             if (s_act == ACT_LEADER) {
                 leader_clock(now);
                 leader_voicemap(now);
@@ -793,8 +973,33 @@ bool swarm_following(void) { return s_act == ACT_FOLLOWER; }
 /* ------------------------------------------------------------------ */
 /* Start, Weboberfläche                                                */
 /* ------------------------------------------------------------------ */
+static void udp_start(void)
+{
+    if (s_udp >= 0) return;
+    int fd = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+    if (fd < 0) { ESP_LOGE(TAG, "UDP-Socket fehlt"); return; }
+    int one = 1;
+    setsockopt(fd, SOL_SOCKET, SO_BROADCAST, &one, sizeof(one));
+    setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
+    struct sockaddr_in a = { 0 };
+    a.sin_family = AF_INET;
+    a.sin_port = htons(SW_UDP_PORT);
+    a.sin_addr.s_addr = htonl(INADDR_ANY);
+    if (bind(fd, (struct sockaddr *)&a, sizeof(a)) < 0) { ESP_LOGE(TAG, "UDP-Port %d belegt", SW_UDP_PORT); close(fd); return; }
+    s_udp = fd;
+    if (xTaskCreatePinnedToCore(udp_task, "swarm_udp", 3072, NULL, 6, NULL, 0) != pdPASS) {
+        ESP_LOGE(TAG, "UDP-Task startet nicht"); close(fd); s_udp = -1; return;
+    }
+    s_udp_ok = true;
+    ESP_LOGI(TAG, "UDP bereit (Port %d)", SW_UDP_PORT);
+}
+
 static void espnow_start(void)
 {
+#if !SW_ESPNOW
+    udp_start();
+#else
+    udp_start();
     if (s_espnow_ok) return;
     esp_err_t err = esp_now_init();
     if (err != ESP_OK) { ESP_LOGE(TAG, "ESP-NOW startet nicht: %s", esp_err_to_name(err)); return; }
@@ -812,6 +1017,7 @@ static void espnow_start(void)
     }
     s_espnow_ok = true;
     ESP_LOGI(TAG, "ESP-NOW bereit (%s)", wifi_is_ap_mode() ? "Access Point" : "WLAN");
+#endif
 }
 
 void swarm_start(void)
@@ -859,6 +1065,9 @@ bool swarm_command(const char *key, int v)
     else if (!strcmp(key, "oct"))    s_cfg.octave = (int8_t)(v < -2 ? -2 : v > 2 ? 2 : v);
     else if (!strcmp(key, "root"))   { s_cfg.root = (uint8_t)(v < 0 || v > 11 ? 0 : v); s_alloc_dirty = true; }
     else if (!strcmp(key, "scale"))  { s_cfg.scale = (uint8_t)(v < 0 || v >= SW_NUM_SCALES ? 0 : v); s_alloc_dirty = true; }
+    else if (!strcmp(key, "autokey")) { s_cfg.autokey = v != 0; s_alloc_dirty = true; }
+    else if (!strcmp(key, "maxbar")) s_cfg.maxbar = (uint8_t)(v < 0 ? 0 : v > 16 ? 16 : v);
+    else if (!strcmp(key, "filt"))   s_cfg.filt = (uint8_t)(v < 0 || v > 2 ? 0 : v);
     else if (!strcmp(key, "panic"))  { sw_msg_t m = { 0 }; send_msg(&m, SW_PANIC); synth_panic(); }
     else ok = false;
     if (ok && strcmp(key, "panic")) cfg_save();
@@ -870,8 +1079,11 @@ bool swarm_command(const char *key, int v)
 size_t swarm_status_json(char *b, size_t cap)
 {
     if (!s_started) return (size_t)snprintf(b, cap, "{\"available\":false}");
-    uint8_t ch = 0; wifi_second_chan_t sc;
+    uint8_t ch = 0;
+#if SW_ESPNOW
+    wifi_second_chan_t sc;
     esp_wifi_get_channel(&ch, &sc);
+#endif
     xSemaphoreTake(s_lock, portMAX_DELAY);
     int64_t now = esp_timer_get_time();
     uint8_t kr, ks;
@@ -881,19 +1093,20 @@ size_t swarm_status_json(char *b, size_t cap)
         "\"id\":\"%08" PRIx32 "\",\"name\":\"%s\",\"channel\":%u,\"ap\":%d,\"act\":\"%s\",\"leader\":\"%08" PRIx32 "\","
         "\"synced\":%d,\"offset\":%lld,\"rtt\":%lld,"
         "\"resp\":%u,\"char\":%u,\"prob\":%u,\"delay\":%u,\"depth\":%u,\"oct\":%d,\"root\":%u,\"scale\":%u,"
-        "\"kroot\":%u,\"kscale\":%u,\"answers\":%d,\"members\":[",
-        s_cfg.on, s_espnow_ok, s_cfg.role, s_cfg.group, s_cfg.prio, s_cfg.mode, s_cfg.send, s_cfg.accept,
+        "\"kroot\":%u,\"kscale\":%u,\"answers\":%d,\"autokey\":%u,\"maxbar\":%u,\"filt\":%u,\"detected\":%d,\"espnow\":%d,\"udp\":%d,\"members\":[",
+        s_cfg.on, link_ok(), s_cfg.role, s_cfg.group, s_cfg.prio, s_cfg.mode, s_cfg.send, s_cfg.accept,
         s_id, s_name, ch, wifi_is_ap_mode(), ACT_NAMES[s_act], s_leader,
         s_offset_ok, (long long)s_offset, (long long)s_rtt,
         s_cfg.resp, s_cfg.character, s_cfg.prob, s_cfg.delay, s_cfg.depth, s_cfg.octave, s_cfg.root, s_cfg.scale,
-        kr, ks, s_answers_total);
+        kr, ks, s_answers_total, s_cfg.autokey, s_cfg.maxbar, s_cfg.filt, s_akey_root < 12, s_espnow_ok, (int)s_udp_ok);
     for (int i = 0; i < s_nmembers && n < cap; i++) {
         const sw_member_t *m = &s_members[i];
         n += (size_t)snprintf(b + n, cap - n,
             "%s{\"id\":\"%08" PRIx32 "\",\"name\":\"%s\",\"platform\":%u,\"fw\":\"%u.%u.%u\",\"role\":%u,\"prio\":%u,"
-            "\"free\":%u,\"engine\":%u,\"age\":%lld}",
+            "\"free\":%u,\"engine\":%u,\"age\":%lld,\"via\":\"%c\"}",
             i ? "," : "", m->id, m->hello.name, m->hello.platform, m->hello.fw[0], m->hello.fw[1], m->hello.fw[2],
-            m->hello.role, m->hello.prio, m->hello.free_voices, m->hello.engine, (long long)((now - m->last_seen) / 1000));
+            m->hello.role, m->hello.prio, m->hello.free_voices, m->hello.engine, (long long)((now - m->last_seen) / 1000),
+            peer_via(m->id, now));
     }
     if (n < cap) n += (size_t)snprintf(b + n, cap - n, "]}");
     xSemaphoreGive(s_lock);

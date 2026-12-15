@@ -5,7 +5,7 @@
  *   USB-C (native USB): Audio (UAC2, 48 kHz Stereo) + MIDI zum Rechner
  *   WLAN:               Weboberfläche unter http://mes-xxxx.local bzw. http://mes.local
  *   Sequencer:          16 Schritte, startet per Oberfläche oder MIDI-Start/Clock
- *   MES-Swarm:          mehrere Geräte per ESP-NOW im gemeinsamen Takt (swarm.c)
+ *   MES-Swarm:          mehrere Geräte per ESP-NOW/UDP im gemeinsamen Takt (swarm.c)
  *   BOOT-Taste:         kurz = nächstes Preset, 1-4 s = Panic, >5 s = WLAN zurücksetzen
  *   RGB-LED:            Blau blinkend = Access Point, Türkis = WLAN ok,
  *                       Grün = Audio läuft, kurz Weiß = Note

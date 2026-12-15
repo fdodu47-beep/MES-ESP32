@@ -8,6 +8,19 @@ The current version number is in the file `VERSION`. It is built into the firmwa
 Scheme: **major.minor.patch**. New features increase the middle number, pure bug fixes the last one.
 The major number stays 0 until the hardware (panel, enclosure) is fully built and tested.
 
+## 0.26.0 – 2026-12-15
+- **MES-Swarm and swarm music on the MES pro (ESP32-P4):** the P4's Wi-Fi runs through the ESP32-C6 with esp_hosted, which does not pass ESP-NOW through. The swarm therefore also runs over **UDP in the shared Wi-Fi network** (port 47460): HELLO, BYE and PANIC as broadcast, everything else directly to each device (routers hold back broadcasts until the next beacon, direct packets not).
+  - The MES mini sends on both ESP-NOW and UDP when it has a network; duplicate packets are dropped. So MES mini and MES pro play in the same swarm.
+  - The MES pro must be in the same network as the others: all devices on the same router, or the MES pro connected to the access point of an MES mini (`MES-XXXX`).
+  - The settings show which way each device is heard (ESP-NOW, Wi-Fi or both).
+- **Swarm music sounds more musical** (after the first test with the Berlin Arp, which was answered in the wrong key and far too densely):
+  - **Automatic key:** the leader detects the key from the played notes of all devices (major or minor, Krumhansl profiles, re-estimated every 2 s; a change needs to win twice in a row) and sends it to the followers. On by default; the manual key still applies when it is switched off.
+  - **Answer to:** all notes, only notes on the beats (default) or only notes at the start of a bar.
+  - **Maximum answers per bar:** 1–8 or unlimited (default 4).
+  - Answer chains are off by default (answer played notes only).
+- **Web interface:** after a preset change into another bank the interface reloads its status, with retries; before, the engine and preset columns of the performance log could stay on the old engine after one failed reload.
+- **Protocol:** draft 0.4 (transport over UDP, automatic key), see `docs/specs/swarm-protocol.md`.
+
 ## 0.25.0 – 2026-12-15
 - **New demo songs:** three of the four demo songs replaced by more progressive pieces: "Night Circuit" (Berlin School, 120 BPM: interlocking sequencer lines on Poly VA that are transposed in parallel, String Machine pads, a Mono 3-OSC solo with glide, long filter sweeps), "Mandala" (progressive Goa, 138 BPM: rolling offbeat bass, phrygian 16th lines, breakdown with pads and theme) and "Basalt Echo" (electro-dub, 116 BPM: broken electro beat with a deep, long bass drum, offbeat chord stabs with dub echo and echo throws, FM piano interlude). "Glass Garden" (ambient) stays.
 - **Less reverb:** all demo songs use much less reverb (at most 14 % instead of up to 45 %); space now comes mostly from the delay.

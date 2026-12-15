@@ -190,6 +190,9 @@ uint8_t sw_scale_snap(uint8_t note, uint8_t root, uint8_t scale);
 uint8_t sw_scale_step(uint8_t note, int deg, uint8_t root, uint8_t scale);
 /* Antwort auf eine gehörte Note; rnd = Zufallszahl. false = keine Antwort (Zufall, Generation, Grenzen). */
 bool sw_respond(const sw_resp_cfg_t *c, uint8_t note, uint8_t vel, uint8_t gen, uint32_t rnd, sw_answer_t *out);
+/* Tonart aus einem Tonklassen-Histogramm schätzen (Krumhansl-Profile, Dur und Moll).
+ * hist[0..11] = Gewicht je Tonklasse (C = 0). Gibt die Güte zurück (Korrelation -1..1, < 0.3 = unsicher). */
+float sw_key_detect(const float hist[12], uint8_t *root, uint8_t *scale);
 
 #ifdef __cplusplus
 }

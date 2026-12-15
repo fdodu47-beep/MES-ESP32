@@ -2,7 +2,7 @@
 
 > Kopie zur Orientierung. Die maßgebliche Fassung liegt im Repo [doeklong-common](https://github.com/fdodu47-beep/doeklong-common/tree/main/specs).
 
-Entwurf 0.3 · [English](swarm-protocol.md)
+Entwurf 0.4 · [English](swarm-protocol.md)
 
 MES-Swarm verbindet mehrere MES-Geräte (MES mini, MES pro, später auch die MES Bridge in VCV Rack) per Funk zu
 einem Verbund. Die Geräte laufen im gleichen Takt, ein Gerät kann Noten auf alle verteilen und die anderen
@@ -16,18 +16,29 @@ fernsteuern. **Audio wird nicht übertragen:** Jedes Gerät gibt seinen Klang se
 | Verzögerung einer Note vom Leiter zum Folger | unter 5 ms |
 | Geräte pro Gruppe | bis 8 |
 | Gruppen auf demselben Kanal | 16 |
-| Router nötig | nein (ESP-NOW) |
+| Router nötig | nein (ESP-NOW); für den MES pro ein gemeinsames WLAN (UDP) |
 
 ## Transport
 
 - **ESP-NOW** ist der Standard: Rundsendung an `FF:FF:FF:FF:FF:FF`, kein Router, keine Anmeldung. Ein Paket hat
   höchstens **250 Byte** (ESP-NOW v1). Die längere Paketgröße von ESP-NOW v2 wird nicht genutzt, damit alle Geräte
   zueinander passen.
-- **UDP-Multicast** ist der Rückfall, wenn ESP-NOW nicht geht (z. B. auf dem MES pro, falls esp_hosted über den
-  ESP32-C6 kein ESP-NOW durchreicht): Gruppe `239.77.69.83`, Port `47460`. Der Paketinhalt ist derselbe.
-- Alle Geräte einer Gruppe nutzen **denselben Transport und denselben WLAN-Kanal**. ESP-NOW funkt auf dem Kanal, den
-  das WLAN gerade nutzt. Ist ein Gerät mit einem Router verbunden, gibt der Router den Kanal vor; die anderen Geräte
-  müssen diesen Kanal einstellen. Die Weboberfläche zeigt den Kanal an und warnt bei Abweichungen.
+- **UDP** im gemeinsamen WLAN, Port `47460`, für Geräte ohne ESP-NOW. Beim MES pro läuft das WLAN über den ESP32-C6
+  mit esp_hosted, das kein ESP-NOW durchreicht (geprüft im Dezember 2026: esp_hosted reicht nur die Init-Einstellung
+  für ESP-NOW weiter, Senden und Empfangen gibt es nicht). Der Paketinhalt ist derselbe.
+  - HELLO, BYE und PANIC gehen als Rundsendung an `255.255.255.255`, damit sich die Geräte finden.
+  - Alle anderen Pakete gehen direkt (Unicast) an jedes Mitglied, das in den letzten 4 s über UDP, aber in den letzten
+    3 s nicht über ESP-NOW zu hören war. Ein Router hält Rund- und Multicast-Sendungen bis zum nächsten Beacon zurück
+    (oft 100–300 ms), direkte Pakete leitet er sofort weiter. Multicast (`239.77.69.83` in Entwurf 0.1) wird deshalb
+    nicht genutzt.
+  - Die Absenderadresse eines empfangenen UDP-Pakets ist die Adresse des Mitglieds für direkte Pakete.
+- Ein Gerät mit ESP-NOW (MES mini) sendet auf **beiden** Wegen, wenn es ein Netz hat. Ein Paket kann dann doppelt
+  ankommen; die zweite Kopie fällt über Absender und Paketnummer heraus. So kann ein MES pro in einem Schwarm aus
+  MES mini mitspielen.
+- ESP-NOW funkt auf dem Kanal, den das WLAN gerade nutzt. Alle ESP-NOW-Geräte einer Gruppe müssen **denselben
+  WLAN-Kanal** nutzen: Ist ein Gerät mit einem Router verbunden, gibt der Router den Kanal vor. UDP-Geräte müssen im
+  **selben Netz** sein wie die anderen: mit demselben Router verbunden oder als Teilnehmer im Access Point eines
+  Geräts.
 - Über USB-MIDI (für die MES Bridge) wird ein Paket als SysEx verpackt, siehe Abschnitt *Brücke über MIDI*.
 
 ## Rollen
@@ -118,8 +129,14 @@ eigene Stimme; der Schwarm wird zu einem kleinen Ensemble.
 1. **Zuhören:** Jedes Gerät meldet die Noten, die es spielt, mit PLAYED (Tastatur, DAW, Sequencer, Arpeggiator und
    eigene Antworten). Note-Offs werden nicht gesendet. Auf eigene Pakete antwortet ein Gerät nie.
 2. **Tonart:** Der Leiter sendet seine Tonart mit KEY. Folger übernehmen die Tonart des Leiters; ohne Leiter gilt die
-   eigene Einstellung. Antworten werden immer auf diese Skala gerundet.
-3. **Antworten:** Ein Gerät mit eingeschalteter Antwort würfelt für jedes gehörte PLAYED gegen seine
+   eigene Einstellung. Antworten werden immer auf diese Skala gerundet. Mit *Tonart automatisch* (Standard) schätzt der
+   Leiter die Tonart aus den gespielten Noten aller Geräte (nur Generation 0): Ein Tonklassen-Histogramm, gewichtet mit
+   der Velocity und alle 2 s um 25 % abklingend, wird mit den Krumhansl-Kessler-Profilen aller 24 Dur- und Molltonarten
+   verglichen. Eine neue Tonart gilt, wenn sie zweimal hintereinander mit einer Korrelation von mindestens 0,5 gewinnt.
+3. **Dichte:** Ein Gerät beantwortet höchstens *Antworten pro Takt* Noten je Takt (1–8 oder unbegrenzt) und auf Wunsch
+   nur Noten auf den Zählzeiten oder am Taktanfang (±3 Ticks im gemeinsamen Takt; ohne Takt mit Mindestabstand von
+   einem Viertel oder einem Takt).
+4. **Antworten:** Ein Gerät mit eingeschalteter Antwort würfelt für jedes gehörte PLAYED gegen seine
    Wahrscheinlichkeit (0–100 %). Antwortet es, plant es Noten nach seinem Charakter:
 
    | Charakter | Antwort |
@@ -130,10 +147,10 @@ eigene Stimme; der Schwarm wird zu einem kleinen Ensemble.
    | Rhythmus | ein kurzes Motiv aus Grundton, Quinte und Grundton auf wechselnden Sechzehnteln, ab *Verzögerung* |
 
    Dazu kommt eine Oktavlage von −2 bis +2. Die *Verzögerung* beträgt 1–16 Sechzehntel.
-4. **Timing:** Läuft der Schwarm-Takt, fallen Antworten auf das Sechzehntelraster des Leiters (Position aus dem
+5. **Timing:** Läuft der Schwarm-Takt, fallen Antworten auf das Sechzehntelraster des Leiters (Position aus dem
    Taktmodell). Ohne laufenden Takt zählt das Gerät die Sechzehntel ab dem Moment, in dem es die Note gehört hat, mit
    seinem eigenen Tempo.
-5. **Generationen:** Eine Antwort wird mit PLAYED und Generation + 1 gemeldet, sodass andere Geräte wiederum darauf
+6. **Generationen:** Eine Antwort wird mit PLAYED und Generation + 1 gemeldet, sodass andere Geräte wiederum darauf
    antworten können. Ein Gerät antwortet nur auf Noten, deren Generation unter seiner Tiefe (1–3) liegt. Jede
    Generation ist leiser (85 %, 70 %, 55 % der Velocity, mindestens 20), damit Ketten ausklingen und nicht endlos
    wachsen.
@@ -170,8 +187,7 @@ Pattern 5:
 
 ## Offene Punkte
 
-- Reicht esp_hosted auf dem MES pro (ESP32-P4 mit ESP32-C6) ESP-NOW durch, und wie viel Verzögerung kommt über SDIO
-  dazu? Erst messen, dann zwischen ESP-NOW und UDP entscheiden.
+- Wie viel Verzögerung bringt der MES pro über SDIO und Router? Messen mit einem MES mini und einem MES pro.
 - Swing wirkt bisher nur beim Leiter; Folger spielen gerade Sechzehntel, solange sie dem Takt folgen.
 - Wie stabil ist der Takt, wenn das WLAN gleichzeitig die Weboberfläche bedient? Messung mit zwei Geräten und einem
   Oszilloskop an je einem Gate-Ausgang oder per Aufnahme beider USB-Ausgänge.
