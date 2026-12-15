@@ -4,7 +4,7 @@
 
 [Deutsch](README.de.md) · **English**
 
-Version **0.19.0** (see `VERSION`) · Features: `FEATURES.md` · Changes: `CHANGELOG.md` · Plans: `ROADMAP.md` · Installation: `INSTALL.md` · Shopping list: `docs/SHOPPING.md` · Firmware download: [Releases](https://github.com/fdodu47-beep/MES-ESP32/releases/latest) · Audio demo: `docs/MES-demo-sounds.mp3` (four factory patterns with their sound per engine, rendered with `test/demo_sounds.c`)
+Version **0.23.0** (see `VERSION`) · Features: `FEATURES.md` · Changes: `CHANGELOG.md` · Plans: `ROADMAP.md` · Installation: `INSTALL.md` · Shopping list: `docs/SHOPPING.md` · Firmware download: [Releases](https://github.com/fdodu47-beep/MES-ESP32/releases/latest) · Audio demo: `docs/MES-demo-sounds.mp3` (four factory patterns with their sound per engine, rendered with `test/demo_sounds.c`) · Demo songs: ⚙ Settings → Demo (see [Demo songs](#demo-songs))
 
 **MES** is a synthesizer with **fourteen switchable sound engines** for the **ESP32-S3**:
 
@@ -244,6 +244,34 @@ Dimensions vary by 1–2 mm between manufacturers: **measure with calipers befor
 
 > Note: the enclosure does not need shielding. A metal front panel must not touch any open contacts; the underside of the DevKitC has solder joints, hence the spacers.
 
+## Demo songs
+
+**⚙ Settings → Demo** has four pieces that the synth plays live with its own engines, so you can get an impression of
+the MES sound without playing yourself:
+
+| Song | Genre | Sounds | Tempo | Length |
+|---|---|---|---|---|
+| Neon Drive | Synthwave | Poly DCO + Drums | 100 BPM | 2:48 |
+| Acid Rain | Acid House | Acid Bass + String Machine + Drums | 124 BPM | 2:39 |
+| Pixel Quest | Chiptune | Chiptune + Drums | 140 BPM | 2:06 |
+| Glass Garden | Ambient | Strings & Mallets + String Machine | 72 BPM | 2:21 |
+
+Each song is a list of sections in `main/demo_songs.inc`: scenes (sound A from a factory preset with deviations,
+sound B per split, effects), patterns per track in a compact notation (notes with duration, chords, arpeggios,
+slides, accents; drum lines as a step grid) and control moves. `main/demo.c` turns this into a sorted event list
+when the song starts and plays it in the audio task sample-accurately; the controls in the interface move along.
+The sequencer stops; effects and the full voice count are on during the demo. Afterwards the previous sound, play aids
+and sound B are restored.
+
+**Recording:** with "Record the output", `main/rec.c` collects the output in a ring buffer in PSRAM and sends it in
+blocks of 2041 frames as binary WebSocket messages to this browser tab (lossless 192 KB/s, or with "Transfer sparingly"
+as IMA ADPCM at 48 KB/s). At the end the tab offers a WAV file and a compressed file (Opus/WebM via MediaRecorder,
+AAC/M4A in Safari). "Listen in the browser" plays the stream along with about one second of delay, useful without a
+USB audio connection. If the Wi-Fi is too slow, the display reports the length of the gaps.
+
+The PC test `test/demo_test.c` plays all songs as on the device and checks length, notes, levels and restoring the
+previous sound; with a folder as argument it writes one WAV file per song.
+
 ## MES-Swarm: several devices linked
 
 From 0.15.0 (for now only MES mini with ESP32-S3), several MES devices play together. They talk to each other directly
@@ -420,6 +448,8 @@ main/
   gfx.c/.h, font_data.c graphics and fonts
   wifi.c/.h             Wi-Fi (home network / access point), mDNS
   web_server.c/.h       HTTP + WebSocket, firmware update (POST /api/ota)
+  demo.c/.h, demo_songs.inc  demo songs: notation, translation into events, playback in the audio task (portable)
+  rec.c/.h              recording of the demo output for the browser (ring buffer, IMA ADPCM, WebSocket)
   swarm.c/.h            MES-Swarm: ESP-NOW, roles, clock, note spreading, remote control
   swarm_proto.c/.h      MES-Swarm protocol (platform-independent)
   web/index.html        web interface, German/English (embedded into the firmware)
@@ -434,6 +464,7 @@ test/engines_demo.c     PC test of all engines (level, stability, processing tim
 test/swarm_test.c       PC test of MES-Swarm (packets, time sync, clock with the real sequencer)
 test/presets_check.c    PC test of all factory sounds (level, clipping, hanging notes, invalid values)
 test/demo_sounds.c      audio demo docs/MES-demo-sounds.mp3 (4 patterns per engine)
+test/demo_test.c        PC test of the demo songs (length, notes, level, restore; optionally WAV per song)
 tools/gen_font.py       generates main/font_data.c (DejaVu Sans, Bitstream Vera licence)
 tools/normalize_presets.py  loudness matching of the factory sounds
 tools/gen_presets.py    generates factory sounds 17–128 per engine

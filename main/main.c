@@ -36,6 +36,8 @@
 #include "wifi.h"
 #include "web_server.h"
 #include "panel_task.h"
+#include "demo.h"
+#include "rec.h"
 #include "perf.h"
 #include "swarm.h"
 
@@ -123,6 +125,7 @@ static void fx_task(void *arg)
         uint32_t t0 = (uint32_t)esp_timer_get_time();
         int k = s_fx_slot;
         synth_render_fx(&s_dry[k], s_out[k]);
+        rec_feed(s_out[k], AUDIO_BLOCK);   /* Demo-Aufnahme für den Browser (meist sofort zurück) */
         uint32_t dt = (uint32_t)esp_timer_get_time() - t0;
         __atomic_fetch_add(&s_fx_busy_us, dt, __ATOMIC_RELAXED);
         if (dt > __atomic_load_n(&s_fx_peak_us, __ATOMIC_RELAXED)) __atomic_store_n(&s_fx_peak_us, dt, __ATOMIC_RELAXED);
@@ -136,6 +139,7 @@ static inline void render_dry(int k)
     int64_t now = esp_timer_get_time();
     uint32_t t0 = (uint32_t)now;
     swarm_audio_pre(now);                 /* MES-Swarm-Folger: Takt des Leiters an den Sequencer */
+    demo_process(AUDIO_BLOCK);            /* Demo-Song: Noten und Parameterfahrten, sampelgenau */
     seq_process(AUDIO_BLOCK);
     swarm_audio_post(now, AUDIO_BLOCK * 1000000LL / SYNTH_SAMPLE_RATE);
     synth_set_tempo(seq_tempo());
@@ -308,8 +312,12 @@ static void ui_task(void *arg)
             pressed_ms = 0;
         }
 
+        /* Demo-Song zu Ende: vorigen Klang und Sound B wiederherstellen. Solange er läuft, wechselt er selbst
+         * Engines und Klänge – dann kein Preset nachladen. */
+        if (demo_poll()) perf_reapply();
+
         /* Engine-Wechsel ohne Preset: zuletzt gewähltes Preset der Engine laden (sonst Platz 1) */
-        int pl = preset_poll(t);
+        int pl = demo_current() >= 0 ? -1 : preset_poll(t);
         if (pl >= 0) {
             char msg[24];
             snprintf(msg, sizeof(msg), "preset %d", pl);
@@ -361,6 +369,7 @@ void app_main(void)
     seq_set_hooks(seq_note_out, seq_chain_req);
     synth_set_note_out(arp_note_out);
 
+    rec_init();
     s_fx_done = xSemaphoreCreateBinary();
     xTaskCreatePinnedToCore(fx_task, "fx", 4096, NULL, configMAX_PRIORITIES - 3, &s_fx_task, 0);
     xTaskCreatePinnedToCore(audio_task, "audio", 6144, NULL, configMAX_PRIORITIES - 4, &s_audio_task, 1);

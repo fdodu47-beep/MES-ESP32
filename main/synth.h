@@ -262,6 +262,8 @@ void synth_set_perf(const synth_perf_t *p);         /* Thread-sicher, wirkt ab d
 void synth_get_perf(synth_perf_t *p);
 /* Sound B für Layer/Split: komplette Parameter eines Presets (Index 0 = Engine). NULL = kein Sound B. */
 void synth_set_layer_params(const float *values);
+/* Dasselbe ohne Warten (auch aus dem Audio-Task): false = die vorige Übergabe läuft noch, später nochmal */
+bool synth_try_set_layer_params(const float *values);
 /* -1 = Sound B aus (keiner gewählt oder gleiche Engine wie Sound A), sonst Engine von B */
 int  synth_layer_engine(void);
 /* Tempo für den Arpeggiator (BPM), z. B. vom Sequencer oder der MIDI-Clock */

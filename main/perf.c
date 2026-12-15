@@ -78,6 +78,15 @@ void perf_init(void)
              s_cfg.p.layer_mode, s_cfg.layer_b, s_cfg.midi_out ? "an" : "aus");
 }
 
+void perf_reapply(void)
+{
+    synth_set_perf(&s_cfg.p);
+    apply_layer_b();
+    synth_set_fx_off(s_fx_off != 0);
+    synth_set_reverb_lite(s_rev_lite != 0);
+    synth_set_voice_limit(s_vlimit);
+}
+
 bool perf_midi_out(void) { return s_cfg.midi_out; }
 
 bool perf_set(const char *k, float v)

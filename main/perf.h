@@ -10,6 +10,7 @@ void   perf_init(void);                               /* laden und anwenden (nac
 bool   perf_set(const char *key, float value);        /* z. B. "arp" 1, "arprate" 3, "layerb" 517 */
 size_t perf_json(char *buf, size_t cap);              /* {"arp":..,"learn":[[cc,param],..]} */
 bool   perf_midi_out(void);
+void   perf_reapply(void);                            /* gespeicherte Einstellungen erneut anwenden (nach dem Demo) */
 /* Regelmäßig aus einer Task aufrufen: speichert verzögert, meldet gelernte CCs.
  * Liefert eine Meldung für die Weboberfläche (oder NULL). */
 const char *perf_poll(void);

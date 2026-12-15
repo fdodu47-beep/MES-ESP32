@@ -2,6 +2,7 @@
 #include "synth.h"
 #include "seq.h"
 #include "presets_factory.h"
+#include "demo.h"
 
 static int16_t s_out[512 * 2];
 
@@ -10,9 +11,11 @@ __attribute__((export_name("init"))) void init(void) { synth_init(); seq_init();
 __attribute__((export_name("render"))) void render(int frames)
 {
     if (frames > 512) frames = 512;
+    demo_process(frames);
     seq_process(frames);
     synth_set_tempo(seq_tempo());
     synth_render(s_out, frames);
+    demo_poll();   /* Demo zu Ende: vorigen Klang wiederherstellen */
 }
 __attribute__((export_name("seq_factory_load"))) int seq_factory_load(int i)
 {

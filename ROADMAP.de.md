@@ -2,7 +2,7 @@
 
 **Deutsch** · [English](ROADMAP.md)
 
-Stand: 14.12.2026 · aktuelle Version: 0.19.0
+Stand: 15.12.2026 · aktuelle Version: 0.23.0
 
 Geplante Funktionen, gruppiert nach Nutzen. Die Reihenfolge innerhalb der Prioritäten ist ein Vorschlag.
 Erledigte Punkte werden abgehakt und mit der Version vermerkt, in der sie umgesetzt wurden.
@@ -22,6 +22,7 @@ Punkte in Priorität 2 und 3 sind Vorschläge.
   8Encoder und Display anschließen und testen; offene Punkte: Schritte pro Rastung, Display-Drehung/Invertierung.
 - [ ] **Gehäuse aufbauen** (Teko 363.8)
   Ausschnitte, Montage und Verkabelung nach README; danach Version 1.0.
+- [x] **Demo-Songs** (0.23.0) – vier Songs in verschiedenen Genres, live vom Synth gespielt (⚙ Einstellungen → Demo), Ausgabe als WAV oder komprimiert herunterladbar.
 
 ## Neue Plattform – ESP32-P4 mit 4,3"-Touchdisplay (geplant)
 

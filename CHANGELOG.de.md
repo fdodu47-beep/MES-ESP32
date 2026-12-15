@@ -8,6 +8,12 @@ Weboberfläche (Kopfzeile und ⚙ Einstellungen), im Startprotokoll über die CO
 Schema: **Haupt.Neben.Korrektur**. Neue Funktionen erhöhen die mittlere Zahl, reine Fehlerbehebungen die letzte.
 Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die Hauptnummer 0.
 
+## 0.23.0 – 15.12.2026
+- **Demo-Songs:** ⚙ Einstellungen → neuer Reiter „Demo“ mit vier Stücken in verschiedenen Genres, die der Synth live mit seinen eigenen Engines spielt (je etwa 2–3 Minuten): „Neon Drive“ (Synthwave, Poly DCO + Drums), „Acid Rain“ (Acid House, Acid Bass + String Machine + Drums), „Pixel Quest“ (Chiptune mit Tonartwechsel, Chiptune + Drums) und „Glass Garden“ (Ambient, Saiten & Mallets + String Machine). Jeder Song nutzt den Split aus Sound A und Sound B, wechselt zwischen den Abschnitten die Klänge und fährt Regler wie Cutoff und Resonanz (in der Oberfläche sichtbar). Danach sind voriger Klang, Spielhilfen und Sound B wieder da; der Sequencer hält für das Demo an. Effekte und volle Stimmenzahl sind während des Demos eingeschaltet.
+- **Ausgabe herunterladen:** Mit „Ausgabe aufnehmen“ schickt der Synth, was er spielt, über WLAN in den Browser-Tab; am Ende gibt es eine WAV-Datei (48 kHz, 16 Bit, Stereo, verlustfrei) und eine komprimierte Datei (Opus/WebM, in Safari AAC/M4A) zum Herunterladen. Wahlweise „Im Browser mithören“ (auch ohne USB-Audio-Verbindung) und „Sparsam übertragen“ (IMA-ADPCM, ein Viertel der WLAN-Daten) bei schwachem WLAN. Braucht PSRAM.
+- Die Web-Vorschau ohne Gerät spielt die Demo-Songs ebenfalls (echter Code als WebAssembly), samt Download.
+- PC-Test `test/demo_test.c`: spielt alle Songs wie im Gerät und prüft Länge, Noten, Pegel, gültigen Ausgang und dass der vorige Klang wiederkommt.
+
 ## 0.22.0 – 15.12.2026
 - **Beide Prozessorkerne:** Die Klangerzeugung läuft jetzt auf zwei Kernen. Kern 1 rechnet Ereignisse, Sequencer und Engines, Kern 0 gleichzeitig Chorus, Delay, Hall und Ausgang des vorigen Blocks. Das entlastet den Audio-Kern um die Effekte (beim Hall bisher rund 13 % auf dem S3). Der Ausgang kommt dafür 1 ms später; der Klang ist sonst bitgleich.
 - **Lastanzeige je Kern:** Die Kopfzeile zeigt „CPU 45 % | 20 %“ (Audio-Kern | Effekt-Kern), der Tooltip die Aufteilung. Das Leistungsprotokoll hat die neue Spalte „Effekt-Kern %“; Chorus, Delay und Hall beziehen sich jetzt auf den Effekt-Kern, „Spitze“ ist der längste Block auf einem der beiden Kerne.

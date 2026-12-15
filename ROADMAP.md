@@ -2,7 +2,7 @@
 
 [Deutsch](ROADMAP.de.md) · **English**
 
-As of: 2026-12-14 · current version: 0.19.0
+As of: 2026-12-15 · current version: 0.23.0
 
 Planned features, grouped by benefit. The order within each priority is a suggestion.
 Finished items are ticked and marked with the version in which they were implemented.
@@ -22,6 +22,7 @@ Items in priorities 2 and 3 are suggestions.
   Connect and test the 8Encoder and the display; open points: steps per detent, display rotation/inversion.
 - [ ] **Build the enclosure** (Teko 363.8)
   Cut-outs, assembly and wiring as described in the README; then version 1.0.
+- [x] **Demo songs** (0.23.0) – four songs in different genres played live by the synth (⚙ Settings → Demo), output downloadable as WAV or compressed.
 
 ## New platform – ESP32-P4 with 4.3" touch display (planned)
 

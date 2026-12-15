@@ -279,6 +279,14 @@ void synth_set_layer_params(const float *v)
     __atomic_store_n(&s_pb_state, v ? 1 : 2, __ATOMIC_RELEASE);
 }
 
+bool synth_try_set_layer_params(const float *v)
+{
+    if (__atomic_load_n(&s_pb_state, __ATOMIC_ACQUIRE) != 0) return false;
+    if (v) memcpy(s_pb_next, v, sizeof(s_pb_next));
+    __atomic_store_n(&s_pb_state, v ? 1 : 2, __ATOMIC_RELEASE);
+    return true;
+}
+
 int  synth_layer_engine(void) { return s_curB; }
 void synth_set_tempo(float bpm) { if (bpm >= 20.f && bpm <= 400.f) s_tempo = bpm; }
 

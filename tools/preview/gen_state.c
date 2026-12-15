@@ -3,6 +3,7 @@
 #include <string.h>
 #include "synth.h"
 #include "seq.h"
+#include "demo.h"
 #include "presets_factory.h"
 
 static void str(const char *s) { putchar('"'); for (; s && *s; s++) { if (*s == '"' || *s == '\\') putchar('\\'); putchar(*s); } putchar('"'); }
@@ -54,6 +55,13 @@ int main(void)
             printf("]}");
             firstp = 0;
         }
+    printf("],\"demos\":[");
+    for (int i = 0; i < demo_count(); i++) {
+        printf("%s{\"name\":", i ? "," : ""); str(demo_name(i));
+        printf(",\"genre\":"); str(demo_genre(i));
+        printf(",\"sounds\":"); str(demo_sounds(i));
+        printf(",\"bpm\":%g,\"len\":%.1f}", demo_bpm(i), demo_length(i));
+    }
     printf("]}\n");
     return 0;
 }
