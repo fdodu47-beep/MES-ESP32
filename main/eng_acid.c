@@ -31,6 +31,7 @@ static float    s_acc_cap;          /* "Accent-Sweep"-Kondensator */
 static env_t    s_aenv;
 static float    s_ph, s_amp;
 static ladder_t s_lad;
+static fcache_t s_c_hz;             /* Merker Tonhöhe → Frequenz */
 
 static struct {
     const float *p;
@@ -107,7 +108,7 @@ static void acid_prepare(const float *p, const synth_ctx_t *c)
     K.drv_pre = 1.f + 12.f * K.drive; K.drv_post = 1.f / (1.f + 2.f * K.drive);
 }
 
-static void acid_block(float *mono)
+static DSP_HOT_MORE void acid_block(float *mono)
 {
     if (s_aenv.stage == ENV_IDLE) { s_amp = 0.f; return; }
 
@@ -125,7 +126,7 @@ static void acid_block(float *mono)
         if (fabsf(s_target - s_pitch) < 0.001f) { s_pitch = s_target; s_sliding = false; }
     }
 
-    float hz = note_hz(s_pitch + K.tune + K.bend);
+    float hz = note_hz_c(&s_c_hz, s_pitch + K.tune + K.bend);
     float dt = clampf(hz / SR, 1e-6f, 0.45f), idt = 1.f / dt;
 
     float oct = K.envmod * 4.5f * s_meg + s_acc_cap * (2.f + 2.f * K.reso) + 0.25f * (s_pitch - 48.f) / 12.f;

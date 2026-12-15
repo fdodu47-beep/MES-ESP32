@@ -46,6 +46,24 @@ menu "MES Multi-Engine Synth"
             statt aus dem Flash (keine Cache-Fehlgriffe durch WLAN/Webserver auf dem anderen Kern).
             Kostet etwa 16 KB internes RAM; bei Speichermangel hier abschalten.
 
+    config SYNTH_DSP_IRAM_MORE
+        bool "Auch die übrigen kleineren Engines ins IRAM legen"
+        depends on SYNTH_DSP_IRAM
+        default y
+        help
+            Acid Bass, Drums, String Machine, Wavetable, Macro Osc, Saiten & Mallets und Chiptune laufen
+            ebenfalls aus dem IRAM: kein Kaltstart aus dem Flash nach einem Engine-Wechsel und keine
+            Cache-Fehlgriffe durch WLAN. Kostet etwa 16 KB internes RAM.
+
+    config SYNTH_DSP_IRAM_LARGE
+        bool "Auch Modular und Ambient ins IRAM legen"
+        depends on SYNTH_DSP_IRAM
+        default y if IDF_TARGET_ESP32P4
+        default n
+        help
+            Die beiden größten Engines (zusammen etwa 14 KB). Auf dem ESP32-P4 mit viel internem RAM
+            standardmäßig an, auf dem ESP32-S3 aus, damit genug internes RAM für WLAN und Webserver bleibt.
+
     config MES_SWARM
         bool "MES-Swarm: mehrere Geräte per ESP-NOW verbinden"
         default y if IDF_TARGET_ESP32S3

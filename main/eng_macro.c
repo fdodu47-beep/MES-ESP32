@@ -44,6 +44,12 @@ typedef struct {
     float    ph[6], fb, d1, d2, f1ph, f2ph, sh, shph;
     float    env, amp, lp1, lp2, lpc;
     float    ic1, ic2;
+    /* Merker: teure Steuergrößen nur bei Änderung neu rechnen */
+    fcache_t c_hz;
+    float    c_e, c_lpf;                 /* Lowpass-Gate: Hüllkurve → Koeffizient (c_lpf == 0: ungültig) */
+    float    c_T, c_H, c_M, c_f0;        /* Additiv: Eingänge der Obertonberechnung */
+    float    c_a[8], c_norm;             /* c_norm == 0: ungültig */
+    int      c_nk;
 } voice_t;
 
 static voice_t  s_v[VOICES];
@@ -127,7 +133,7 @@ static const float s_vowel[5][2] = { {730, 1090}, {530, 1840}, {270, 2290}, {570
 static const int8_t s_chords[8][4] = { {0, 12, 24, 36}, {0, 7, 12, 19}, {0, 4, 7, 12}, {0, 3, 7, 12},
                                        {0, 4, 7, 11}, {0, 3, 7, 10}, {0, 5, 7, 12}, {0, 4, 7, 14} };
 
-static void mc_block(float *mono)
+static DSP_HOT_MORE void mc_block(float *mono)
 {
     const float *p = K.p;
     s_lfo_ph += p[MC_LFO_RATE] / CTRL_RATE;
@@ -149,10 +155,11 @@ static void mc_block(float *mono)
         float T = clampf(p[MC_TIMBRE] + p[MC_ENV_TIMBRE] * e + p[MC_LFO_TIMBRE] * 0.5f * lfo, 0.f, 1.f);
         float M = clampf(p[MC_MORPH] + p[MC_ENV_MORPH] * e, 0.f, 1.f);
         float note = (float)v->note + K.bend;
-        float f0 = note_hz(note), dt = clampf(f0 / SR, 1e-6f, 0.45f), idt = 1.f / dt;
+        float f0 = note_hz_c(&v->c_hz, note), dt = clampf(f0 / SR, 1e-6f, 0.45f), idt = 1.f / dt;
 
         /* Lowpass-Gate: Grenzfrequenz folgt der Hüllkurve, Farbe mischt reines VCA und LPG */
-        float lpf = 1.f - expf(-2.f * PI_F * (60.f * exp2f(e * 8.5f)) / SR);
+        if (e != v->c_e || v->c_lpf == 0.f) { v->c_e = e; v->c_lpf = 1.f - expf(-2.f * PI_F * (60.f * exp2f(e * 8.5f)) / SR); }
+        const float lpf = v->c_lpf;
         float target = e * v->velgain * (1.f - K.color * (1.f - e) * 0.5f);
         float astep = (target - v->amp) * (1.f / CTRL_DIV), amp = v->amp;
 
@@ -160,9 +167,13 @@ static void mc_block(float *mono)
         switch (K.model) {
         case 0: {   /* VA */
             float dt2 = fminf(dt * exp2f(H * 0.5f / 12.f), 0.45f), idt2 = 1.f / dt2, pw = 0.5f - 0.45f * T;
+            /* Morph ganz auf einer Seite: nur das hörbare Paar rechnen */
+            const bool sw = M < 1.f, pu = M > 0.f;
             for (int i = 0; i < CTRL_DIV; i++) {
-                float s = blep_saw(v->ph[0], dt, idt), q = blep_pulse(v->ph[1], dt2, idt2, pw);
-                buf[i] = 0.7f * ((1.f - M) * (s + 0.5f * blep_saw(v->ph[1], dt2, idt2)) + M * (q + 0.5f * blep_pulse(v->ph[0], dt, idt, pw)));
+                float a = 0.f, b = 0.f;
+                if (sw) a = blep_saw(v->ph[0], dt, idt) + 0.5f * blep_saw(v->ph[1], dt2, idt2);
+                if (pu) b = blep_pulse(v->ph[1], dt2, idt2, pw) + 0.5f * blep_pulse(v->ph[0], dt, idt, pw);
+                buf[i] = 0.7f * ((1.f - M) * a + M * b);
                 v->ph[0] += dt; if (v->ph[0] >= 1.f) v->ph[0] -= 1.f;
                 v->ph[1] += dt2; if (v->ph[1] >= 1.f) v->ph[1] -= 1.f;
             }
@@ -171,7 +182,8 @@ static void mc_block(float *mono)
         case 1: {   /* Wavefolder */
             float gain = 1.f + T * 7.f, bias = H * 0.8f;
             for (int i = 0; i < CTRL_DIV; i++) {
-                float x = (1.f - M) * tri(v->ph[0]) + M * sine_lu(v->ph[0]);
+                float x = M <= 0.f ? tri(v->ph[0]) : M >= 1.f ? sine_lu(v->ph[0])
+                        : (1.f - M) * tri(v->ph[0]) + M * sine_lu(v->ph[0]);
                 buf[i] = 0.8f * fold(x * gain + bias);
                 v->ph[0] += dt; if (v->ph[0] >= 1.f) v->ph[0] -= 1.f;
             }
@@ -209,16 +221,23 @@ static void mc_block(float *mono)
             break;
         }
         case 4: {   /* Additiv */
-            float a[8], norm = 0.f, pk = 1.f + M * 7.f;
-            for (int k = 1; k <= 8; k++) {
-                float g = powf((float)k, -(2.f - 2.f * T)) * ((k & 1) ? 1.f : 1.f - H);
-                float d = ((float)k - pk) / 1.2f;
-                g += 0.8f * M * expf(-d * d);
-                if ((float)k * f0 > 0.45f * SR) g = 0.f;
-                a[k - 1] = g; norm += g;
+            /* Obertonstärken (8 powf + 8 expf) nur neu, wenn sich Timbre, Harmonics, Morph oder Tonhöhe ändern */
+            if (T != v->c_T || H != v->c_H || M != v->c_M || f0 != v->c_f0 || v->c_norm == 0.f) {
+                float norm = 0.f, pk = 1.f + M * 7.f;
+                for (int k = 1; k <= 8; k++) {
+                    float g = powf((float)k, -(2.f - 2.f * T)) * ((k & 1) ? 1.f : 1.f - H);
+                    float d = ((float)k - pk) / 1.2f;
+                    g += 0.8f * M * expf(-d * d);
+                    if ((float)k * f0 > 0.45f * SR) g = 0.f;
+                    v->c_a[k - 1] = g; norm += g;
+                }
+                v->c_norm = 0.9f / fmaxf(norm, 0.3f);
+                int nk = 8; while (nk > 1 && v->c_a[nk - 1] == 0.f) nk--;
+                v->c_nk = nk;
+                v->c_T = T; v->c_H = H; v->c_M = M; v->c_f0 = f0;
             }
-            norm = 0.9f / fmaxf(norm, 0.3f);
-            int nk = 8; while (nk > 1 && a[nk - 1] == 0.f) nk--;
+            const float *a = v->c_a, norm = v->c_norm;
+            const int nk = v->c_nk;
             for (int i = 0; i < CTRL_DIV; i++) {
                 /* Obertöne per Rekursion sin((k+1)x) = 2cos(x)·sin(kx) − sin((k−1)x):
                  * zwei Tabellenzugriffe statt acht */
@@ -240,7 +259,8 @@ static void mc_block(float *mono)
             for (int i = 0; i < CTRL_DIV; i++) {
                 float s = 0.f;
                 for (int k = 0; k < 4; k++) {
-                    s += (1.f - M) * blep_saw(v->ph[k], d[k], id[k]) + M * tri(v->ph[k]);
+                    s += M <= 0.f ? blep_saw(v->ph[k], d[k], id[k]) : M >= 1.f ? tri(v->ph[k])
+                       : (1.f - M) * blep_saw(v->ph[k], d[k], id[k]) + M * tri(v->ph[k]);
                     v->ph[k] += d[k]; if (v->ph[k] >= 1.f) v->ph[k] -= 1.f;
                 }
                 buf[i] = s * 0.32f;

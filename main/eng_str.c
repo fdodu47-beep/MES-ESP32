@@ -123,7 +123,7 @@ static inline float ens_read(float d)
     return s_ens[i0] + (s_ens[i1] - s_ens[i0]) * f;
 }
 
-static void str_block(float *mono)
+static DSP_HOT_MORE void str_block(float *mono)
 {
     float buf[CTRL_DIV] = {0};
     const float *p = K.p;

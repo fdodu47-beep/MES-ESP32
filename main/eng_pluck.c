@@ -178,7 +178,7 @@ static void pl_prepare(const float *p, const synth_ctx_t *c)
     K.bend = c->bend;
 }
 
-static void pl_block(float *mono)
+static DSP_HOT_MORE void pl_block(float *mono)
 {
     const float *p = K.p;
     s_trem_ph += 5.2f / CTRL_RATE;

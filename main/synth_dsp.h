@@ -16,8 +16,12 @@
 
 /* Zeitkritischer Klangcode liegt im internen RAM statt im Flash: keine Cache-Fehlgriffe,
  * wenn WLAN und Webserver auf dem anderen Kern den gemeinsamen Befehls-Cache belegen. */
+/* DSP_HOT: Render-Schleife und die meistgespielten Engines; DSP_HOT_MORE: die übrigen kleineren Engines;
+ * DSP_HOT_LARGE: Modular und Ambient (zusammen ca. 14 KB, standardmäßig nur auf dem ESP32-P4). */
 #ifdef SYNTH_HOST
 #define DSP_HOT
+#define DSP_HOT_MORE
+#define DSP_HOT_LARGE
 #else
 #include "sdkconfig.h"
 #include "esp_attr.h"
@@ -25,6 +29,16 @@
 #define DSP_HOT IRAM_ATTR
 #else
 #define DSP_HOT
+#endif
+#if defined(CONFIG_SYNTH_DSP_IRAM) && defined(CONFIG_SYNTH_DSP_IRAM_MORE)
+#define DSP_HOT_MORE IRAM_ATTR
+#else
+#define DSP_HOT_MORE
+#endif
+#if defined(CONFIG_SYNTH_DSP_IRAM) && defined(CONFIG_SYNTH_DSP_IRAM_LARGE)
+#define DSP_HOT_LARGE IRAM_ATTR
+#else
+#define DSP_HOT_LARGE
 #endif
 #endif
 
@@ -179,6 +193,18 @@ static inline void ladder_coef(ladder_coef_t *c, float fc, float res, int os)
     c->hp_a = 0.f;
 }
 
+/* wie ladder_coef(), aber nur neu gerechnet, wenn sich fc, res oder os geändert haben (bitgleich) */
+typedef struct { float fc, res; int os; ladder_coef_t c; } ladder_cache_t;   /* c.g == 0: ungültig */
+
+static inline ladder_coef_t ladder_coef_c(ladder_cache_t *lc, float fc, float res, int os)
+{
+    if (fc != lc->fc || res != lc->res || os != lc->os || lc->c.g == 0.f) {
+        ladder_coef(&lc->c, fc, res, os);
+        lc->fc = fc; lc->res = res; lc->os = os;
+    }
+    return lc->c;
+}
+
 /* nichtlinear, 2-fach überabgetastet (für Mono-Engines) */
 static inline float ladder_nl2(ladder_t *l, const ladder_coef_t *c, float x)
 {
@@ -236,6 +262,17 @@ static inline void hb2_decim_add(hb2_t *h, const float *in, float *out, int n)
 
 /* Note → Frequenz */
 static inline float note_hz(float note) { return 440.f * exp2f((note - 69.f) * (1.f / 12.f)); }
+
+/* Merker für langsame Steuergrößen: teure Rechnungen (exp2f, tanf, Filterkoeffizienten) nur neu, wenn sich
+ * der Eingang geändert hat. Gleicher Eingang ergibt dasselbe Ergebnis, der Klang bleibt bitgleich.
+ * val == 0 heißt ungültig (nach memset der Stimme); note_hz() und tanf() > 0 sind nie 0. */
+typedef struct { float key, val; } fcache_t;
+
+static inline float note_hz_c(fcache_t *c, float note)
+{
+    if (note != c->key || c->val == 0.f) { c->key = note; c->val = note_hz(note); }
+    return c->val;
+}
 
 /* ------------------------------------------------------------------ */
 /* Notenstapel für monophone Engines (Priorität: letzte Note)          */

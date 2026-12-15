@@ -129,7 +129,7 @@ static void ch_prepare(const float *p, const synth_ctx_t *c)
     K.vib = p[CH_VIB] * 0.6f + c->mod * 0.5f;
 }
 
-static void ch_block(float *mono)
+static DSP_HOT_MORE void ch_block(float *mono)
 {
     const float *p = K.p;
     s_pwm_ph += p[CH_PWM_RATE] / CTRL_RATE; if (s_pwm_ph >= 1.f) s_pwm_ph -= 1.f;

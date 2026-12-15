@@ -50,6 +50,8 @@ typedef struct {
     float    hpz, amp, gate;
     env_t    env;
     ladder_t lad;
+    fcache_t c_hz;               /* Merker: nur bei Änderung neu rechnen */
+    ladder_cache_t c_lad;
 } voice_t;
 
 static voice_t  s_v[VOICES];
@@ -159,7 +161,7 @@ static DSP_HOT void dco_block(float *mono)
         if (K.vca_gate ? (!v->held && v->gate < 0.0005f) : (v->env.stage == ENV_IDLE)) { v->active = false; continue; }
 
         float note = (float)v->note + K.oct + K.bend + lfo * K.lfo_pitch;
-        float dt = clampf(note_hz(note) / SR, 1e-6f, 0.45f), idt = 1.f / dt;
+        float dt = clampf(note_hz_c(&v->c_hz, note) / SR, 1e-6f, 0.45f), idt = 1.f / dt;
         float dts = dt * 0.5f, idts = 1.f / dts;
 
         float pwm = K.pwm_src == 0 ? 1.f : K.pwm_src == 1 ? (0.5f + 0.5f * lfo) : v->env.level;
@@ -167,9 +169,8 @@ static DSP_HOT void dco_block(float *mono)
 
         float fc = p[J_CUTOFF] * exp2f(K.env_amt * v->env.level + K.lfo_flt * lfo
                                        + K.kt * ((float)v->note - 60.f) / 12.f);
-        ladder_coef_t lc;
         const bool hq = g_hq;              /* Qualitätsstufe: Ladder voll nichtlinear, 2-fach */
-        ladder_coef(&lc, fc, K.reso, hq ? 2 : 1);
+        const ladder_coef_t lc = ladder_coef_c(&v->c_lad, fc, K.reso, hq ? 2 : 1);
 
         float level = K.vca_gate ? v->gate : v->env.level;
         float target = level * v->velgain * K.outgain;
