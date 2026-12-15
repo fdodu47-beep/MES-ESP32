@@ -4,7 +4,7 @@
 
 **Deutsch** · [English](README.md)
 
-Version **0.23.0** (siehe `VERSION`) · Funktionen: `FEATURES.de.md` · Änderungen: `CHANGELOG.de.md` · Pläne: `ROADMAP.de.md` · Installation: `INSTALL.de.md` · Einkaufsliste: `docs/SHOPPING.de.md` · Firmware-Download: [Releases](https://github.com/fdodu47-beep/MES-ESP32/releases/latest) · Hörprobe: `docs/MES-demo-sounds.mp3` (je Engine 4 Werks-Patterns mit ihrem Sound, erzeugt mit `test/demo_sounds.c`) · Demo-Songs: ⚙ Einstellungen → Demo (siehe [Demo-Songs](#demo-songs))
+Version **0.24.0** (siehe `VERSION`) · Funktionen: `FEATURES.de.md` · Änderungen: `CHANGELOG.de.md` · Pläne: `ROADMAP.de.md` · Installation: `INSTALL.de.md` · Einkaufsliste: `docs/SHOPPING.de.md` · Firmware-Download: [Releases](https://github.com/fdodu47-beep/MES-ESP32/releases/latest) · Hörprobe: `docs/MES-demo-sounds.mp3` (je Engine 4 Werks-Patterns mit ihrem Sound, erzeugt mit `test/demo_sounds.c`) · Demo-Songs: ⚙ Einstellungen → Demo (siehe [Demo-Songs](#demo-songs))
 
 **MES** ist ein Synthesizer mit **vierzehn umschaltbaren Klangerzeugungen** für den **ESP32-S3**:
 
@@ -251,9 +251,9 @@ einen Eindruck vom MES-Sound, ohne selbst zu spielen:
 
 | Song | Genre | Klänge | Tempo | Länge |
 |---|---|---|---|---|
-| Neon Drive | Synthwave | Poly DCO + Drums | 100 BPM | 2:48 |
-| Acid Rain | Acid House | Acid Bass + String Machine + Drums | 124 BPM | 2:39 |
-| Pixel Quest | Chiptune | Chiptune + Drums | 140 BPM | 2:06 |
+| Night Circuit | Berlin School | Poly VA + String Machine + Mono 3-OSC | 120 BPM | 2:54 |
+| Mandala | Progressive Goa | Poly VA + Drums | 138 BPM | 2:51 |
+| Basalt Echo | Electro-Dub | Poly DCO + FM 4-OP + Drums | 116 BPM | 2:51 |
 | Glass Garden | Ambient | Saiten & Mallets + String Machine | 72 BPM | 2:21 |
 
 Jeder Song ist eine Liste von Abschnitten in `main/demo_songs.inc`: Szenen (Sound A aus einem Werksklang mit
