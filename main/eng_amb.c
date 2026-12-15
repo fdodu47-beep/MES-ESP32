@@ -231,7 +231,7 @@ static void gen_trigger(void)
     g->amp = 0.55f + 0.45f * fabsf(rnd());
 }
 
-static void amb_block(float *mono)
+static DSP_HOT_LARGE void amb_block(float *mono)
 {
     float buf[CTRL_DIV] = {0};
 

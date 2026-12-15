@@ -2,7 +2,7 @@
 
 [Deutsch](FEATURES.de.md) · **English**
 
-As of: 2026-12-15 · Version 0.23.0
+As of: 2026-12-15 · Version 0.25.0
 
 Synthesizer on the ESP32-S3 with fourteen switchable sound engines, USB audio, USB MIDI and a web interface over Wi-Fi.
 What changed when is in `CHANGELOG.md`; what is planned is in `ROADMAP.md`. Technical details of each engine are
@@ -41,7 +41,7 @@ in `README.md`.
 | **Control panel (optional)** | M5Stack 8Encoder and 1.3" ST7789 display, detected automatically at start-up. High-contrast display with a large view of the knob being turned; colours can be inverted from the web interface. Boot screen with the DoeKlong logo and the firmware version. |
 | **MES-Swarm** | Several MES devices over radio (ESP-NOW without router, or UDP in the shared Wi-Fi) on a shared clock: the leader sets tempo, start/stop and position, spreads live notes (round robin, layer, split) and can control preset, pattern and controls of the followers. MES mini (ESP-NOW and UDP) and MES pro (UDP, from 0.26.0). |
 | **Swarm music** | Devices in the swarm answer each other's notes with their own voice: echo, harmony, counter-voice or rhythm, with probability, delay, octave and answer chains, in a shared key set by the leader and on the swarm clock grid. |
-| **Demo songs** | ⚙ Settings → Demo: four pieces (synthwave, acid house, chiptune, ambient, 2–3 minutes each) that the synth plays live with its own engines, split, sound changes and control moves. The output can be recorded over Wi-Fi and downloaded as WAV or compressed (Opus/AAC); optionally listen in the browser. |
+| **Demo songs** | ⚙ Settings → Demo: four pieces (Berlin School, progressive Goa, electro-dub, ambient, about 2½–3 minutes each) that the synth plays live with its own engines, split, sound changes and control moves. The output can be recorded over Wi-Fi and downloaded as WAV or compressed (Opus/AAC); optionally listen in the browser. |
 | **Preview without device** | `docs/webinterface-vorschau.html` plays the real sound engine in the browser (WebAssembly). |
 
 ## Diagnostics

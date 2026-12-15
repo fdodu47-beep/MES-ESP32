@@ -42,9 +42,29 @@ menu "MES Multi-Engine Synth"
         bool "Zeitkritischen Klangcode ins interne RAM (IRAM) legen"
         default y
         help
-            Render-Schleife mit Effekten sowie Poly VA, Mono 3-OSC, Poly DCO und FM 4-OP laufen aus dem IRAM
+            Render-Schleife mit Effekten sowie Poly VA, Mono 3-OSC, Poly DCO, FM 4-OP, Orgel und Macro Osc laufen aus dem IRAM
             statt aus dem Flash (keine Cache-Fehlgriffe durch WLAN/Webserver auf dem anderen Kern).
-            Kostet etwa 16 KB internes RAM; bei Speichermangel hier abschalten.
+            Kostet etwa 21 KB internes RAM; bei Speichermangel hier abschalten.
+
+    config SYNTH_DSP_IRAM_MORE
+        bool "Auch die übrigen kleineren Engines ins IRAM legen"
+        depends on SYNTH_DSP_IRAM
+        default y if IDF_TARGET_ESP32P4
+        default n
+        help
+            Acid Bass, Drums, String Machine, Wavetable, Saiten & Mallets und Chiptune laufen ebenfalls
+            aus dem IRAM (etwa 11 KB). Auf dem ESP32-P4 standardmäßig an (dort sanken die Lastspitzen
+            messbar), auf dem ESP32-S3 aus: dort brachte es im Leistungstest kaum etwas und kostet
+            internes RAM, das WLAN und Webserver brauchen.
+
+    config SYNTH_DSP_IRAM_LARGE
+        bool "Auch Modular und Ambient ins IRAM legen"
+        depends on SYNTH_DSP_IRAM
+        default y if IDF_TARGET_ESP32P4
+        default n
+        help
+            Die beiden größten Engines (zusammen etwa 14 KB). Auf dem ESP32-P4 mit viel internem RAM
+            standardmäßig an, auf dem ESP32-S3 aus, damit genug internes RAM für WLAN und Webserver bleibt.
 
     config MES_SWARM
         bool "MES-Swarm: mehrere Geräte per ESP-NOW und WLAN (UDP) verbinden"

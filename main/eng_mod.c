@@ -512,7 +512,7 @@ static void audio_block(voice_t *v, int m, float clk_gate)
     }
 }
 
-static void md_block(float *mono)
+static DSP_HOT_LARGE void md_block(float *mono)
 {
     float clk_gate = s_clk_ph < 0.5f ? 1.f : 0.f;
     s_clk_ph += K.clk_inc;

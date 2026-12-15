@@ -46,6 +46,9 @@ typedef struct {
     float    ic1, ic2;
     float    amp;
     env_t    aenv, fenv;
+    fcache_t c_hz;                 /* Tonhöhe → Frequenz */
+    float    c_fc, c_osr, c_k;     /* Filterkoeffizienten, nur bei Änderung neu */
+    float    c_a1, c_a2, c_a3;     /* c_a1 == 0: ungültig */
 } voice_t;
 
 static voice_t  s_v[SYNTH_MAX_VOICES];
@@ -189,7 +192,7 @@ static DSP_HOT void va_block(float *mono)
         if (v->aenv.stage == ENV_IDLE) { v->active = false; continue; }
 
         /* Tonhöhe */
-        float f1 = note_hz((float)v->note + pitch_mod);
+        float f1 = note_hz_c(&v->c_hz, (float)v->note + pitch_mod);
         float f2 = f1 * K.ratio2;
         float dt1 = fminf(f1 / SR, 0.45f) * osr, dt2 = fminf(f2 / SR, 0.45f) * osr;
         float idt1 = 1.f / dt1, idt2 = 1.f / dt2;
@@ -199,15 +202,23 @@ static DSP_HOT void va_block(float *mono)
                                        + p[P_LFO_FILTER] * lfo
                                        + p[P_KEYTRACK] * ((float)v->note - 60.f) / 12.f);
         fc = clampf(fc, 20.f, 0.45f * SR);
-        float g  = tanf(PI_F * fc / SR * osr), k = K.k;
-        float a1 = 1.f / (1.f + g * (g + k)), a2 = g * a1, a3 = g * a2;
+        const float k = K.k;
+        if (fc != v->c_fc || osr != v->c_osr || k != v->c_k || v->c_a1 == 0.f) {
+            float g = tanf(PI_F * fc / SR * osr);
+            v->c_a1 = 1.f / (1.f + g * (g + k)); v->c_a2 = g * v->c_a1; v->c_a3 = g * v->c_a2;
+            v->c_fc = fc; v->c_osr = osr; v->c_k = k;
+        }
+        const float a1 = v->c_a1, a2 = v->c_a2, a3 = v->c_a3;
 
         float target = v->aenv.level * v->velgain;
         float astep = (target - v->amp) * ainv;
 
         float ph1 = v->ph1, ph2 = v->ph2, ic1 = v->ic1, ic2 = v->ic2, amp = v->amp;
         for (int i = 0; i < N; i++) {
-            float x = K.mix1 * osc(K.w1, ph1, dt1, idt1, K.pw) + K.mix2 * osc(K.w2, ph2, dt2, idt2, K.pw);
+            /* nur hörbare Oszillatoren rechnen (Mischung ganz auf einer Seite) */
+            float x = 0.f;
+            if (K.mix1 > 0.f) x += K.mix1 * osc(K.w1, ph1, dt1, idt1, K.pw);
+            if (K.mix2 > 0.f) x += K.mix2 * osc(K.w2, ph2, dt2, idt2, K.pw);
             if (K.noise > 0.f) x += K.noise * rnd();
             if (K.drive > 0.f) x = softclip(x * K.drv_pre) * K.drv_post;
             ph1 += dt1; if (ph1 >= 1.f) ph1 -= 1.f;
