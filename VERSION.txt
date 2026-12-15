@@ -1,0 +1,4 @@
+MES Testfirmware 0.26.0-test-1545 (kein Release)
+Branch: claude/project-thread-n9v2bk
+Commit: 5bbb1bebd90140ee3adf84fc36963912639d2de0
+Built: 2026-12-15 14:49 UTC
