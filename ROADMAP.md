@@ -71,9 +71,10 @@ Items in priorities 2 and 3 are suggestions.
   Shared clock over ESP-NOW (no router); a leader spreads notes round robin, as layer or split across the other
   devices and remote-controls presets, parameters and patterns. No audio over radio.
   Protocol: [docs/specs/swarm-protocol.md](docs/specs/swarm-protocol.md).
-  Done: implementation for the ESP32-S3 with settings in the web interface (0.15.0).
-  Next: measure the clock deviation with two devices (record both USB outputs), check ESP-NOW through esp_hosted on
-  the ESP32-P4 (otherwise UDP multicast), status on the MES mini display, adjustable split ranges.
+  Done: implementation for the ESP32-S3 with settings in the web interface (0.15.0); MES pro over UDP in the shared
+  Wi-Fi, since esp_hosted does not pass ESP-NOW through (0.26.0).
+  Next: measure the clock deviation with two devices (record both USB outputs), also MES mini with MES pro, status on
+  the displays, adjustable split ranges.
 - [ ] **Swarm music: devices answer each other** (idea from the brainstorming)
   Several MES devices find each other over radio without a router. Each plays its own voice, listens to the notes of
   the others and answers with intervals and rhythms, so that a generative interplay emerges.
@@ -85,7 +86,7 @@ Items in priorities 2 and 3 are suggestions.
   - controls in the web interface (character per device, e.g. "echo", "harmony", "counter-voice") and a start impulse
     from the leader or from a played note.
   Done: answer logic with echo, harmony, counter-voice and rhythm, probability, delay, octave, answer chains up to
-  the third generation, shared key from the leader, settings in the web interface (0.19.0, ESP32-S3).
+  the third generation, shared key from the leader, settings in the web interface (0.19.0, ESP32-S3; ESP32-P4 from 0.26.0).
   Next: a start impulse from the leader (generative seed without a played note), density limit per bar, answers
   with their own engine or preset per device, test with three devices.
 - [ ] **MES as a controller for VCV Rack**

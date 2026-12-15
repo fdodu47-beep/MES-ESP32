@@ -8,6 +8,13 @@ The current version number is in the file `VERSION`. It is built into the firmwa
 Scheme: **major.minor.patch**. New features increase the middle number, pure bug fixes the last one.
 The major number stays 0 until the hardware (panel, enclosure) is fully built and tested.
 
+## 0.26.0 – 2026-12-15
+- **MES-Swarm and swarm music on the MES pro (ESP32-P4):** the P4's Wi-Fi runs through the ESP32-C6 with esp_hosted, which does not pass ESP-NOW through. The swarm therefore also runs over **UDP in the shared Wi-Fi network** (port 47460): HELLO, BYE and PANIC as broadcast, everything else directly to each device (routers hold back broadcasts until the next beacon, direct packets not).
+  - The MES mini sends on both ESP-NOW and UDP when it has a network; duplicate packets are dropped. So MES mini and MES pro play in the same swarm.
+  - The MES pro must be in the same network as the others: all devices on the same router, or the MES pro connected to the access point of an MES mini (`MES-XXXX`).
+  - The settings show which way each device is heard (ESP-NOW, Wi-Fi or both).
+- **Protocol:** draft 0.4 (transport over UDP), see `docs/specs/swarm-protocol.md`.
+
 ## 0.23.0 – 2026-12-15
 - **Demo songs:** ⚙ Settings → new tab "Demo" with four pieces in different genres that the synth plays live with its own engines (about 2–3 minutes each): "Neon Drive" (synthwave, Poly DCO + Drums), "Acid Rain" (acid house, Acid Bass + String Machine + Drums), "Pixel Quest" (chiptune with a key change, Chiptune + Drums) and "Glass Garden" (ambient, Strings & Mallets + String Machine). Every song uses the split of sound A and sound B, changes sounds between sections and moves controls such as cutoff and resonance (visible in the interface). Afterwards the previous sound, play aids and sound B are restored; the sequencer stops for the demo. Effects and full voice count are switched on for the duration of the demo.
 - **Download the output:** with "Record the output" the synth sends what it plays over Wi-Fi to the browser tab; at the end there is a WAV file (48 kHz, 16 bit, stereo, lossless) and a compressed file (Opus/WebM, or AAC/M4A in Safari) to download. Optionally "Listen in the browser" (also without a USB audio connection) and "Transfer sparingly" (IMA ADPCM, a quarter of the Wi-Fi data) for a weak Wi-Fi connection. Needs PSRAM.

@@ -1,8 +1,16 @@
 /*
- * MES-Swarm: Funk (ESP-NOW), Task und Einstellungen (siehe swarm.h, Protokoll in swarm_proto.c)
+ * MES-Swarm: Funk (ESP-NOW und UDP), Task und Einstellungen (siehe swarm.h, Protokoll in swarm_proto.c)
+ *
+ * Transport:
+ *   - ESP-NOW (nur Chips mit eigenem WLAN, also ESP32-S3): Rundsendung, kein Router nötig.
+ *   - UDP (alle, auch ESP32-P4, dessen WLAN über den ESP32-C6 mit esp_hosted läuft und kein ESP-NOW
+ *     durchreicht): HELLO, BYE und PANIC als Rundsendung ins WLAN, alles andere direkt an jedes Gerät,
+ *     das nur über UDP erreichbar ist. Rundsendungen puffert ein Router bis zum nächsten Beacon, direkte
+ *     Pakete nicht. Doppelt ankommende Pakete (ESP-NOW und UDP) fallen über die Paketnummer heraus.
  *
  * Aufteilung:
- *   - Empfang: der ESP-NOW-Rückruf (WLAN-Task) legt Pakete mit Empfangszeit in eine Warteschlange.
+ *   - Empfang: der ESP-NOW-Rückruf (WLAN-Task) und der UDP-Task legen Pakete mit Empfangszeit in eine
+ *     Warteschlange.
  *   - swarm_task (Kern 0): Pakete auswerten, HELLO/BEAT/SYNC senden, Leiter wählen, Fernsteuerung.
  *   - Audio-Task (Kern 1): Folger geben Clock-Ticks an den Sequencer, Leiter merken ihre Position.
  *     Der Austausch läuft über kleine Sequenzsperren (Schreiber zählt hoch, Leser wiederholt bei Änderung).
@@ -38,7 +46,15 @@ bool   swarm_poll_changed(void) { return false; }
 #include "esp_timer.h"
 #include "esp_mac.h"
 #include "esp_wifi.h"
+#include "lwip/sockets.h"
+#include "lwip/inet.h"
+#include <unistd.h>
+#if CONFIG_SOC_WIFI_SUPPORTED && !CONFIG_ESP_WIFI_REMOTE_ENABLED
+#define SW_ESPNOW 1
 #include "esp_now.h"
+#else
+#define SW_ESPNOW 0                                    /* ESP32-P4: WLAN über esp_hosted, nur UDP */
+#endif
 #include "esp_app_desc.h"
 #include "nvs.h"
 
@@ -92,12 +108,22 @@ static void cfg_save(void)
 enum { ACT_OFF = 0, ACT_ALONE, ACT_LEADER, ACT_FOLLOWER };
 static const char *const ACT_NAMES[] = { "off", "alone", "leader", "follower" };
 
-typedef struct { int64_t t; uint8_t len; uint8_t data[SW_MAX_PACKET]; uint8_t mac[6]; } rx_item_t;
+typedef struct { int64_t t; uint32_t ip; uint8_t via; uint8_t len; uint8_t data[SW_MAX_PACKET]; uint8_t mac[6]; } rx_item_t;
+enum { VIA_ESPNOW = 0, VIA_UDP = 1 };
+#define SW_UDP_PORT 47460                              /* wie in der Spezifikation */
+
+/* Geräte, die über UDP zu hören sind; direkte Pakete gehen an die, die nicht auch per ESP-NOW zu hören sind */
+typedef struct { uint32_t id, ip; int64_t last_udp, last_espnow; } udp_peer_t;
+static udp_peer_t   s_peers[SW_MAX_MEMBERS];
+static portMUX_TYPE s_peer_mux = portMUX_INITIALIZER_UNLOCKED;
+static int          s_udp = -1;
+static volatile bool s_udp_ok;
 
 static QueueHandle_t     s_rxq;
 static SemaphoreHandle_t s_lock;               /* Mitglieder, Status */
 static portMUX_TYPE      s_alloc_mux = portMUX_INITIALIZER_UNLOCKED;
 static bool              s_started, s_espnow_ok;
+static inline bool link_ok(void) { return s_espnow_ok || s_udp_ok; }
 static uint32_t          s_id;
 static char              s_name[SW_NAME_LEN + 1];
 static uint8_t           s_fw[3];
@@ -188,6 +214,7 @@ static bool snap_read(snap_t *out)
 /* Senden                                                              */
 /* ------------------------------------------------------------------ */
 static const uint8_t BCAST[6] = { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF };
+static bool udp_everyone(uint8_t type) { return type == SW_HELLO || type == SW_BYE || type == SW_PANIC; }
 
 static int build(sw_msg_t *m, uint8_t type, uint8_t *out, int cap)
 {
@@ -199,9 +226,61 @@ static int build(sw_msg_t *m, uint8_t type, uint8_t *out, int cap)
     return sw_encode(m, out, cap);
 }
 
+static void udp_send_to(uint32_t ip, const uint8_t *d, int len)
+{
+    struct sockaddr_in a = { 0 };
+    a.sin_family = AF_INET;
+    a.sin_port = htons(SW_UDP_PORT);
+    a.sin_addr.s_addr = ip;
+    sendto(s_udp, d, (size_t)len, 0, (struct sockaddr *)&a, sizeof(a));
+}
+
 static void send_raw(const uint8_t *d, int len)
 {
-    if (s_espnow_ok && len > 0) esp_now_send(BCAST, d, (size_t)len);
+    if (len <= 0) return;
+#if SW_ESPNOW
+    if (s_espnow_ok) esp_now_send(BCAST, d, (size_t)len);
+#endif
+    if (!s_udp_ok || s_udp < 0) return;
+    if (udp_everyone(d[3])) { udp_send_to(htonl(INADDR_BROADCAST), d, len); return; }
+    uint32_t ips[SW_MAX_MEMBERS];
+    int n = 0;
+    int64_t now = esp_timer_get_time();
+    taskENTER_CRITICAL(&s_peer_mux);
+    for (int i = 0; i < SW_MAX_MEMBERS; i++)
+        if (s_peers[i].ip && now - s_peers[i].last_udp < 4000000 && now - s_peers[i].last_espnow > 3000000)
+            ips[n++] = s_peers[i].ip;
+    taskEXIT_CRITICAL(&s_peer_mux);
+    for (int i = 0; i < n; i++) udp_send_to(ips[i], d, len);
+}
+
+/* merkt, über welchen Weg ein Gerät zu hören ist (Rückruf-Kontext: nur kurze Sperre) */
+static void note_peer(uint32_t id, const rx_item_t *it)
+{
+    taskENTER_CRITICAL(&s_peer_mux);
+    int k = -1, old = 0;
+    for (int i = 0; i < SW_MAX_MEMBERS; i++) {
+        if (s_peers[i].id == id) { k = i; break; }
+        int64_t ti = s_peers[i].last_udp > s_peers[i].last_espnow ? s_peers[i].last_udp : s_peers[i].last_espnow;
+        int64_t to = s_peers[old].last_udp > s_peers[old].last_espnow ? s_peers[old].last_udp : s_peers[old].last_espnow;
+        if (ti < to) old = i;
+    }
+    if (k < 0) { k = old; memset(&s_peers[k], 0, sizeof(s_peers[k])); s_peers[k].id = id; }
+    if (it->via == VIA_UDP) { s_peers[k].ip = it->ip; s_peers[k].last_udp = it->t; }
+    else s_peers[k].last_espnow = it->t;
+    taskEXIT_CRITICAL(&s_peer_mux);
+}
+
+static char peer_via(uint32_t id, int64_t now)
+{
+    char c = '-';
+    taskENTER_CRITICAL(&s_peer_mux);
+    for (int i = 0; i < SW_MAX_MEMBERS; i++) if (s_peers[i].id == id) {
+        bool e = now - s_peers[i].last_espnow < 4000000, u = now - s_peers[i].last_udp < 4000000;
+        c = e && u ? 'b' : e ? 'e' : u ? 'u' : '-';
+    }
+    taskEXIT_CRITICAL(&s_peer_mux);
+    return c;
 }
 
 static void send_msg(sw_msg_t *m, uint8_t type)
@@ -239,15 +318,38 @@ static void send_repeats(int64_t now)
 /* ------------------------------------------------------------------ */
 /* Empfang (WLAN-Task)                                                 */
 /* ------------------------------------------------------------------ */
+#if SW_ESPNOW
 static void on_recv(const esp_now_recv_info_t *info, const uint8_t *data, int len)
 {
     if (!s_rxq || len < SW_HDR_LEN || len > SW_MAX_PACKET || data[0] != 0x4D || data[1] != 0x57) return;
     rx_item_t it;
     it.t = esp_timer_get_time();
+    it.ip = 0;
+    it.via = VIA_ESPNOW;
     it.len = (uint8_t)len;
     memcpy(it.data, data, len);
     memcpy(it.mac, info && info->src_addr ? info->src_addr : BCAST, 6);
     xQueueSend(s_rxq, &it, 0);
+}
+#endif
+
+static void udp_task(void *arg)
+{
+    (void)arg;
+    rx_item_t it;
+    for (;;) {
+        struct sockaddr_in from;
+        socklen_t fl = sizeof(from);
+        int len = recvfrom(s_udp, it.data, sizeof(it.data), 0, (struct sockaddr *)&from, &fl);
+        if (len < 0) { vTaskDelay(pdMS_TO_TICKS(100)); continue; }
+        it.t = esp_timer_get_time();
+        if (len < SW_HDR_LEN || it.data[0] != 0x4D || it.data[1] != 0x57 || !s_rxq) continue;
+        it.ip = from.sin_addr.s_addr;
+        it.via = VIA_UDP;
+        it.len = (uint8_t)len;
+        memset(it.mac, 0, 6);
+        xQueueSend(s_rxq, &it, 0);
+    }
 }
 
 /* ------------------------------------------------------------------ */
@@ -297,7 +399,7 @@ static void update_roles(int64_t now)
 
     int act;
     uint32_t leader = 0;
-    if (!s_cfg.on || !s_espnow_ok) {
+    if (!s_cfg.on || !link_ok()) {
         act = ACT_OFF;
     } else {
         sw_member_t all[SW_MAX_MEMBERS + 1];
@@ -459,6 +561,7 @@ static void handle_packet(const rx_item_t *it)
     sw_msg_t m;
     if (!sw_decode(it->data, it->len, &m)) return;
     if (m.h.group != s_cfg.group || m.h.src == s_id || !m.h.src) return;
+    note_peer(m.h.src, it);
     if (!sw_dedup_check(&s_dedup, m.h.src, m.h.seq)) return;
 
     if (m.h.type == SW_HELLO) {
@@ -793,8 +896,33 @@ bool swarm_following(void) { return s_act == ACT_FOLLOWER; }
 /* ------------------------------------------------------------------ */
 /* Start, Weboberfläche                                                */
 /* ------------------------------------------------------------------ */
+static void udp_start(void)
+{
+    if (s_udp >= 0) return;
+    int fd = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+    if (fd < 0) { ESP_LOGE(TAG, "UDP-Socket fehlt"); return; }
+    int one = 1;
+    setsockopt(fd, SOL_SOCKET, SO_BROADCAST, &one, sizeof(one));
+    setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
+    struct sockaddr_in a = { 0 };
+    a.sin_family = AF_INET;
+    a.sin_port = htons(SW_UDP_PORT);
+    a.sin_addr.s_addr = htonl(INADDR_ANY);
+    if (bind(fd, (struct sockaddr *)&a, sizeof(a)) < 0) { ESP_LOGE(TAG, "UDP-Port %d belegt", SW_UDP_PORT); close(fd); return; }
+    s_udp = fd;
+    if (xTaskCreatePinnedToCore(udp_task, "swarm_udp", 3072, NULL, 6, NULL, 0) != pdPASS) {
+        ESP_LOGE(TAG, "UDP-Task startet nicht"); close(fd); s_udp = -1; return;
+    }
+    s_udp_ok = true;
+    ESP_LOGI(TAG, "UDP bereit (Port %d)", SW_UDP_PORT);
+}
+
 static void espnow_start(void)
 {
+#if !SW_ESPNOW
+    udp_start();
+#else
+    udp_start();
     if (s_espnow_ok) return;
     esp_err_t err = esp_now_init();
     if (err != ESP_OK) { ESP_LOGE(TAG, "ESP-NOW startet nicht: %s", esp_err_to_name(err)); return; }
@@ -812,6 +940,7 @@ static void espnow_start(void)
     }
     s_espnow_ok = true;
     ESP_LOGI(TAG, "ESP-NOW bereit (%s)", wifi_is_ap_mode() ? "Access Point" : "WLAN");
+#endif
 }
 
 void swarm_start(void)
@@ -870,8 +999,11 @@ bool swarm_command(const char *key, int v)
 size_t swarm_status_json(char *b, size_t cap)
 {
     if (!s_started) return (size_t)snprintf(b, cap, "{\"available\":false}");
-    uint8_t ch = 0; wifi_second_chan_t sc;
+    uint8_t ch = 0;
+#if SW_ESPNOW
+    wifi_second_chan_t sc;
     esp_wifi_get_channel(&ch, &sc);
+#endif
     xSemaphoreTake(s_lock, portMAX_DELAY);
     int64_t now = esp_timer_get_time();
     uint8_t kr, ks;
@@ -881,19 +1013,20 @@ size_t swarm_status_json(char *b, size_t cap)
         "\"id\":\"%08" PRIx32 "\",\"name\":\"%s\",\"channel\":%u,\"ap\":%d,\"act\":\"%s\",\"leader\":\"%08" PRIx32 "\","
         "\"synced\":%d,\"offset\":%lld,\"rtt\":%lld,"
         "\"resp\":%u,\"char\":%u,\"prob\":%u,\"delay\":%u,\"depth\":%u,\"oct\":%d,\"root\":%u,\"scale\":%u,"
-        "\"kroot\":%u,\"kscale\":%u,\"answers\":%d,\"members\":[",
-        s_cfg.on, s_espnow_ok, s_cfg.role, s_cfg.group, s_cfg.prio, s_cfg.mode, s_cfg.send, s_cfg.accept,
+        "\"kroot\":%u,\"kscale\":%u,\"answers\":%d,\"espnow\":%d,\"udp\":%d,\"members\":[",
+        s_cfg.on, link_ok(), s_cfg.role, s_cfg.group, s_cfg.prio, s_cfg.mode, s_cfg.send, s_cfg.accept,
         s_id, s_name, ch, wifi_is_ap_mode(), ACT_NAMES[s_act], s_leader,
         s_offset_ok, (long long)s_offset, (long long)s_rtt,
         s_cfg.resp, s_cfg.character, s_cfg.prob, s_cfg.delay, s_cfg.depth, s_cfg.octave, s_cfg.root, s_cfg.scale,
-        kr, ks, s_answers_total);
+        kr, ks, s_answers_total, s_espnow_ok, (int)s_udp_ok);
     for (int i = 0; i < s_nmembers && n < cap; i++) {
         const sw_member_t *m = &s_members[i];
         n += (size_t)snprintf(b + n, cap - n,
             "%s{\"id\":\"%08" PRIx32 "\",\"name\":\"%s\",\"platform\":%u,\"fw\":\"%u.%u.%u\",\"role\":%u,\"prio\":%u,"
-            "\"free\":%u,\"engine\":%u,\"age\":%lld}",
+            "\"free\":%u,\"engine\":%u,\"age\":%lld,\"via\":\"%c\"}",
             i ? "," : "", m->id, m->hello.name, m->hello.platform, m->hello.fw[0], m->hello.fw[1], m->hello.fw[2],
-            m->hello.role, m->hello.prio, m->hello.free_voices, m->hello.engine, (long long)((now - m->last_seen) / 1000));
+            m->hello.role, m->hello.prio, m->hello.free_voices, m->hello.engine, (long long)((now - m->last_seen) / 1000),
+            peer_via(m->id, now));
     }
     if (n < cap) n += (size_t)snprintf(b + n, cap - n, "]}");
     xSemaphoreGive(s_lock);

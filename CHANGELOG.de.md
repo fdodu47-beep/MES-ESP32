@@ -8,6 +8,13 @@ Weboberfläche (Kopfzeile und ⚙ Einstellungen), im Startprotokoll über die CO
 Schema: **Haupt.Neben.Korrektur**. Neue Funktionen erhöhen die mittlere Zahl, reine Fehlerbehebungen die letzte.
 Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die Hauptnummer 0.
 
+## 0.26.0 – 15.12.2026
+- **MES-Swarm und Schwarm-Musik auf dem MES pro (ESP32-P4):** Das WLAN des P4 läuft über den ESP32-C6 mit esp_hosted, das kein ESP-NOW durchreicht. Der Verbund läuft deshalb zusätzlich über **UDP im gemeinsamen WLAN** (Port 47460): HELLO, BYE und PANIC als Rundsendung, alles andere direkt an jedes Gerät (Router halten Rundsendungen bis zum nächsten Beacon zurück, direkte Pakete nicht).
+  - Der MES mini sendet über ESP-NOW und UDP, wenn er ein Netz hat; doppelte Pakete fallen heraus. So spielen MES mini und MES pro im selben Schwarm.
+  - Der MES pro muss im selben Netz sein wie die anderen: alle Geräte am selben Router oder der MES pro im Access Point eines MES mini (`MES-XXXX`).
+  - Die Einstellungen zeigen, über welchen Weg jedes Gerät zu hören ist (ESP-NOW, WLAN oder beides).
+- **Protokoll:** Entwurf 0.4 (Transport über UDP), siehe `docs/specs/swarm-protocol.de.md`.
+
 ## 0.23.0 – 15.12.2026
 - **Demo-Songs:** ⚙ Einstellungen → neuer Reiter „Demo“ mit vier Stücken in verschiedenen Genres, die der Synth live mit seinen eigenen Engines spielt (je etwa 2–3 Minuten): „Neon Drive“ (Synthwave, Poly DCO + Drums), „Acid Rain“ (Acid House, Acid Bass + String Machine + Drums), „Pixel Quest“ (Chiptune mit Tonartwechsel, Chiptune + Drums) und „Glass Garden“ (Ambient, Saiten & Mallets + String Machine). Jeder Song nutzt den Split aus Sound A und Sound B, wechselt zwischen den Abschnitten die Klänge und fährt Regler wie Cutoff und Resonanz (in der Oberfläche sichtbar). Danach sind voriger Klang, Spielhilfen und Sound B wieder da; der Sequencer hält für das Demo an. Effekte und volle Stimmenzahl sind während des Demos eingeschaltet.
 - **Ausgabe herunterladen:** Mit „Ausgabe aufnehmen“ schickt der Synth, was er spielt, über WLAN in den Browser-Tab; am Ende gibt es eine WAV-Datei (48 kHz, 16 Bit, Stereo, verlustfrei) und eine komprimierte Datei (Opus/WebM, in Safari AAC/M4A) zum Herunterladen. Wahlweise „Im Browser mithören“ (auch ohne USB-Audio-Verbindung) und „Sparsam übertragen“ (IMA-ADPCM, ein Viertel der WLAN-Daten) bei schwachem WLAN. Braucht PSRAM.

@@ -47,13 +47,12 @@ menu "MES Multi-Engine Synth"
             Kostet etwa 16 KB internes RAM; bei Speichermangel hier abschalten.
 
     config MES_SWARM
-        bool "MES-Swarm: mehrere Geräte per ESP-NOW verbinden"
-        default y if IDF_TARGET_ESP32S3
-        default n
+        bool "MES-Swarm: mehrere Geräte per ESP-NOW und WLAN (UDP) verbinden"
+        default y
         help
-            Gemeinsamer Takt, Notenverteilung und Fernsteuerung zwischen mehreren MES-Geräten.
-            Auf dem ESP32-P4 läuft das WLAN über den ESP32-C6 (esp_hosted); ESP-NOW ist dort noch
-            nicht geprüft und daher vorerst aus.
+            Gemeinsamer Takt, Notenverteilung, Fernsteuerung und Schwarm-Musik zwischen mehreren MES-Geräten.
+            Auf dem ESP32-P4 läuft das WLAN über den ESP32-C6 (esp_hosted), das kein ESP-NOW durchreicht;
+            dort läuft der Verbund nur über UDP im gemeinsamen WLAN. Der ESP32-S3 nutzt beides.
 
     config SYNTH_LED_GPIO
         int "GPIO der RGB-LED (DevKitC-1 v1.1: 38, -1 = keine)"

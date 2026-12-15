@@ -274,14 +274,18 @@ des vorigen Klangs; mit einem Ordner als Argument schreibt er je Song eine WAV-D
 
 ## MES-Swarm: mehrere Geräte im Verbund
 
-Ab 0.15.0 (vorerst nur MES mini mit ESP32-S3) spielen mehrere MES-Geräte zusammen. Sie funken über ESP-NOW direkt
-miteinander, ein Router ist nicht nötig. Audio wird nicht übertragen: Jedes Gerät gibt seinen Klang selbst aus.
+Ab 0.15.0 spielen mehrere MES-Geräte zusammen. MES mini funken über ESP-NOW direkt miteinander, ein Router ist nicht
+nötig. Ab 0.26.0 ist auch der MES pro dabei: Sein WLAN-Chip (ESP32-C6 über esp_hosted) kann kein ESP-NOW, deshalb nutzt
+er UDP im gemeinsamen WLAN; MES mini senden auf beiden Wegen. Audio wird nicht übertragen: Jedes Gerät gibt seinen
+Klang selbst aus.
 
 1. Auf jedem Gerät **⚙ Einstellungen → MES-Swarm → Mit anderen MES-Geräten verbinden** einschalten und dieselbe
    **Gruppe** wählen.
 2. Ein Gerät auf **Leiter** stellen (oder alle auf **Automatisch**: dann wird Leiter, wer die höchste Priorität hat).
 3. Alle Geräte müssen auf demselben WLAN-Kanal funken: alle mit demselben Router verbinden oder alle im
-   Access-Point-Modus lassen (Kanal 6).
+   Access-Point-Modus lassen (Kanal 6). Mit einem MES pro: alle Geräte mit demselben Router verbinden oder den MES pro
+   mit dem Access Point eines MES mini (`MES-XXXX`, Passwort `synth1234`). Die Geräteliste in den Einstellungen zeigt,
+   über welchen Weg jedes Gerät zu hören ist.
 
 Was der Schwarm macht:
 
@@ -452,7 +456,7 @@ main/
   web_server.c/.h       HTTP + WebSocket, Firmware-Update (POST /api/ota)
   demo.c/.h, demo_songs.inc  Demo-Songs: Schreibweise, Übersetzung in Ereignisse, Abspielen im Audio-Task (portabel)
   rec.c/.h              Aufnahme der Demo-Ausgabe für den Browser (Ringpuffer, IMA-ADPCM, WebSocket)
-  swarm.c/.h            MES-Swarm: ESP-NOW, Rollen, Takt, Notenverteilung, Fernsteuerung
+  swarm.c/.h            MES-Swarm: ESP-NOW/UDP, Rollen, Takt, Notenverteilung, Fernsteuerung
   swarm_proto.c/.h      MES-Swarm-Protokoll (plattformunabhängig)
   web/index.html        Weboberfläche, Deutsch/Englisch (wird in die Firmware eingebettet)
   main.c                Tasks, BOOT-Taste, Status-LED
