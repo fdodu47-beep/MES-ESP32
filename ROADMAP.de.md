@@ -2,7 +2,7 @@
 
 **Deutsch** · [English](ROADMAP.md)
 
-Stand: 15.12.2026 · aktuelle Version: 0.24.0
+Stand: 15.12.2026 · aktuelle Version: 0.25.0
 
 Geplante Funktionen, gruppiert nach Nutzen. Die Reihenfolge innerhalb der Prioritäten ist ein Vorschlag.
 Erledigte Punkte werden abgehakt und mit der Version vermerkt, in der sie umgesetzt wurden.
@@ -17,10 +17,10 @@ Punkte in Priorität 2 und 3 sind Vorschläge.
   ausgewertet, Macro Osc „Additiv“ optimiert, Aufteilung Engine/Effekte (0.8.1), Grundlast gesenkt und Last nach Chorus, Delay
   und Hall aufgeteilt (0.18.0, Stufe 0 und 1), automatischer Leistungstest (0.20.0), Lastspitzen bei Modular/Engine-Wechsel
   beseitigt, Orgel schneller, Effekte abschaltbar, Hall „Sparsam“, Stimmenlimit mit Qualitätsstufe (0.21.0), Effekte auf dem zweiten Kern
-  (0.22.0), Spartricks (0.24.0, Ansatz aus der Analyse eines fremden Ports, kein Code übernommen): Unhörbares wird nicht
+  (0.22.0), Spartricks (0.25.0, Ansatz aus der Analyse eines fremden Ports, kein Code übernommen): Unhörbares wird nicht
   gerechnet (stumme Oszillatoren, Chorus mit Anteil 0), teure Steuergrößen nur bei Änderung, LFO-Modulation in Mono 3-OSC
   blockweise, alle übrigen Engines im IRAM (Kaltstart nach Engine-Wechsel entfällt; Modular und Ambient nur auf dem P4).
-  Als Nächstes: 0.24.0 auf S3 und P4 messen (Last und freies RAM), ggf. Stimmen einer Engine auf beide Kerne verteilen, dann
+  Als Nächstes: 0.25.0 auf S3 und P4 messen (Last und freies RAM), ggf. Stimmen einer Engine auf beide Kerne verteilen, dann
   Stufe 2 (schnelle exp2-Näherung für alle Engines, Poly DCO, Mono 3-OSC und FM).
 - [ ] **Bedienpanel in Betrieb nehmen**
   8Encoder und Display anschließen und testen; offene Punkte: Schritte pro Rastung, Display-Drehung/Invertierung.

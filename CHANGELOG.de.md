@@ -8,7 +8,7 @@ Weboberfläche (Kopfzeile und ⚙ Einstellungen), im Startprotokoll über die CO
 Schema: **Haupt.Neben.Korrektur**. Neue Funktionen erhöhen die mittlere Zahl, reine Fehlerbehebungen die letzte.
 Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die Hauptnummer 0.
 
-## 0.24.0 – 15.12.2026
+## 0.25.0 – 15.12.2026
 - **Weniger Rechenzeit, gleicher Klang** (Ansatz aus der Analyse eines fremden Makro-Oszillator-Ports, kein Code übernommen):
   - **Unhörbares wird nicht gerechnet:** Oszillatoren mit Mischer-Anteil 0 in Mono 3-OSC (62 von 128 Werksklängen) und Poly VA, das ungenutzte Wellenpaar in Macro Osc (VA, Wavefolder, Akkord) bei Morph 0 oder 100 % und der Chorus bei Anteil 0 (nur der Eingang wird mitgeschrieben, damit beim Aufdrehen gleich die letzten Töne anliegen).
   - **Teure Steuergrößen nur bei Änderung:** Tonhöhe, Filterkoeffizienten (exp2f, tanf, expf) und die Obertöne von Macro Osc „Additiv“ (8 powf + 8 expf je Stimme) werden je Stimme gemerkt und nur neu gerechnet, wenn sich ihr Eingang ändert. Poly VA, Poly DCO, Wavetable, Acid Bass, Mono 3-OSC und Macro Osc. Über alle Werksklänge etwa 20 % weniger Aufrufe der Mathe-Bibliothek (Macro Osc 30 → 19, Poly VA 18,6 → 12,9 je 16 Samples).

@@ -2,7 +2,7 @@
 
 [Deutsch](ROADMAP.de.md) · **English**
 
-As of: 2026-12-15 · current version: 0.24.0
+As of: 2026-12-15 · current version: 0.25.0
 
 Planned features, grouped by benefit. The order within each priority is a suggestion.
 Finished items are ticked and marked with the version in which they were implemented.
@@ -17,10 +17,10 @@ Items in priorities 2 and 3 are suggestions.
   Macro Osc "Additive" optimised, engine/effects split (0.8.1), idle load lowered and load split by chorus, delay
   and reverb (0.18.0, stages 0 and 1), automatic performance test (0.20.0), load spikes on Modular/engine change
   removed, faster organ, effects can be switched off, economy reverb, voice limit with quality mode (0.21.0), effects on the second core
-  (0.22.0), saving tricks (0.24.0, approach from analysing another port, no code taken over): inaudible parts are not
+  (0.22.0), saving tricks (0.25.0, approach from analysing another port, no code taken over): inaudible parts are not
   calculated (silent oscillators, chorus at mix 0), expensive control values only when they change, LFO modulation in
   Mono 3-OSC per block, all remaining engines in IRAM (no cold start after an engine change; Modular and Ambient on the
-  P4 only). Next: measure 0.24.0 on S3 and P4 (load and free RAM), possibly split an engine's voices across both cores,
+  P4 only). Next: measure 0.25.0 on S3 and P4 (load and free RAM), possibly split an engine's voices across both cores,
   then stage 2 (fast exp2 approximation for all engines, Poly DCO, Mono 3-OSC and FM).
 - [ ] **Bring up the control panel**
   Connect and test the 8Encoder and the display; open points: steps per detent, display rotation/inversion.
