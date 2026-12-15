@@ -484,7 +484,7 @@ D.presets.forEach(p=>PR[p.index]={name:p.name,vals:p.vals});
 const ST={cur:0,wifi:{mode:'sta',ssid:'Heimnetz',ip:'192.168.178.42',host:'mes.local'}};
 const defs=e=>D.shared.concat(D.engines[e]);
 const bankList=b=>Array.from({length:BS},(_,i)=>PR[b*BS+i]?PR[b*BS+i].name:null);
-const state=()=>{const e=Math.round(V[0]);return{params:defs(e).map((d,i)=>Object.assign({id:i,val:V[i]},d)),ebase:EB,bank:e,banksize:BS,presets:bankList(e),preset:ST.cur,wifi:ST.wifi,version:'0.24.0 (Vorschau)',built:'Web-Vorschau'}};
+const state=()=>{const e=Math.round(V[0]);return{params:defs(e).map((d,i)=>Object.assign({id:i,val:V[i]},d)),ebase:EB,bank:e,banksize:BS,presets:bankList(e),preset:ST.cur,wifi:ST.wifi,version:'0.25.0 (Vorschau)',built:'Web-Vorschau'}};
 const pat=i=>Object.assign(JSON.parse(JSON.stringify(D.patterns[i])),{slot:i});
 const PAT={};D.patterns.forEach(p=>PAT[p.index]=Object.assign(JSON.parse(JSON.stringify(p)),{slot:p.index}));
 let SQ=Object.assign(JSON.parse(JSON.stringify(PAT[0])),{slot:0,playing:false,ext:false});
