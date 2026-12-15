@@ -2,7 +2,7 @@
 
 **Deutsch** · [English](FEATURES.md)
 
-Stand: 15.12.2026 · Version 0.24.0
+Stand: 15.12.2026 · Version 0.25.0
 
 Synthesizer auf dem ESP32-S3 mit vierzehn umschaltbaren Klangerzeugungen, USB-Audio, USB-MIDI und Weboberfläche über WLAN.
 Was sich wann geändert hat, steht im `CHANGELOG.de.md`; was noch geplant ist, in der `ROADMAP.de.md`. Technische Details
@@ -41,7 +41,7 @@ zu jeder Engine stehen im `README.de.md`.
 | **Bedienpanel (optional)** | M5Stack 8Encoder und 1,3"-Display ST7789, werden beim Start automatisch erkannt. Kontrastreiche Anzeige mit Großansicht des gedrehten Reglers; Farben in der Weboberfläche umkehrbar. Startbild mit DoeKlong-Logo und Firmware-Version. |
 | **MES-Swarm** | Mehrere MES-Geräte per Funk (ESP-NOW, ohne Router) im gemeinsamen Takt: Leiter gibt Tempo, Start/Stopp und Position vor, verteilt Live-Noten (reihum, Layer, Split) und steuert auf Wunsch Preset, Pattern und Regler der Folger. Vorerst nur MES mini (ESP32-S3). |
 | **Schwarm-Musik** | Geräte im Verbund antworten mit eigener Stimme auf die Noten der anderen: Echo, Harmonie, Gegenstimme oder Rhythmus, mit Wahrscheinlichkeit, Verzögerung, Oktavlage und Antwortketten, in gemeinsamer Tonart vom Leiter und im Raster des Schwarm-Takts. |
-| **Demo-Songs** | ⚙ Einstellungen → Demo: vier Stücke (Synthwave, Acid House, Chiptune, Ambient, je 2–3 Minuten), die der Synth live mit seinen eigenen Engines spielt, mit Split, Klangwechseln und Reglerfahrten. Die Ausgabe lässt sich über WLAN aufnehmen und als WAV oder komprimiert (Opus/AAC) herunterladen; wahlweise im Browser mithören. |
+| **Demo-Songs** | ⚙ Einstellungen → Demo: vier Stücke (Berliner Schule, Progressive Goa, Electro-Dub, Ambient, je etwa 2½–3 Minuten), die der Synth live mit seinen eigenen Engines spielt, mit Split, Klangwechseln und Reglerfahrten. Die Ausgabe lässt sich über WLAN aufnehmen und als WAV oder komprimiert (Opus/AAC) herunterladen; wahlweise im Browser mithören. |
 | **Vorschau ohne Gerät** | `docs/webinterface-vorschau.html` spielt die echte Klangerzeugung im Browser (WebAssembly). |
 
 ## Diagnose

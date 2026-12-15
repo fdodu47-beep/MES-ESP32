@@ -2,7 +2,7 @@
 
 [Deutsch](ROADMAP.de.md) · **English**
 
-As of: 2026-12-15 · current version: 0.24.0
+As of: 2026-12-15 · current version: 0.25.0
 
 Planned features, grouped by benefit. The order within each priority is a suggestion.
 Finished items are ticked and marked with the version in which they were implemented.

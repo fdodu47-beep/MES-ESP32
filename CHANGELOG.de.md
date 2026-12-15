@@ -8,6 +8,10 @@ Weboberfläche (Kopfzeile und ⚙ Einstellungen), im Startprotokoll über die CO
 Schema: **Haupt.Neben.Korrektur**. Neue Funktionen erhöhen die mittlere Zahl, reine Fehlerbehebungen die letzte.
 Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die Hauptnummer 0.
 
+## 0.25.0 – 15.12.2026
+- **Neue Demo-Songs:** Drei der vier Demo-Songs durch progressivere Stücke ersetzt: „Night Circuit“ (Berliner Schule, 120 BPM: ineinandergreifende Sequenzerlinien auf Poly VA, die parallel transponiert werden, Flächen der String Machine, ein Solo auf dem Mono 3-OSC mit Glide, lange Filterfahrten), „Mandala“ (Progressive Goa, 138 BPM: rollender Offbeat-Bass, phrygische Sechzehntellinien, Breakdown mit Flächen und Thema) und „Basalt Echo“ (Electro-Dub, 116 BPM: gebrochener Electro-Beat mit tiefer, lang ausklingender Bassdrum, Offbeat-Akkordstabs mit Dub-Echo und Echo-Würfen, Zwischenteil mit FM-Piano). „Glass Garden“ (Ambient) bleibt.
+- **Weniger Hall:** Alle Demo-Songs nutzen deutlich weniger Hall (höchstens 14 % statt bis zu 45 %); den Raum gibt jetzt vor allem das Delay.
+
 ## 0.24.0 – 15.12.2026
 - **Weniger Rechenzeit, gleicher Klang** (Ansatz aus der Analyse eines fremden Makro-Oszillator-Ports, kein Code übernommen):
   - **Unhörbares wird nicht gerechnet:** Oszillatoren mit Mischer-Anteil 0 in Mono 3-OSC (62 von 128 Werksklängen) und Poly VA, das ungenutzte Wellenpaar in Macro Osc (VA, Wavefolder, Akkord) bei Morph 0 oder 100 % und der Chorus bei Anteil 0 (nur der Eingang wird mitgeschrieben, damit beim Aufdrehen gleich die letzten Töne anliegen).
