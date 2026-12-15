@@ -2,7 +2,7 @@
 
 **Deutsch** · [English](FEATURES.md)
 
-Stand: 15.12.2026 · Version 0.24.0
+Stand: 15.12.2026 · Version 0.25.0
 
 Synthesizer auf dem ESP32-S3 mit vierzehn umschaltbaren Klangerzeugungen, USB-Audio, USB-MIDI und Weboberfläche über WLAN.
 Was sich wann geändert hat, steht im `CHANGELOG.de.md`; was noch geplant ist, in der `ROADMAP.de.md`. Technische Details

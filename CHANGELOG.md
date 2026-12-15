@@ -8,7 +8,7 @@ The current version number is in the file `VERSION`. It is built into the firmwa
 Scheme: **major.minor.patch**. New features increase the middle number, pure bug fixes the last one.
 The major number stays 0 until the hardware (panel, enclosure) is fully built and tested.
 
-## 0.24.0 – 2026-12-15
+## 0.25.0 – 2026-12-15
 - **New demo songs:** three of the four demo songs replaced by more progressive pieces: "Night Circuit" (Berlin School, 120 BPM: interlocking sequencer lines on Poly VA that are transposed in parallel, String Machine pads, a Mono 3-OSC solo with glide, long filter sweeps), "Mandala" (progressive Goa, 138 BPM: rolling offbeat bass, phrygian 16th lines, breakdown with pads and theme) and "Basalt Echo" (electro-dub, 116 BPM: broken electro beat with a deep, long bass drum, offbeat chord stabs with dub echo and echo throws, FM piano interlude). "Glass Garden" (ambient) stays.
 - **Less reverb:** all demo songs use much less reverb (at most 14 % instead of up to 45 %); space now comes mostly from the delay.
 
