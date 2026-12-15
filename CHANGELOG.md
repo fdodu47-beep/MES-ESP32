@@ -13,6 +13,7 @@ The major number stays 0 until the hardware (panel, enclosure) is fully built an
 - **Download the output:** with "Record the output" the synth sends what it plays over Wi-Fi to the browser tab; at the end there is a WAV file (48 kHz, 16 bit, stereo, lossless) and a compressed file (Opus/WebM, or AAC/M4A in Safari) to download. Optionally "Listen in the browser" (also without a USB audio connection) and "Transfer sparingly" (IMA ADPCM, a quarter of the Wi-Fi data) for a weak Wi-Fi connection. Needs PSRAM.
 - The web preview without a device plays the demo songs too (real code as WebAssembly), including the download.
 - PC test `test/demo_test.c`: plays all songs as on the device and checks length, notes, level, valid output and that the previous sound is restored.
+- This release also contains version 0.22.0 (effects on the second core), which was not released on its own. The dry audio block on the device now only reserves 48 frames (4 KB less internal RAM).
 
 ## 0.22.0 – 2026-12-15
 - **Both processor cores:** sound generation now runs on two cores. Core 1 handles events, sequencer and engines; core 0 computes chorus, delay, reverb and output of the previous block at the same time. This takes the effects off the audio core (the reverb alone was about 13 % on the S3). Output is 1 ms later in exchange; the sound is otherwise bit-identical.
