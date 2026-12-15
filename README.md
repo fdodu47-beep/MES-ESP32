@@ -109,6 +109,7 @@ The two ports have different jobs:
 | [docs/MIDI.md](docs/MIDI.md) | MIDI in/out as DIN or TRS (3.3 V) |
 | [docs/CV-GATE.md](docs/CV-GATE.md) | CV/gate module: 4 CV out, 4 gate out, 2 CV in, 2 gate in |
 | [docs/AUDIO-EXTENSION.md](docs/AUDIO-EXTENSION.md) | Line out and line in for MES pro (ESP32-P4) |
+| [docs/RACK.md](docs/RACK.md) | Concept: modular box with plug-in ESP32 compute cards (not planned yet) |
 | [docs/ESP32-P4.md](docs/ESP32-P4.md) | MES on the Waveshare ESP32-P4 4.3" touch board (flashing, testing) |
 | [docs/SHOPPING.md](docs/SHOPPING.md) | Shopping list |
 
