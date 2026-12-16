@@ -9,6 +9,10 @@ Scheme: **major.minor.patch**. New features increase the middle number, pure bug
 The major number stays 0 until the hardware (panel, enclosure) is fully built and tested.
 
 ## Unreleased
+- **Flat minimal case for the MES pro:** `case/mes_pro.scad` for the Waveshare ESP32-P4 4.3" board, outside
+  120.4 × 72.8 × 16.7 mm: front frame and screwed lid, openings for USB-C, TF card, 40-pin header, microphones and vents,
+  RESET/BOOT/POWER through flexible tabs. STLs in `case/stl/MES-pro-*.stl`, ready 3MF `case/3mf/MES-pro-3colour.3mf`.
+  Measure `stack` (front of glass to back of board) before printing.
 - **Mini case as a ready 3MF for the AMS:** The mini case now fits ESP32-S3 boards of 28 × 63 mm (pin rows 25.4 mm apart), outside
   33.5 × 69 × 19 mm. `case/3mf/MES-mini-3colour.3mf` holds the bottom, the lid and the
   inlays as one object with the filaments already assigned (1 = black, 2 = white, 3 = orange, all PETG). The file is a complete
