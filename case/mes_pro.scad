@@ -12,7 +12,7 @@
 //
 // Coordinates follow the board drawing seen from the BACK: x from the board edge with the USB-C ports,
 // y from the edge with the 40-pin header; z = 0 is the front face of the case.
-// Board data: Waveshare outline drawing (PCB 102.5 x 60, glass 114.4 x 66.8). MEASURE `stack` and `so_h`!
+// Board data: Waveshare outline drawing (PCB 102.5 x 60, glass 114.4 x 66.8). Measured on the real board: stack 7.1, standoffs 3.8 mm, M2.5.
 
 part = "assembly";
 
@@ -21,8 +21,9 @@ pcb_l = 102.5;  pcb_w = 60;  pcb_t = 1.6;
 glass_l = 114.4; glass_w = 66.8;
 glass_x0 = -3.6;          // glass edge beyond the USB side of the board (drawing: about 3.0 to 4.2)
 glass_y0 = -3.4;          // glass centred across the board
-stack  = 10.0;            // front of the glass to the back (component side) of the board – MEASURE
-so_h   = 5.0;             // height of the threaded standoffs on the back of the board – MEASURE
+stack  = 7.1;             // front of the glass to the back (component side) of the board (measured)
+so_h   = 3.8;             // height of the threaded standoffs on the back of the board (measured, M2.5)
+clear  = 5.5;             // free height above the board under the lid (USB-C, connectors, inductors)
 holes  = [[5.25, 5], [96.9, 5], [5.25, 55], [96.9, 55]];   // board mounting holes = standoffs
 
 /* [Case] */
@@ -35,7 +36,7 @@ R   = 3;      // outer corner radius
 preload = 0.2;  // walls this much higher than the standoffs: the screws pull the frame tight
 
 /* [Screws into the standoffs] */
-scr_d = 2.9;  csk_d = 5.4;   // M2.5 countersunk (ISO 10642), e.g. M2.5 x 6; for M3: 3.4 / 6.4
+scr_d = 2.9;  csk_d = 5.4;   // M2.5 countersunk (ISO 10642), M2.5 x 8 (lid + spacer + ~4 mm in the standoff); for M3: 3.4 / 6.4
 
 include <doeklong_logo.scad>
 
@@ -44,7 +45,8 @@ px0 = glass_x0 - c;  px1 = glass_x0 + glass_l + c;      // pocket (inner size)
 py0 = glass_y0 - c;  py1 = glass_y0 + glass_w + c;
 ox0 = px0 - t; ox1 = px1 + t; oy0 = py0 - t; oy1 = py1 + t;
 z_pcb = lip + stack;              // back of the board
-z_so  = z_pcb + so_h;             // top of the standoffs = underside of the lid
+spacer = max(0, clear - so_h);   // spacers on the lid that stand on the standoffs
+z_so  = z_pcb + so_h + spacer;    // underside of the lid
 z_l   = z_so + preload;           // top of the walls
 H     = z_so + lid;               // total height (lid in place)
 
@@ -76,8 +78,11 @@ module frame() difference() {
     translate([0, 0, lip - 0.2]) linear_extrude(0.4) rbox(wx0, wy0, wx1, wy1, 1);
   }
   // USB-C, side wall at x = px0
-  for (y = usb_y) translate([ox0 - 1, y, z_pcb + 1.65]) rotate([0, 90, 0])
-    linear_extrude(t + 2) offset(r = 2) offset(delta = -2) square([usb_h, usb_w], center = true);
+  // (open to the top, the lid closes them)
+  for (y = usb_y) hull() {
+    for (s = [-1, 1]) translate([ox0 - 1, y + s * (usb_w/2 - 2), z_pcb + 1.65 - usb_h/2 + 2]) rotate([0, 90, 0]) cylinder(r = 2, h = t + 2);
+    translate([ox0 - 1, y - usb_w/2, z_l]) cube([t + 2, usb_w, 1]);
+  }
   // TF card, top wall
   translate([tf_x - tf_w/2, py1 - 1, z_pcb - 0.4]) cube([tf_w, t + 2, 3.4]);
   // button holes with a funnel outside (paper clip)
@@ -126,7 +131,9 @@ module lid_body() difference() {
     translate([0, 0, z_l]) linear_extrude(lid - preload) rbox(ox0, oy0, ox1, oy1, R);
     translate([0, 0, z_so]) linear_extrude(lid) rbox(px0 + cl, py0 + cl, px1 - cl, py1 - cl, 0.5);
     corner_keys();
+    for (h = holes) translate([h[0], h[1], z_so - spacer]) cylinder(d = 5.5, h = spacer + 0.01);
   }
+  for (h = holes) translate([h[0], h[1], z_so - spacer - 1]) cylinder(d = scr_d, h = spacer + 1.1);
   for (h = holes) translate([h[0], h[1], z_so - 1]) {
     cylinder(d = scr_d, h = lid + 2);
     translate([0, 0, 1 + lid - (csk_d - scr_d)/2]) cylinder(d1 = scr_d, d2 = csk_d, h = (csk_d - scr_d)/2 + 0.01);
@@ -163,4 +170,5 @@ else {
   %translate([glass_x0, glass_y0, lip]) cube([glass_l, glass_w, stack - pcb_t]);
   %translate([0, 0, z_pcb - pcb_t]) cube([pcb_l, pcb_w, pcb_t]);
   %for (h = holes) translate([h[0], h[1], z_pcb]) cylinder(d = 4.5, h = so_h);
+  %translate([hdr_c[0] - 25.4, hdr_c[1] - 2.54, z_pcb]) cube([50.8, 5.08, 8.5]);
 }
