@@ -15,8 +15,8 @@ Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die 
   RESET/BOOT/POWER über kleine Löcher, weiße Beschriftung USB, UART, SD, RST, BOOT, PWR vorn. STLs in
   `case/stl/MES-pro-*.stl`, fertige 3MF `case/3mf/MES-pro-3colour.3mf`. Vor dem Druck `stack` (Glasvorderseite bis
   Board-Rückseite) und `so_h` (Bolzen) messen.
-- **Mini-Gehäuse als fertige 3MF fürs AMS:** Das Mini-Gehäuse passt jetzt für ESP32-S3-Boards mit 28 × 63 mm (Stiftleisten 25,4 mm
-  auseinander), außen 33,5 × 69 × 19 mm. `case/3mf/MES-mini-3colour.3mf` enthält Unterteil, Deckel und die
+- **Mini-Gehäuse als fertige 3MF fürs AMS:** Das Mini-Gehäuse passt jetzt für ESP32-S3-Boards mit 28 × 63,3 mm (Stiftleisten 25,4 mm
+  auseinander), außen 33,5 × 69,4 × 19 mm. `case/3mf/MES-mini-3colour.3mf` enthält Unterteil, Deckel und die
   Einlagen als ein Objekt, die Filamente sind schon zugeordnet (1 = schwarz, 2 = weiß, 3 = orange, alle PETG). Die Datei ist ein komplettes
   Projekt für den P1S; ohne Filamentliste legte Bambu Studio sonst alle Teile auf Filament 1. Erzeugt von
   `tools/gen_3mf.py`; der Workflow „Case STL“ baut die Datei nach jeder Änderung an den `.scad`-Dateien neu.
