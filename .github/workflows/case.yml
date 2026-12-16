@@ -5,6 +5,8 @@ on:
     paths:
       - 'case/*.scad'
       - '.github/workflows/case.yml'
+      - 'tools/gen_3mf.py'
+      - 'tools/bambu_p1s_petg.json'
   workflow_dispatch:
 
 permissions:
@@ -31,10 +33,12 @@ jobs:
             test -s "case/stl/MES-mini-$n.stl"
           done
           rm -f case/stl/*.log
+      - name: 3MF bauen (mehrfarbig, Filamente zugeordnet)
+        run: python3 tools/gen_3mf.py
       - name: STL einchecken
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add case/stl
+          git add case/stl case/3mf
           git diff --cached --quiet || git commit -m "case: STL aus mes_case.scad gerendert [skip ci]"
           git push

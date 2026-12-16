@@ -169,14 +169,15 @@ Alternative: a **3D-printed console enclosure** of about 180 × 95 mm, 32 mm hig
 
 Ready-to-print files are in `case/stl/`, the parametric model in `case/mes_case.scad` (OpenSCAD). When the
 dimensions in the `.scad` file change, GitHub re-renders the STL files automatically (workflow "Case STL", no
-firmware build).
+firmware build), and `tools/gen_3mf.py` builds the multi-colour 3MF from them (printer, process and filament settings in `tools/bambu_p1s_petg.json`, made by `tools/gen_bambu_profile.py` from the system profiles).
 
 | File | Part | Printing |
 |---|---|---|
 | `MES-case-tray.stl` | bottom 156 × 94 mm, flat, height with panel 36 mm | upright, no supports |
 | `MES-case-panel.stl` | top panel with display window and 8Encoder cut-out | face down, no supports |
 | `MES-case-holders.stl` | holder bars: 2 × 8Encoder, 1 × display | flat |
-| `MES-mini-all-black.stl` + `-white.stl` + `-orange.stl` (or `MES-mini-base.stl` + `MES-mini-lid-black/-white/-orange.stl`) | **mini case** 31 × 69 × 19 mm for the bare DevKitC (no display, no encoders), sliding lid without screws; **three colours:** black case, white lettering and logo square, orange bottom bar (inlays 0.6 mm deep in the lid) | bottom upright, lid flat. Load the three files of a set **together** and answer "load as a single object with multiple parts" with yes, then give each part its filament (AMS) |
+| `MES-mini-all-black.stl` + `-white.stl` + `-orange.stl` (or `MES-mini-base.stl` + `MES-mini-lid-black/-white/-orange.stl`) | **mini case** 33.5 × 69.4 × 19 mm for an ESP32-S3 board of 28 × 63.3 mm (no display, no encoders), sliding lid without screws; **three colours:** black case, white lettering and logo square, orange bottom bar (inlays 0.6 mm deep in the lid) | bottom upright, lid flat. Load the three files of a set **together** and answer "load as a single object with multiple parts" with yes, then give each part its filament (AMS) |
+| **`case/3mf/MES-mini-3colour.3mf`** | **mini case, ready for AMS:** a complete project for the P1S (0.4 mm nozzle, 0.20 mm Standard) with the same three parts as one object and three PETG filaments already assigned (1 = black, 2 = white, 3 = orange) | open in Bambu Studio as a project, check that the objects list shows filaments 1, 2 and 3, map the filaments to your AMS slots when sending the print |
 | `MES-case-all.stl` | all parts together, laid out (156 × 252 mm) | one build plate (A1/P1S/P2S), PETG/PLA |
 
 Material PETG or PLA (ASA on an enclosed printer), 0.2 mm layers, 3–4 walls, 15–20 % infill. The engraving "MES"

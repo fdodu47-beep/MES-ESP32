@@ -9,12 +9,12 @@
 
 part = "assembly";
 
-/* [Board, ESP32-S3-DevKitC-1: 62.74 x 25.4 mm] */
-pcb_l = 62.74;  pcb_w = 25.4;  pcb_t = 1.6;
-row   = 22.86;          // distance between the two pin rows
+/* [Board, ESP32-S3 N16R8 board with two USB-C: 63.3 x 28 mm (maker), 28.1 measured] */
+pcb_l = 63.3;   pcb_w = 28.1;  pcb_t = 1.6;
+row   = 25.4;           // distance between the two pin rows (centre to centre)
 hdr_h = 2.5;            // plastic of the pin header below the board
 pin_h = 6.5;            // free height for the pins below the plastic
-top_h = 4.7;            // tallest part on top of the board (buttons, USB-C, module) + air
+top_h = 4.0;            // tallest part on top of the board (module, USB-C, ~3.5 mm) + air; whole module with pins 12.5 mm
 
 /* [Case] */
 t   = 2.4;   // side walls

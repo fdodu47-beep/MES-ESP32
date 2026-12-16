@@ -168,14 +168,16 @@ Alternative: ein **3D-gedrucktes Pultgehäuse** von ca. 180 × 95 mm, vorne 32 m
 ### 3D-Druck-Gehäuse (STL)
 
 Fertige Druckdateien liegen in `case/stl/`, das parametrische Modell in `case/mes_case.scad` (OpenSCAD). Ändert man
-die Maße in der `.scad`-Datei, rendert GitHub die STL-Dateien automatisch neu (Workflow „Case STL“, ohne Firmware-Build).
+die Maße in der `.scad`-Datei, rendert GitHub die STL-Dateien automatisch neu (Workflow „Case STL“, ohne Firmware-Build), und
+`tools/gen_3mf.py` baut daraus die mehrfarbige 3MF-Datei (Drucker-, Prozess- und Filamentwerte in `tools/bambu_p1s_petg.json`, erzeugt von `tools/gen_bambu_profile.py` aus den Systemprofilen).
 
 | Datei | Teil | Druck |
 |---|---|---|
 | `MES-case-tray.stl` | Unterteil 156 × 94 mm, flach, Höhe mit Deckplatte 36 mm | aufrecht, ohne Stützen |
 | `MES-case-panel.stl` | Deckplatte mit Display-Fenster und 8Encoder-Ausschnitt | mit der Sichtseite nach unten, ohne Stützen |
 | `MES-case-holders.stl` | Halteleisten: 2 × 8Encoder, 1 × Display | flach |
-| `MES-mini-all-black.stl` + `-white.stl` + `-orange.stl` (oder `MES-mini-base.stl` + `MES-mini-lid-black/-white/-orange.stl`) | **Mini-Gehäuse** 31 × 69 × 19 mm nur für den DevKitC (ohne Display und Regler), Schiebedeckel ohne Schrauben; **dreifarbig:** Gehäuse schwarz, Schrift und Logo-Quadrat weiß, unterster Balken orange (0,6 mm tiefe Einlagen im Deckel) | Unterteil aufrecht, Deckel flach. Die drei Dateien eines Satzes **zusammen** laden, „als ein Objekt mit mehreren Teilen laden“ mit Ja beantworten und jedem Teil sein Filament zuweisen (AMS) |
+| `MES-mini-all-black.stl` + `-white.stl` + `-orange.stl` (oder `MES-mini-base.stl` + `MES-mini-lid-black/-white/-orange.stl`) | **Mini-Gehäuse** 33,5 × 69,4 × 19 mm für ein ESP32-S3-Board mit 28 × 63,3 mm (ohne Display und Regler), Schiebedeckel ohne Schrauben; **dreifarbig:** Gehäuse schwarz, Schrift und Logo-Quadrat weiß, unterster Balken orange (0,6 mm tiefe Einlagen im Deckel) | Unterteil aufrecht, Deckel flach. Die drei Dateien eines Satzes **zusammen** laden, „als ein Objekt mit mehreren Teilen laden“ mit Ja beantworten und jedem Teil sein Filament zuweisen (AMS) |
+| **`case/3mf/MES-mini-3colour.3mf`** | **Mini-Gehäuse, fertig fürs AMS:** komplettes Projekt für den P1S (Düse 0,4 mm, 0,20 mm Standard) mit denselben drei Teilen als ein Objekt und drei schon zugeordneten PETG-Filamenten (1 = schwarz, 2 = weiß, 3 = orange) | in Bambu Studio als Projekt öffnen, in der Objektliste prüfen, dass die Teile Filament 1, 2 und 3 haben, beim Senden die Filamente den AMS-Fächern zuordnen |
 | `MES-case-all.stl` | alle Teile zusammen, fertig angeordnet (156 × 252 mm) | eine Druckplatte (A1/P1S/P2S), PETG/PLA |
 
 Material PETG oder PLA (ASA mit geschlossenem Drucker), 0,2 mm Schicht, 3–4 Wandlinien, 15–20 % Füllung. Die
