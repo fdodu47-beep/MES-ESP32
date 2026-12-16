@@ -9,8 +9,8 @@
 
 part = "assembly";
 
-/* [Board, ESP32-S3 N16R8 board with two USB-C: 63.0 x 28.1 mm (measured)] */
-pcb_l = 63.0;   pcb_w = 28.1;  pcb_t = 1.6;
+/* [Board, ESP32-S3 N16R8 board with two USB-C: 63.3 x 28 mm (maker), 28.1 measured] */
+pcb_l = 63.3;   pcb_w = 28.1;  pcb_t = 1.6;
 row   = 25.4;           // distance between the two pin rows (centre to centre)
 hdr_h = 2.5;            // plastic of the pin header below the board
 pin_h = 6.5;            // free height for the pins below the plastic
