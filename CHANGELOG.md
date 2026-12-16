@@ -10,8 +10,8 @@ The major number stays 0 until the hardware (panel, enclosure) is fully built an
 
 ## Unreleased
 - **Flat minimal case for the MES pro:** `case/mes_pro.scad` for the Waveshare ESP32-P4 4.3" board, outside
-  120.4 × 72.8 × 15.8 mm: front frame, lid screwed to the board's own threaded standoffs (clamps the frame between glass
-  and lid, no corner bosses in the way), openings for USB-C, TF card, 40-pin header, microphones and vents, RESET/BOOT/POWER
+  120.4 × 72.8 × 15.8 mm: front frame, lid screwed to the board's own threaded standoffs, frame screwed to blocks under the lid
+  from the sides (no corner bosses in the way), openings for USB-C, TF card, 40-pin header, microphones and vents, RESET/BOOT/POWER
   through small holes, white labels USB, UART, SD, RST, BOOT, PWR in the front. STLs in `case/stl/MES-pro-*.stl`, ready 3MF
   `case/3mf/MES-pro-3colour.3mf`. Dimensions measured on the board (glass to board back 7.1 mm, standoffs 3.8 mm, M2.5).
 - **Mini case as a ready 3MF for the AMS:** The mini case now fits ESP32-S3 boards of 28 × 63.3 mm (pin rows 25.4 mm apart), outside

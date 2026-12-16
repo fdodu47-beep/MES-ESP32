@@ -1,7 +1,8 @@
 // MES pro – flat minimal case for the Waveshare ESP32-P4-WIFI6-Touch-LCD-4.3 – DoeKlong
 // A front frame holds the cover glass by its edge. The board (glass first) drops into the frame from the back with
-// nothing in the way; the flat lid lies on the four threaded standoffs that are already on the board and is screwed
-// to them with four countersunk screws. That pulls the glass against the frame, so the frame needs no screws of its own.
+// nothing in the way. The flat lid is screwed to the four threaded standoffs that are already on the board (M2.5 x 8 from
+// the back). Four blocks under the lid drop into the corners of the frame; four M2.5 x 6 pan head screws through the short side walls
+// into these blocks hold the frame on the lid, so the frame cannot come off the front. Glass, board, lid and frame are one block.
 // Openings: 2 x USB-C (side), TF card and three holes for RESET / BOOT / POWER (top, press with a paper clip),
 // 40-pin header in the lid (for the ribbon cable), microphones, vent slots over the P4 module.
 // Labels "USB", "UART", "SD", "RST", "BOOT", "PWR" are white inlays in the front of the frame (first layers).
@@ -33,7 +34,7 @@ over = 1.5;   // frame covers the glass edge (the display starts ~4.9 mm inside 
 c   = 0.6;    // clearance around the glass
 lid = 2.0;    // lid thickness
 R   = 3;      // outer corner radius
-preload = 0.2;  // walls this much higher than the standoffs: the screws pull the frame tight
+wall_gap = 0.15; // walls this much lower than the lid: the lid always rests on the standoffs, never on the walls
 
 /* [Screws into the standoffs] */
 scr_d = 2.9;  csk_d = 5.4;   // M2.5 countersunk (ISO 10642), M2.5 x 8 (lid + spacer + ~4 mm in the standoff); for M3: 3.4 / 6.4
@@ -47,7 +48,7 @@ ox0 = px0 - t; ox1 = px1 + t; oy0 = py0 - t; oy1 = py1 + t;
 z_pcb = lip + stack;              // back of the board
 spacer = max(0, clear - so_h);   // spacers on the lid that stand on the standoffs
 z_so  = z_pcb + so_h + spacer;    // underside of the lid
-z_l   = z_so + preload;           // top of the walls
+z_l   = z_so - wall_gap;          // top of the walls
 H     = z_so + lid;               // total height (lid in place)
 
 module rbox(x0, y0, x1, y1, r) translate([x0, y0]) offset(r = r) offset(delta = -r) square([x1 - x0, y1 - y0]);
@@ -83,6 +84,9 @@ module frame() difference() {
     for (s = [-1, 1]) translate([ox0 - 1, y + s * (usb_w/2 - 2), z_pcb + 1.65 - usb_h/2 + 2]) rotate([0, 90, 0]) cylinder(r = 2, h = t + 2);
     translate([ox0 - 1, y - usb_w/2, z_l]) cube([t + 2, usb_w, 1]);
   }
+  // side screws into the lid's corner blocks (countersunk outside)
+  for (b = blk_c) translate([b[2] ? ox1 + 0.01 : ox0 - 0.01, b[1], side_z]) rotate([0, b[2] ? -90 : 90, 0])
+    cylinder(d = side_d, h = t + 1);
   // TF card, top wall
   translate([tf_x - tf_w/2, py1 - 1, z_pcb - 0.4]) cube([tf_w, t + 2, 3.4]);
   // button holes with a funnel outside (paper clip)
@@ -116,23 +120,19 @@ module lid_art(c = "both") {
   if (c != "white") translate([6, 46]) doeklong_logo_accent(62);
 }
 
-// lid in assembly position (z_so .. H); small corner pieces inside the walls keep it centred
-cl = 0.3; cw = 1.2; cleg = 8; ch = 2;
-module corner_keys() for (sx = [0, 1], sy = [0, 1]) {
-  x = sx ? px1 - cl : px0 + cl;  y = sy ? py1 - cl : py0 + cl;
-  dx = sx ? -1 : 1;  dy = sy ? -1 : 1;
-  translate([0, 0, z_l - ch]) linear_extrude(ch + 0.01) {
-    translate([min(x, x + dx * cleg), min(y, y + dy * cw)]) square([cleg, cw]);
-    translate([min(x, x + dx * cw), min(y, y + dy * cleg)]) square([cw, cleg]);
-  }
-}
+// lid in assembly position (z_so .. H). Corner blocks drop into the frame and take the side screws.
+cl = 0.3; blk = 6; blk_h = 4;
+blk_c = [for (sx = [0, 1], sy = [0, 1]) [sx ? px1 - cl - blk/2 : px0 + cl + blk/2, sy ? py1 - cl - blk/2 : py0 + cl + blk/2, sx]];
+side_d = 2.9;                    // M2.5 x 6 pan or cheese head through the wall
+side_hole = 2.2;                 // core hole in the block (screw cuts its thread in PETG)
+side_z = z_so - blk_h/2;
 module lid_body() difference() {
   union() {
-    translate([0, 0, z_l]) linear_extrude(lid - preload) rbox(ox0, oy0, ox1, oy1, R);
-    translate([0, 0, z_so]) linear_extrude(lid) rbox(px0 + cl, py0 + cl, px1 - cl, py1 - cl, 0.5);
-    corner_keys();
+    translate([0, 0, z_so]) linear_extrude(lid) rbox(ox0, oy0, ox1, oy1, R);
+    for (b = blk_c) translate([b[0] - blk/2, b[1] - blk/2, z_so - blk_h]) cube([blk, blk, blk_h + 0.01]);
     for (h = holes) translate([h[0], h[1], z_so - spacer]) cylinder(d = 5.5, h = spacer + 0.01);
   }
+  for (b = blk_c) translate([b[2] ? px1 + 1 : px0 - 1, b[1], side_z]) rotate([0, b[2] ? -90 : 90, 0]) cylinder(d = side_hole, h = blk + 1);
   for (h = holes) translate([h[0], h[1], z_so - spacer - 1]) cylinder(d = scr_d, h = spacer + 1.1);
   for (h = holes) translate([h[0], h[1], z_so - 1]) {
     cylinder(d = scr_d, h = lid + 2);
