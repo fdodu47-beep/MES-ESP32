@@ -3,6 +3,7 @@
 //  - tray: walls and floor, printed upright. Left wall: openings for the two USB-C ports of the board
 //    (engraved "USB" / "UART"). Rear wall: MIDI IN/OUT and AUDIO IN/OUT (3.5 mm jacks with M6 thread),
 //    optional opening for an RJ45 socket (link to a Eurorack CV/Gate module, cv_link = true).
+//    Four hollow columns: the panel is screwed from below through the floor (4 x M3 x 8), no screws on top.
 //  - panel: top plate, printed face down. Display window (glass flush with the top), 8Encoder cut-out,
 //    white lettering and logo, orange logo bar (inlays 0.6 mm deep, in the first layers).
 //  - bars: 2 for the 8Encoder (as in mes_case.scad), 2 for the display. The display bars are screwed to four
@@ -31,7 +32,9 @@ gap = 0.3;    // clearance for cut-outs
 
 /* [Inserts and screws] */
 ins_d = 3.5;  ins_h = 6.5;   // M3 heat-set inserts, 4 mm outer diameter
-m3_d  = 3.4;  csk_d = 6.6;   // M3 clearance, countersink of M3 countersunk screws
+m3_d  = 3.4;                 // M3 clearance
+tube_d = 11; bore_d = 7.5;   // hollow columns in the tray: the panel is screwed from below through them
+boss_h = 8;  plate = 3;      // boss under the panel (insert), screw plate at the top of each column
 m25_d = 2.9;                 // M2.5 clearance (bars to the board standoffs)
 
 /* [8Encoder 128 x 24, unit sits flush in the panel] */
@@ -73,9 +76,12 @@ Hw = Hf - T / cos(a);                  // panel underside at the front
 function zp(y) = Hw + y * tan(a);
 function pu(y) = y / cos(a);
 lab = "Liberation Sans:style=Bold";
-col = 9;
-// panel screws: front corners, rear right corner, rear middle (the display takes the rear left corner)
-screws = [[t + col/2, t + col/2], [W - t - col/2, t + col/2], [W - t - col/2, D - t - col/2], [57, D - t - col/2]];
+// panel screws, all from below (nothing visible on top): front corners, rear right corner, rear middle
+// (the rear left corner holds the display post)
+cp = t + 5;
+screws = [[cp, cp], [W - cp, cp], [W - cp, D - cp], [57, D - cp]];
+function zc(s) = zp(s[1]) - boss_h;    // top of a column = bottom of its boss (horizontal)
+module inv() rotate([-a, 0, 0]) translate([0, 0, -Hw]) children();   // tray -> panel frame
 
 module rr(x0, y0, w, d, r) translate([x0, y0]) offset(r = r) offset(delta = -r) square([w, d]);
 module on_panel() translate([0, 0, Hw]) rotate([a, 0, 0]) children();
@@ -98,11 +104,14 @@ module tray() difference() {
         linear_extrude(Hf + D) rr(0, 0, W, D, R);
         translate([0, 0, f]) linear_extrude(Hf + D) rr(t, t, W - 2*t, D - 2*t, max(R - t, 0.6));
       }
-      for (s = screws) translate([s[0] - col/2, s[1] - col/2, 0]) cube([col, col, Hf + D]);
+      for (s = screws) translate([s[0], s[1], 0]) cylinder(d = tube_d, h = zc(s));
     }
     below_panel();
   }
-  for (s = screws) translate([s[0], s[1], zp(s[1])]) rotate([a, 0, 0]) translate([0, 0, -ins_h]) cylinder(d = ins_d, h = ins_h + 1);
+  for (s = screws) translate([s[0], s[1], 0]) {
+    translate([0, 0, -1]) cylinder(d = bore_d, h = zc(s) - plate + 1);       // screwdriver from below
+    translate([0, 0, -1]) cylinder(d = m3_d, h = zc(s) + 2);
+  }
   // USB-C in the left wall, labels below
   for (i = [0 : 1]) {
     on_panel() translate([-1, bu(usb_y[i]), usb_z]) rotate([0, 90, 0])
@@ -155,6 +164,11 @@ module panel() difference() {
         translate([-8, -1, 0]) cube([16, 2, 6]);
       translate([enc_x + sx * 40, enc_u + sy * (enc_d/2 + 4.8), 0]) post(enc_post_h);
     }
+    // bosses for the screws from below (vertical, flat bottom on the column)
+    intersection() {
+      for (s = screws) inv() translate([s[0], s[1], zc(s)]) cylinder(d = 7, h = boss_h + 4);
+      translate([-1, -1, -40]) cube([W + 2, L + 2, 40.5]);
+    }
     // display: four posts beyond the glass, the bars hang the board from them
     for (x = dbar_x) for (u = dpost_u) translate([x, u, 0]) post(-z_so);
   }
@@ -162,10 +176,7 @@ module panel() difference() {
   // display window, glass flush with the top, small bevel
   translate([0, 0, -1]) linear_extrude(T + 2) rr(gx0 - c, win_u0, glass_l + 2*c, glass_w + 2*c, 1);
   translate([0, 0, T - 0.5]) linear_extrude(1) offset(delta = 0.5) rr(gx0 - c, win_u0, glass_l + 2*c, glass_w + 2*c, 1);
-  for (s = screws) translate([s[0], pu(s[1]), 0]) {
-    translate([0, 0, -1]) cylinder(d = m3_d, h = T + 2);
-    translate([0, 0, T - csk_d/2 + m3_d/2 - 0.01]) cylinder(d1 = m3_d, d2 = csk_d, h = csk_d/2 - m3_d/2 + 0.02);
-  }
+  for (s = screws) inv() translate([s[0], s[1], zc(s) - 0.01]) cylinder(d = ins_d, h = ins_h);
   translate([0, 0, T - inlay]) linear_extrude(1) art("both");
 }
 module panel_inlay(cc) translate([0, 0, T - inlay]) linear_extrude(inlay) art(cc);
