@@ -134,7 +134,7 @@ Die Firmware erkennt beim Start, was angeschlossen ist. Pins, Displaygröße (24
 | Regler 8 drücken | Sequencer Start/Stop |
 | Kippschalter | Feineinstellung (10× feinere Schritte, Anzeige „FEIN“) |
 
-Beim Drehen zeigt das Display 2,5 Sekunden lang eine Großansicht: Bezeichnung, Wert in großer Schrift, dicker Balken und darunter alle 8 Regler als Säulen. Zeigt das Display dunkle Schrift auf hellem Grund, in der Weboberfläche unter „Arpeggiator & Spielhilfen“ „Display-Farben umkehren“ anhaken.
+Beim Drehen zeigt das Display 2,5 Sekunden lang eine Großansicht: Bezeichnung, Wert in großer Schrift, dicker Balken und darunter alle 8 Regler als Säulen. Zeigt das Display dunkle Schrift auf hellem Grund, in der Weboberfläche unter „Arpeggiator & Spielhilfen“ „Display-Farben umkehren“ anhaken. Steht das Bild auf dem Kopf, dort „Display um 180° drehen“ anhaken.
 
 Auf Seite 5 wählen Regler 1/2 Preset und Pattern aus der Bank der aktiven Engine (wird nach kurzer Pause geladen), 3–5 Tempo, Swing, Gate. Die LEDs leuchten in der Farbe der Seite, der gedrehte Regler heller, beim laufenden Sequencer wandert ein Lichtpunkt mit. Alle Änderungen erscheinen sofort auch in der Weboberfläche.
 

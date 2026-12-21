@@ -9,6 +9,10 @@ Schema: **Haupt.Neben.Korrektur**. Neue Funktionen erhöhen die mittlere Zahl, r
 Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die Hauptnummer 0.
 
 ## Unveröffentlicht
+- **Display um 180° drehen (MES pro und MES mini):** Neue Einstellung „Display um 180° drehen“ in der Weboberfläche
+  unter „Arpeggiator & Spielhilfen“, gespeichert im Gerät. Beim MES pro dreht sie Bild und Touch-Leiste mit (z. B. damit
+  die USB-Kabel oben herauskommen); die Drehung kostet keine zusätzliche Rechenzeit. Beim MES mini wirkt sie zusätzlich
+  zur menuconfig-Einstellung „Anzeige um 180° drehen“.
 - **Englische und deutsche Texte angeglichen:** Die englischen Dokumente entsprechen jetzt inhaltlich den deutschen
   (Änderungsprotokoll 0.10.0–0.12.0, README, INSTALL, FEATURES, BASEBOARD, MIDI, Einkaufsliste); die deutsche README
   nennt jetzt auch `POST /api/ota`. Versionsangaben in README, FEATURES und ROADMAP auf 0.26.0 gebracht.

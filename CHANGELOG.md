@@ -9,6 +9,10 @@ Scheme: **major.minor.patch**. New features increase the middle number, pure bug
 The major number stays 0 until the hardware (panel, enclosure) is fully built and tested.
 
 ## Unreleased
+- **Rotate display by 180° (MES pro and MES mini):** new setting "Rotate display by 180°" in the web interface under
+  "Arpeggiator & play aids", stored on the device. On the MES pro it rotates the image together with the touch bar (e.g. so
+  that the USB cables come out at the top); the rotation costs no extra processing time. On the MES mini it applies on top
+  of the menuconfig setting "rotate display by 180°".
 - **English and German texts aligned:** the English documents now match the German ones in content (changelog
   0.10.0–0.12.0, README, INSTALL, FEATURES, BASEBOARD, MIDI, shopping list); the German README now also mentions
   `POST /api/ota`. Version stamps in README, FEATURES and ROADMAP updated to 0.26.0.
