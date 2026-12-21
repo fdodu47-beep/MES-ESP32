@@ -1,0 +1,4 @@
+MES Testfirmware 0.26.0-test-1654 (kein Release)
+Branch: claude/project-thread-gguei6
+Commit: cd1cde8ec4fdc04377b2cadd8e0ba5b1fc320000
+Built: 2026-12-21 15:59 UTC
