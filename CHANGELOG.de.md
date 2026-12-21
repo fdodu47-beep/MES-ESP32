@@ -12,7 +12,7 @@ Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die 
 - **Flaches Minimalgehäuse für den MES pro:** `case/mes_pro.scad` für das Waveshare-Board ESP32-P4 4,3", außen
   121,2 × 73,6 × 15,3 mm: eine steife Schale mit 3-mm-Wänden, das Glas bündig im Rand, das Board von hinten an seine eigenen
   Gewindebolzen geschraubt (M2,5). Öffnungen für USB-C, TF-Karte, 40-polige Stiftleiste, Mikrofone und Lüftung,
-  RESET/BOOT/POWER über kleine Löcher, Beschriftung USB, UART, SD, RST, BOOT, PWR als Vertiefung in den Seitenwänden. STLs
+  RESET/BOOT/POWER über drei kleine Drucktasten, Beschriftung USB, UART, SD, RST, BOOT, PWR als Vertiefung in den Seitenwänden. STLs
   `case/stl/MES-pro-all-*.stl`, fertige 3MF `case/3mf/MES-pro-3colour.3mf`. Maße am Board gemessen (Glas bis
   Board-Rückseite 7,1 mm, Bolzen 3,8 mm).
 - **Mini-Gehäuse als fertige 3MF fürs AMS:** Das Mini-Gehäuse passt jetzt für ESP32-S3-Boards mit 28 × 63,3 mm (Stiftleisten 25,4 mm

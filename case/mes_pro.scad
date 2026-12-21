@@ -2,11 +2,12 @@
 // One rigid shell: 3 mm walls and a closed back. The board goes in from the front, glass up; the glass sits flush
 // with the rim (the rim stands 0.3 mm proud to protect the edge). Four M2.5 x 8 countersunk screws go from the back
 // through spacers into the threaded standoffs that are already on the board. No frame, no loose parts.
-// Openings: 2 x USB-C (side), TF card and three holes for RESET / BOOT / POWER (top, press with a paper clip),
+// Openings: 2 x USB-C (side), TF card and three push buttons for RESET / BOOT / POWER (top; separate small parts,
+// put them into the wall from the inside before the board goes in),
 // 40-pin header in the back (for the ribbon cable), microphones, vent slots over the P4 module.
 // Labels "USB", "UART", "SD", "RST", "BOOT", "PWR" are engraved in the side walls next to the openings (no colour change).
 // Colours: black shell, white lettering and logo square on the back, orange logo bar (inlays 0.6 mm deep).
-// Parts: part = "all" (black shell) | "all_white" | "all_orange" | "assembly"
+// Parts: part = "all" (black shell + 3 buttons) | "all_white" | "all_orange" | "shell" | "buttons" | "assembly"
 // "all*" are in print orientation (back on the bed) and share one origin.
 //
 // Coordinates follow the board drawing seen from the BACK: x from the board edge with the USB-C ports,
@@ -55,7 +56,13 @@ module rbox(x0, y0, x1, y1, r) translate([x0, y0]) offset(r = r) offset(delta = 
 usb_y = [21.4, 38.6];  usb_w = 12.5; usb_h = 7.0;   // USB-C plug overmold
 tf_x = 50.5;  tf_w = 17;                            // TF card (push-push), top edge (y = pcb_w)
 btn_x = [pcb_l - 23 - 2*8.35, pcb_l - 23 - 8.35, pcb_l - 23];   // RESET, BOOT, POWER (side buttons, top edge)
-btn_z = z_pcb + 1.5;  btn_d = 2.6;
+btn_z = z_pcb + 1.5;
+// push buttons: a cap through the wall and a thicker base inside that reaches the switch and stops the button
+cap_w = 5.0; cap_h = 3.2; cap_out = 0.6;     // cap size (along the wall x height) and how far it stands out
+base_w = 7.0; base_h = 5.0;
+btn_play = 0.6;                              // gap to the switch (the board must slide past when it goes in)
+btn_fit = 0.15;                              // clearance of the cap in the wall (snug, so the buttons stay in)
+base_t = py1 - pcb_w - btn_play;             // base thickness: inner wall face to just short of the switch
 mics = [[11.2, 2.2], [11.2, 57.8]];
 hdr_c = [58.67, 3.75]; hdr_open = [58, 10];          // 2 x 20 header, room for the ribbon plug
 vent_x = [52, 56, 60, 64, 68]; vent_y = [22, 38];
@@ -110,11 +117,9 @@ module shell() difference() {
     linear_extrude(t + 2) offset(r = 2) offset(delta = -2) square([usb_h, usb_w], center = true);
   // TF card, top wall
   translate([tf_x - tf_w/2, py1 - 1, z_pcb - 0.4]) cube([tf_w, t + 2, 3.4]);
-  // button holes with a funnel outside (paper clip)
-  for (x = btn_x) translate([x, oy1 + 0.01, btn_z]) rotate([90, 0, 0]) {
-    cylinder(d = btn_d, h = t + 2);
-    cylinder(d1 = btn_d + 2, d2 = btn_d, h = 1);
-  }
+  // button holes
+  for (x = btn_x) translate([x, py1 - 1, btn_z]) rotate([-90, 0, 0])
+    linear_extrude(t + 2) offset(r = 1) offset(delta = -1) square([cap_w + 2*btn_fit, cap_h + 2*btn_fit], center = true);
   // 40-pin header, microphones, vents
   translate([hdr_c[0], hdr_c[1], z_b - 1]) linear_extrude(back + 2)
     offset(r = 1) offset(delta = -1) square(hdr_open, center = true);
@@ -126,14 +131,29 @@ module shell() difference() {
 }
 module back_inlay(cc) translate([0, 0, H - inlay]) linear_extrude(inlay) back_art(cc);
 
+// one push button, base on the bed, cap pointing up (+z = outwards)
+module button() {
+  linear_extrude(base_t) offset(r = 1) offset(delta = -1) square([base_w, base_h], center = true);
+  translate([0, 0, base_t - 0.01]) hull() {
+    linear_extrude(t + cap_out - 0.4) offset(r = 1) offset(delta = -1) square([cap_w, cap_h], center = true);
+    linear_extrude(t + cap_out) offset(r = 0.6) offset(delta = -1) square([cap_w, cap_h], center = true);
+  }
+}
+module buttons_print() for (i = [0 : 2]) translate([20 + i * 10, oy1 + 8, 0]) button();
+// buttons in place (for the assembly view)
+module buttons_fitted() for (x = btn_x) translate([x, py1 - base_t, btn_z]) rotate([-90, 0, 0]) button();
+
 // print orientation: back on the bed
 module flip() translate([0, oy1 + oy0, H]) rotate([180, 0, 0]) children();
 
-if (part == "all") flip() shell();
+if (part == "all") { flip() shell(); buttons_print(); }
+else if (part == "shell") flip() shell();
+else if (part == "buttons") buttons_print();
 else if (part == "all_white") flip() back_inlay("white");
 else if (part == "all_orange") flip() back_inlay("orange");
 else {
   color([0.12, 0.12, 0.13]) shell();
+  color([0.3, 0.3, 0.32]) buttons_fitted();
   color("white") back_inlay("white");
   color([0.95, 0.55, 0.16]) back_inlay("orange");
   // glass, board, standoffs and header for reference
