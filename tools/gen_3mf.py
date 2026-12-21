@@ -26,7 +26,7 @@ SETS = [
         ("MES-mini-all-orange.stl", "logo bar orange",        3),
     ]),
     ("MES-pro-3colour.3mf", "MES pro case", ["#161616", "#FFFFFF", "#FF6A13"], [
-        ("MES-pro-all-black.stl",  "frame + lid black",      1),
+        ("MES-pro-all-black.stl",  "shell black",            1),
         ("MES-pro-all-white.stl",  "lettering + logo white", 2),
         ("MES-pro-all-orange.stl", "logo bar orange",        3),
     ]),
