@@ -42,6 +42,7 @@ enc_w = 128; enc_d = 24;
 enc_x = 76;                  // centre across (left end 12 mm from the edge, room for the Grove plug on the right)
 enc_u = 25;                  // centre along the slope
 enc_post_h = 18;             // holder posts under the panel (as mes_case.scad; foam pad evens out the height)
+enc_post_x = 30;             // posts at enc_x +- this (clear of the display posts)
 
 /* [Board + display] */
 glass_l = 114.4; glass_w = 66.8;
@@ -49,7 +50,8 @@ glass_x0 = -3.6; glass_y0 = -3.4;      // glass edge relative to the board (draw
 stack = 7.1;  so_h = 3.8;              // glass front -> board back, standoff height (measured)
 holes = [[5.25, 5], [96.9, 5], [5.25, 55], [96.9, 55]];
 c   = 0.4;                             // clearance around the glass
-gx0 = t + c;                           // glass left edge (USB side against the left wall)
+disp_shift = 10;                       // display moved away from the left wall (USB plugs reach in through short tunnels)
+gx0 = t + c + disp_shift;              // glass left edge (USB side towards the left wall)
 gu0 = 50;                              // glass front edge
 gu1 = gu0 + glass_w;                   // glass rear edge
 // board (seen from the back in the drawing) -> panel frame: USB edge left, 40-pin header at the rear
@@ -59,6 +61,7 @@ z_so  = T - stack - so_h;              // end of the standoffs (panel frame)
 bar_t = 4;                             // display bar thickness
 usb_y = [21.4, 38.6]; usb_w = 12.5; usb_h = 7.0;
 usb_z = T - stack - 1.65;              // centre of the USB-C ports (panel frame)
+tun_wall = 1.6;                        // wall of the USB tunnels
 
 /* [Rear wall] */
 jack_d = 6.2;                          // 3.5 mm panel jacks with M6 thread
@@ -105,6 +108,9 @@ module tray() difference() {
         translate([0, 0, f]) linear_extrude(Hf + D) rr(t, t, W - 2*t, D - 2*t, max(R - t, 0.6));
       }
       for (s = screws) translate([s[0], s[1], 0]) cylinder(d = tube_d, h = zc(s));
+      // USB tunnels from the left wall to just short of the board edge (guide the plugs)
+      if (disp_shift > 0) for (y = usb_y) on_panel() translate([t - 0.01, bu(y), usb_z]) rotate([0, 90, 0])
+        linear_extrude(bx(0) - 1.5 - t) offset(r = 2 + tun_wall) offset(delta = -2) square([usb_h, usb_w], center = true);
     }
     below_panel();
   }
@@ -115,7 +121,7 @@ module tray() difference() {
   // USB-C in the left wall, labels below
   for (i = [0 : 1]) {
     on_panel() translate([-1, bu(usb_y[i]), usb_z]) rotate([0, 90, 0])
-      linear_extrude(t + 2) offset(r = 2) offset(delta = -2) square([usb_h, usb_w], center = true);
+      linear_extrude(bx(0)) offset(r = 2) offset(delta = -2) square([usb_h, usb_w], center = true);
     p = to_tray([0, bu(usb_y[i]), usb_z]);
     multmatrix([[0, 0, 1, -0.01], [-1, 0, 0, p[1]], [0, 1, 0, p[2] - 8]]) linear_extrude(0.61)
       text(["USB", "UART"][i], size = 3.5, font = lab, halign = "center", valign = "center");
@@ -146,10 +152,10 @@ module post(h) difference() {
 
 // artwork on the top, c = "white" | "orange" | "both"
 module art(cc = "both") {
-  lx = 124; lu = 104; lw = 40;
+  lx = 131; lu = 104; lw = 34;
   if (cc != "orange") {
     translate([lx, lu]) doeklong_logo_light(lw);
-    translate([lx + lw/2, 84]) text("MES pro", size = 7, font = lab, halign = "center");
+    translate([lx + lw/2, 86]) text("MES pro", size = 5.5, font = lab, halign = "center");
   }
   if (cc != "white") translate([lx, lu]) doeklong_logo_accent(lw);
 }
@@ -162,7 +168,7 @@ module panel() difference() {
     for (sx = [-1, 1]) for (sy = [-1, 1]) {
       translate([enc_x + sx * (enc_w/2 + gap - 8), enc_u + sy * (enc_d/2 + gap + 1), -6 + 0.01])
         translate([-8, -1, 0]) cube([16, 2, 6]);
-      translate([enc_x + sx * 40, enc_u + sy * (enc_d/2 + 4.8), 0]) post(enc_post_h);
+      translate([enc_x + sx * enc_post_x, enc_u + sy * (enc_d/2 + 4.8), 0]) post(enc_post_h);
     }
     // bosses for the screws from below (vertical, flat bottom on the column)
     intersection() {
