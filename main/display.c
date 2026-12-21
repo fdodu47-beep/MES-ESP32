@@ -33,6 +33,19 @@ static bool on_done(esp_lcd_panel_io_handle_t io, esp_lcd_panel_io_event_data_t 
     return woken == pdTRUE;
 }
 
+/* Drehung per Hardware (Spiegeln in X und Y im ST7789); user = Einstellung aus der Weboberfläche */
+static void apply_rotation(bool user)
+{
+#if CONFIG_SYNTH_DISPLAY_ROTATE_180
+    bool rot = !user;
+#else
+    bool rot = user;
+#endif
+    esp_lcd_panel_mirror(s_panel, rot, rot);
+    /* ST7789 hat 320 Zeilen Speicher: bei 240x240 und 180° um 80 verschieben */
+    esp_lcd_panel_set_gap(s_panel, 0, rot ? 320 - H : 0);
+}
+
 esp_err_t display_init(gfx_t *fb)
 {
     /* Framebuffer bevorzugt im PSRAM */
@@ -87,13 +100,7 @@ esp_err_t display_init(gfx_t *fb)
 #else
     esp_lcd_panel_invert_color(s_panel, false);
 #endif
-#if CONFIG_SYNTH_DISPLAY_ROTATE_180
-    esp_lcd_panel_mirror(s_panel, true, true);
-    /* ST7789 hat 320 Zeilen Speicher: bei 240x240 und 180° um 80 verschieben */
-    esp_lcd_panel_set_gap(s_panel, 0, 320 - H);
-#else
-    esp_lcd_panel_set_gap(s_panel, 0, 0);
-#endif
+    apply_rotation(false);
     esp_lcd_panel_disp_on_off(s_panel, true);
     gpio_set_level(CONFIG_SYNTH_DISPLAY_BL, 1);
     s_ok = true;
@@ -126,8 +133,14 @@ void display_set_flip(bool flip)
 #endif
 }
 
+void display_set_rotate180(bool rot)
+{
+    if (s_ok) apply_rotation(rot);
+}
+
 #else  /* Display in menuconfig abgeschaltet */
 void display_set_flip(bool flip) { (void)flip; }
+void display_set_rotate180(bool rot) { (void)rot; }
 esp_err_t display_init(gfx_t *fb) { (void)fb; return ESP_ERR_NOT_SUPPORTED; }
 bool display_present(void) { return false; }
 esp_err_t display_flush(const gfx_t *fb) { (void)fb; return ESP_ERR_NOT_SUPPORTED; }

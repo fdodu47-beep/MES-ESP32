@@ -12,7 +12,7 @@ code base.
 | Sound generation, sequencer, presets, patterns | taken over unchanged from the S3 |
 | USB audio (48 kHz stereo) + USB MIDI | via the **"USB OTG"** port (high speed, one packet per millisecond as on the S3) – **test on the board** |
 | Wi-Fi, web interface, mes.local, update over Wi-Fi | via the ESP32-C6 on the board (esp_hosted, SDIO) – **test** |
-| Display | existing panel graphics at double size (480 × 640) in portrait |
+| Display | existing panel graphics at double size (480 × 640) in portrait, can be rotated by 180° in the web interface (touch rotates with it) |
 | Touch | bar at the bottom: 8 fields = 8 encoders (swipe = turn, tap = press), bar "FINE" = fine adjustment |
 | 8Encoder (optional) | on the pin header GPIO7 (SDA) / GPIO8 (SCL), shares the bus with the touch controller |
 | BOOT button | GPIO35 (test): short = next preset, 1–4 s = panic, > 5 s = reset Wi-Fi |

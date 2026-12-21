@@ -12,7 +12,7 @@ aus derselben Codebasis.
 | Klangerzeugung, Sequencer, Presets, Patterns | unverändert vom S3 übernommen |
 | USB-Audio (48 kHz Stereo) + USB-MIDI | über die Buchse **„USB OTG“** (High-Speed, ein Paket pro Millisekunde wie beim S3) – **auf dem Board testen** |
 | WLAN, Weboberfläche, mes.local, Update über WLAN | über den ESP32-C6 auf der Platine (esp_hosted, SDIO) – **testen** |
-| Display | bisherige Panel-Grafik doppelt so groß (480 × 640) im Hochformat |
+| Display | bisherige Panel-Grafik doppelt so groß (480 × 640) im Hochformat, in der Weboberfläche um 180° drehbar (Touch dreht mit) |
 | Touch | Leiste unten: 8 Felder = 8 Regler (wischen = drehen, tippen = drücken), Balken „FEIN“ = Feineinstellung |
 | 8Encoder (optional) | an der Stiftleiste GPIO7 (SDA) / GPIO8 (SCL), teilt sich den Bus mit dem Touch-Controller |
 | BOOT-Taste | GPIO35 (testen): kurz = nächstes Preset, 1–4 s = Panic, > 5 s = WLAN zurücksetzen |

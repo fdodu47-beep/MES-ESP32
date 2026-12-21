@@ -25,14 +25,15 @@ static bool       s_dirty, s_learn_dirty;
 static uint8_t    s_fx_off;          /* interne Effekte aus (eigener NVS-Eintrag, damit "cfg" gleich bleibt) */
 static uint8_t    s_rev_lite;        /* Hall „Sparsam“ (halbe Rate) */
 static uint8_t    s_vlimit;          /* Stimmenlimit, 0 = alle; 1–2 = Qualitätsstufe */
+static uint8_t    s_lcd_rot;         /* Display um 180° drehen (eigener NVS-Eintrag) */
 static uint32_t   s_dirty_ms;
 static char       s_msg[48];
-static void     (*s_lcd_hook)(bool);
+static void     (*s_lcd_hook)(bool, bool);
 
-void perf_set_lcd_hook(void (*fn)(bool flip))
+void perf_set_lcd_hook(void (*fn)(bool flip, bool rot180))
 {
     s_lcd_hook = fn;
-    if (fn) fn(s_cfg.lcd_flip != 0);
+    if (fn) fn(s_cfg.lcd_flip != 0, s_lcd_rot != 0);
 }
 
 static uint32_t now_ms(void) { return (uint32_t)(xTaskGetTickCount() * portTICK_PERIOD_MS); }
@@ -62,6 +63,7 @@ void perf_init(void)
         nvs_get_u8(h, "fxoff", &s_fx_off);
         nvs_get_u8(h, "revlite", &s_rev_lite);
         nvs_get_u8(h, "vlimit", &s_vlimit);
+        nvs_get_u8(h, "lcdrot", &s_lcd_rot);
         nvs_close(h);
     }
     s_cfg.magic = PERF_MAGIC;
@@ -107,7 +109,8 @@ bool perf_set(const char *k, float v)
     else if (!strcmp(k, "fxoff"))   { s_fx_off = i != 0; synth_set_fx_off(s_fx_off); }
     else if (!strcmp(k, "revlite")) { s_rev_lite = i != 0; synth_set_reverb_lite(s_rev_lite); }
     else if (!strcmp(k, "vlimit"))  { synth_set_voice_limit(i); s_vlimit = (uint8_t)synth_voice_limit(); }
-    else if (!strcmp(k, "lcdflip")) { s_cfg.lcd_flip = i != 0; if (s_lcd_hook) s_lcd_hook(s_cfg.lcd_flip); }
+    else if (!strcmp(k, "lcdflip")) { s_cfg.lcd_flip = i != 0; if (s_lcd_hook) s_lcd_hook(s_cfg.lcd_flip, s_lcd_rot); }
+    else if (!strcmp(k, "lcdrot"))  { s_lcd_rot = i != 0; if (s_lcd_hook) s_lcd_hook(s_cfg.lcd_flip, s_lcd_rot); }
     else if (!strcmp(k, "layerb")) {
         s_cfg.layer_b = (int16_t)(i >= 0 && i < PRESET_TOTAL ? i : -1);
         apply_layer_b();
@@ -136,10 +139,10 @@ size_t perf_json(char *b, size_t cap)
     size_t n = snprintf(b, cap,
         "{\"arp\":%d,\"arpmode\":%d,\"arprate\":%d,\"arpoct\":%d,\"arpgate\":%.2f,\"arplatch\":%d,"
         "\"layer\":%d,\"split\":%d,\"layeroct\":%d,\"layerlvl\":%.2f,\"layerb\":%d,\"layerbname\":\"%s\",\"layereng\":%d,"
-        "\"midiout\":%d,\"lcdflip\":%d,\"fxoff\":%d,\"revlite\":%d,\"vlimit\":%d,\"learnarm\":%d,\"learn\":[",
+        "\"midiout\":%d,\"lcdflip\":%d,\"lcdrot\":%d,\"fxoff\":%d,\"revlite\":%d,\"vlimit\":%d,\"learnarm\":%d,\"learn\":[",
         p->arp_on, p->arp_mode, p->arp_rate, p->arp_oct, (double)p->arp_gate, p->arp_latch,
         p->layer_mode, p->split, p->layer_oct, (double)p->layer_level, s_cfg.layer_b, bname, synth_layer_engine(),
-        s_cfg.midi_out, s_cfg.lcd_flip, s_fx_off, s_rev_lite, s_vlimit, synth_learn_armed());
+        s_cfg.midi_out, s_cfg.lcd_flip, s_lcd_rot, s_fx_off, s_rev_lite, s_vlimit, synth_learn_armed());
     bool first = true;
     for (int i = 0; i < 128 && n < cap; i++) {
         int prm = synth_learn_get((uint8_t)i);
@@ -166,7 +169,8 @@ const char *perf_poll(void)
         nvs_handle_t h;
         if (nvs_open("perf", NVS_READWRITE, &h) == ESP_OK) {
             if (s_dirty) { nvs_set_blob(h, "cfg", &s_cfg, sizeof(s_cfg)); nvs_set_u8(h, "fxoff", s_fx_off);
-                          nvs_set_u8(h, "revlite", s_rev_lite); nvs_set_u8(h, "vlimit", s_vlimit); }
+                          nvs_set_u8(h, "revlite", s_rev_lite); nvs_set_u8(h, "vlimit", s_vlimit);
+                          nvs_set_u8(h, "lcdrot", s_lcd_rot); }
             if (s_learn_dirty) {
                 int8_t l[128];
                 for (int i = 0; i < 128; i++) l[i] = (int8_t)synth_learn_get((uint8_t)i);

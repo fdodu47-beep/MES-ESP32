@@ -8,6 +8,10 @@
  *     (Seite wählen, Preset zurück/vor, Sequencer Start/Stop wie beim 8Encoder)
  *   - Balken "FEIN" darunter: tippen schaltet die Feineinstellung um (wie der Kippschalter)
  * Eine eigene Touch-Oberfläche mit LVGL folgt in Phase 2.
+ *
+ * Drehung um 180° (Einstellung in der Weboberfläche): Das DSI-Panel kann nicht selbst spiegeln, deshalb
+ * schreibt die Vergrößerung das Bild einfach rückwärts (kostet keine zusätzliche Rechenzeit), und die
+ * Touch-Koordinaten werden gespiegelt.
  */
 #include <string.h>
 #include "freertos/FreeRTOS.h"
@@ -40,7 +44,7 @@ static uint16_t *s_all;                   /* UI_W x ALL_H: oben panel_ui, unten 
 static uint16_t *s_out;                   /* OUT_W x OUT_H, vergrößertes Bild */
 static gfx_t     s_strip;
 static const gfx_t *s_fb;
-static bool      s_ok, s_invert;
+static bool      s_ok, s_invert, s_rot;
 
 /* Touch-Zustand */
 static bool     s_fine;
@@ -84,6 +88,8 @@ void *display_i2c_bus(void) { return s_ok ? (void *)bsp_i2c_get_handle() : NULL;
 
 void display_set_flip(bool flip) { s_invert = flip; }
 
+void display_set_rotate180(bool rot) { s_rot = rot; }
+
 /* Touch-Leiste zeichnen (in UI-Punkten, wird mitvergrößert) */
 static void draw_strip(void)
 {
@@ -112,9 +118,16 @@ esp_err_t display_flush(const gfx_t *fb)
     const uint32_t inv = s_invert ? 0xFFFFFFFFu : 0;
     for (int y = 0; y < ALL_H; y++) {
         const uint16_t *src = s_all + y * UI_W;
-        uint32_t *d = (uint32_t *)(s_out + (y * SCALE) * OUT_W);
-        for (int x = 0; x < UI_W; x++) d[x] = ((uint32_t)src[x] * 0x00010001u) ^ inv;   /* Punkt verdoppeln */
-        memcpy(s_out + (y * SCALE + 1) * OUT_W, d, OUT_W * 2);                           /* Zeile verdoppeln */
+        if (!s_rot) {
+            uint32_t *d = (uint32_t *)(s_out + (y * SCALE) * OUT_W);
+            for (int x = 0; x < UI_W; x++) d[x] = ((uint32_t)src[x] * 0x00010001u) ^ inv;   /* Punkt verdoppeln */
+            memcpy(s_out + (y * SCALE + 1) * OUT_W, d, OUT_W * 2);                           /* Zeile verdoppeln */
+        } else {
+            /* 180°: Zeilen von unten nach oben, Punkte von rechts nach links */
+            uint32_t *d = (uint32_t *)(s_out + (OUT_H - SCALE - y * SCALE) * OUT_W);
+            for (int x = 0; x < UI_W; x++) d[UI_W - 1 - x] = ((uint32_t)src[x] * 0x00010001u) ^ inv;
+            memcpy((uint16_t *)d + OUT_W, d, OUT_W * 2);
+        }
     }
     return esp_lcd_panel_draw_bitmap(s_panel, 0, 0, OUT_W, OUT_H, s_out);
 }
@@ -130,6 +143,7 @@ void display_touch_poll(void)
 
     if (down) {
         int tx = x[0], ty = y[0];
+        if (s_rot) { tx = OUT_W - 1 - tx; ty = OUT_H - 1 - ty; }   /* gedrehtes Bild: Touch mitdrehen */
         if (!s_was_down) {
             /* Berührung beginnt: welches Feld? */
             int sy = UI_H * SCALE;   /* Oberkante der Leiste in Bildpunkten */
