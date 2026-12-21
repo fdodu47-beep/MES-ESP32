@@ -39,10 +39,11 @@ m25_d = 2.9;                 // M2.5 clearance (bars to the board standoffs)
 
 /* [8Encoder 128 x 24, unit sits flush in the panel] */
 enc_w = 128; enc_d = 24;
-enc_x = 76;                  // centre across (left end 12 mm from the edge, room for the Grove plug on the right)
+enc_x = 84;                  // centre across (left end 20 mm from the edge: room for the Grove plug, which is on the left)
 enc_u = 25;                  // centre along the slope
 enc_post_h = 18;             // holder posts under the panel (as mes_case.scad; foam pad evens out the height)
-enc_post_x = 30;             // posts at enc_x +- this (clear of the display posts)
+enc_post_x = 40;             // posts at enc_x +- this (clear of the display posts)
+enc_k0 = 18.5; enc_pitch = 14;   // first shaft from the left end of the unit, shaft pitch (from Frank's photo)
 
 /* [Board + display] */
 glass_l = 114.4; glass_w = 66.8;
@@ -158,6 +159,10 @@ module art(cc = "both") {
     translate([lx + lw/2, 86]) text("MES pro", size = 5.5, font = lab, halign = "center");
   }
   if (cc != "white") translate([lx, lu]) doeklong_logo_accent(lw);
+  // numbers 1-8 in front of the 8Encoder
+  if (cc != "orange") for (i = [0 : 7])
+    translate([enc_x - enc_w/2 + enc_k0 + i * enc_pitch, enc_u - enc_d/2 - 7])
+      text(str(i + 1), size = 3.5, font = lab, halign = "center");
 }
 inlay = 0.6;
 
@@ -223,7 +228,7 @@ else {
     // mock-ups: glass, encoders, display bars
     color([0.1, 0.2, 0.5]) translate([gx0, gu0, T - 1.2]) cube([glass_l, glass_w, 1.2]);
     color("green") translate([bx(0), bu(60), T - stack]) cube([102.5, 60, 1.6]);
-    for (i = [0 : 7]) color([0.3, 0.3, 0.3]) translate([enc_x - 56 + i * 16, enc_u, T]) cylinder(d = 12, h = 14);
+    for (i = [0 : 7]) color([0.3, 0.3, 0.3]) translate([enc_x - enc_w/2 + enc_k0 + i * enc_pitch, enc_u + 2, T]) cylinder(d = 11.5, h = 14);
     color([0.4, 0.4, 0.45]) translate([enc_x - enc_w/2, enc_u - enc_d/2, T - 19]) cube([enc_w, enc_d, 19]);
     for (i = [0 : 1]) color("silver") translate([dbar_x[i], dbar_mid, z_so - bar_t]) rotate([0, 0, 90]) dbar(i == 0);
   }
