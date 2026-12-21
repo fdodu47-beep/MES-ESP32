@@ -9,6 +9,15 @@ Scheme: **major.minor.patch**. New features increase the middle number, pure bug
 The major number stays 0 until the hardware (panel, enclosure) is fully built and tested.
 
 ## Unreleased
+- **Console for the MES pro with the 8Encoder:** `case/mes_console.scad`, 170 × 132 mm, 10° slope (34/54 mm high). Display top left
+  with the glass flush in the panel (board hangs from the panel on two bars screwed into its standoffs), 8Encoder below it,
+  both USB-C ports reached through short tunnels in the left wall (display 10 mm in from the wall), MIDI and audio in/out (3.5 mm) in the rear wall, optional RJ45 opening for a Eurorack CV/Gate
+  module. The panel is screwed from below through the tray, no screws on top. STLs `case/stl/MES-console-*.stl`, 3MF `case/3mf/MES-console-tray.3mf` and `MES-console-panel-3colour.3mf`.
+- **Flat minimal case for the MES pro:** `case/mes_pro.scad` for the Waveshare ESP32-P4 4.3" board, outside
+  121.2 × 73.6 × 15.3 mm: one rigid shell with 3 mm walls, the glass flush in the rim, the board screwed from the back into
+  its own threaded standoffs (M2.5). Openings for USB-C, TF card, 40-pin header, microphones and vents, RESET/BOOT/POWER
+  through three small push buttons, labels USB, UART, SD, RST, BOOT, PWR engraved in the side walls. STLs `case/stl/MES-pro-all-*.stl`,
+  ready 3MF `case/3mf/MES-pro-3colour.3mf`. Dimensions measured on the board (glass to board back 7.1 mm, standoffs 3.8 mm).
 - **Mini case as a ready 3MF for the AMS:** The mini case now fits ESP32-S3 boards of 28 × 63.3 mm (pin rows 25.4 mm apart), outside
   33.5 × 69.4 × 19 mm. `case/3mf/MES-mini-3colour.3mf` holds the bottom, the lid and the
   inlays as one object with the filaments already assigned (1 = black, 2 = white, 3 = orange, all PETG). The file is a complete
