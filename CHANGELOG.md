@@ -13,7 +13,8 @@ The major number stays 0 until the hardware (panel, enclosure) is fully built an
   33.5 × 69.4 × 19 mm. `case/3mf/MES-mini-3colour.3mf` holds the bottom, the lid and the
   inlays as one object with the filaments already assigned (1 = black, 2 = white, 3 = orange, all PETG). The file is a complete
   project for the P1S; without a filament list Bambu Studio put every part on filament 1.
-  The lid now clicks in place (sprung tongue with a bump that drops into a notch in the end wall)
+  The lid now clicks in place (thin sprung tongue with a 1 mm catch that drops into a notch in the end wall;
+  ramp on the way in, steep face against pulling out; lift the grip lip to open)
   and is printed upside down. Built by `tools/gen_3mf.py`; the "Case STL" workflow rebuilds it after every change to the `.scad` files.
 - **English and German texts aligned:** the English documents now match the German ones in content (changelog
   0.10.0–0.12.0, README, INSTALL, FEATURES, BASEBOARD, MIDI, shopping list); the German README now also mentions

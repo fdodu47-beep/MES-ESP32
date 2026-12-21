@@ -13,7 +13,8 @@ Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die 
   auseinander), außen 33,5 × 69,4 × 19 mm. `case/3mf/MES-mini-3colour.3mf` enthält Unterteil, Deckel und die
   Einlagen als ein Objekt, die Filamente sind schon zugeordnet (1 = schwarz, 2 = weiß, 3 = orange, alle PETG). Die Datei ist ein komplettes
   Projekt für den P1S; ohne Filamentliste legte Bambu Studio sonst alle Teile auf Filament 1.
-  Der Deckel rastet jetzt ein (federnde Zunge mit Noppe, die in eine Kerbe der Stirnwand fällt)
+  Der Deckel rastet jetzt ein (dünne federnde Zunge mit 1 mm hoher Rastnase, die in eine Kerbe der Stirnwand fällt;
+  Schräge beim Zuschieben, steile Kante gegen Herausziehen; zum Öffnen die Griffkante anheben)
   und wird mit der Oberseite nach unten gedruckt. Erzeugt von `tools/gen_3mf.py`; der Workflow „Case STL“ baut die Datei nach jeder Änderung an den `.scad`-Dateien neu.
 - **Englische und deutsche Texte angeglichen:** Die englischen Dokumente entsprechen jetzt inhaltlich den deutschen
   (Änderungsprotokoll 0.10.0–0.12.0, README, INSTALL, FEATURES, BASEBOARD, MIDI, Einkaufsliste); die deutsche README
