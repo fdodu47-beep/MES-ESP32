@@ -9,6 +9,10 @@ Schema: **Haupt.Neben.Korrektur**. Neue Funktionen erhöhen die mittlere Zahl, r
 Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die Hauptnummer 0.
 
 ## Unveröffentlicht
+- **Pult für den MES pro mit dem 8Encoder:** `case/mes_console.scad`, 170 × 132 mm, 10° Neigung (34/54 mm hoch). Display oben links
+  mit dem Glas bündig in der Deckplatte (das Board hängt an zwei Stegen, die an seine Gewindebolzen geschraubt werden), 8Encoder darunter,
+  beide USB-C-Buchsen in der linken Wand, MIDI und Audio ein/aus (3,5 mm) in der Rückwand, wahlweise RJ45-Öffnung für ein Eurorack-CV/Gate-
+  Modul. STLs `case/stl/MES-console-*.stl`, 3MF `case/3mf/MES-console-tray.3mf` und `MES-console-panel-3colour.3mf`.
 - **Flaches Minimalgehäuse für den MES pro:** `case/mes_pro.scad` für das Waveshare-Board ESP32-P4 4,3", außen
   121,2 × 73,6 × 15,3 mm: eine steife Schale mit 3-mm-Wänden, das Glas bündig im Rand, das Board von hinten an seine eigenen
   Gewindebolzen geschraubt (M2,5). Öffnungen für USB-C, TF-Karte, 40-polige Stiftleiste, Mikrofone und Lüftung,

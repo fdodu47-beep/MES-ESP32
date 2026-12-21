@@ -37,6 +37,11 @@ jobs:
             openscad -D "part=\"$p\"" -o "case/stl/MES-pro-$n.stl" case/mes_pro.scad 2>&1 | tee "case/stl/pro-$n.log"
             test -s "case/stl/MES-pro-$n.stl"
           done
+          for p in tray:tray panel:panel-black panel_white:panel-white panel_orange:panel-orange; do
+            n="${p#*:}"; p="${p%%:*}"
+            openscad -D "part=\"$p\"" -o "case/stl/MES-console-$n.stl" case/mes_console.scad 2>&1 | tee "case/stl/console-$n.log"
+            test -s "case/stl/MES-console-$n.stl"
+          done
           rm -f case/stl/*.log
       - name: 3MF bauen (mehrfarbig, Filamente zugeordnet)
         run: python3 tools/gen_3mf.py

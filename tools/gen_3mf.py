@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build a ready-to-print multi-colour 3MF for Bambu Studio (P1S/X1/A1 with AMS) from the case STLs.
 
-The mini and the pro case each come as three STLs that share one origin (black body, white inlays, orange inlay).
+The mini case, the pro case and the console panel each come as three STLs that share one origin (black body, white inlays, orange inlay).
 This script puts them into ONE object with three parts and assigns each part its filament slot:
   filament 1 = black (base + lid), filament 2 = white (lettering, logo square), filament 3 = orange (bar).
 The 3MF is a complete Bambu Studio project: P1S 0.4 mm nozzle, 0.20 mm Standard, three filaments
@@ -29,6 +29,14 @@ SETS = [
         ("MES-pro-all-black.stl",  "shell + buttons black",  1),
         ("MES-pro-all-white.stl",  "lettering + logo white", 2),
         ("MES-pro-all-orange.stl", "logo bar orange",        3),
+    ]),
+    ("MES-console-panel-3colour.3mf", "MES pro console panel", ["#161616", "#FFFFFF", "#FF6A13"], [
+        ("MES-console-panel-black.stl",  "panel + holder bars black", 1),
+        ("MES-console-panel-white.stl",  "lettering + logo white",    2),
+        ("MES-console-panel-orange.stl", "logo bar orange",           3),
+    ]),
+    ("MES-console-tray.3mf", "MES pro console tray", ["#161616", "#FFFFFF", "#FF6A13"], [
+        ("MES-console-tray.stl", "tray black", 1),
     ]),
 ]
 

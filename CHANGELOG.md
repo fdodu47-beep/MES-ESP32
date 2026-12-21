@@ -9,6 +9,10 @@ Scheme: **major.minor.patch**. New features increase the middle number, pure bug
 The major number stays 0 until the hardware (panel, enclosure) is fully built and tested.
 
 ## Unreleased
+- **Console for the MES pro with the 8Encoder:** `case/mes_console.scad`, 170 × 132 mm, 10° slope (34/54 mm high). Display top left
+  with the glass flush in the panel (board hangs from the panel on two bars screwed into its standoffs), 8Encoder below it,
+  both USB-C ports in the left wall, MIDI and audio in/out (3.5 mm) in the rear wall, optional RJ45 opening for a Eurorack CV/Gate
+  module. STLs `case/stl/MES-console-*.stl`, 3MF `case/3mf/MES-console-tray.3mf` and `MES-console-panel-3colour.3mf`.
 - **Flat minimal case for the MES pro:** `case/mes_pro.scad` for the Waveshare ESP32-P4 4.3" board, outside
   121.2 × 73.6 × 15.3 mm: one rigid shell with 3 mm walls, the glass flush in the rim, the board screwed from the back into
   its own threaded standoffs (M2.5). Openings for USB-C, TF card, 40-pin header, microphones and vents, RESET/BOOT/POWER
