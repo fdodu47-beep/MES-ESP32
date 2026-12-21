@@ -17,8 +17,9 @@ The major number stays 0 until the hardware (panel, enclosure) is fully built an
 - **Mini case as a ready 3MF for the AMS:** The mini case now fits ESP32-S3 boards of 28 × 63.3 mm (pin rows 25.4 mm apart), outside
   33.5 × 69.4 × 19 mm. `case/3mf/MES-mini-3colour.3mf` holds the bottom, the lid and the
   inlays as one object with the filaments already assigned (1 = black, 2 = white, 3 = orange, all PETG). The file is a complete
-  project for the P1S; without a filament list Bambu Studio put every part on filament 1. Built by
-  `tools/gen_3mf.py`; the "Case STL" workflow rebuilds it after every change to the `.scad` files.
+  project for the P1S; without a filament list Bambu Studio put every part on filament 1.
+  The lid now clicks in place (sprung tongue with a bump that drops into a notch in the end wall)
+  and is printed upside down. Built by `tools/gen_3mf.py`; the "Case STL" workflow rebuilds it after every change to the `.scad` files.
 - **English and German texts aligned:** the English documents now match the German ones in content (changelog
   0.10.0–0.12.0, README, INSTALL, FEATURES, BASEBOARD, MIDI, shopping list); the German README now also mentions
   `POST /api/ota`. Version stamps in README, FEATURES and ROADMAP updated to 0.26.0.

@@ -1,6 +1,8 @@
 // MES mini – minimal case for the bare ESP32-S3-DevKitC-1 (no display, no encoders) – DoeKlong
 // The board stands on its soldered pin headers in two slotted rails, the USB-C ports face one end.
-// The lid slides in from the antenna end (dovetail, no screws, no metal near the antenna).
+// The lid slides in from the antenna end (dovetail, no screws, no metal near the antenna) and clicks in place:
+// a sprung tongue at its end has a small bump that drops into a notch in the end wall. Push the tongue end down
+// a little with a thumbnail and slide the lid out to open.
 // Colours: black case, white lettering and logo square, orange bottom bar (inlays 0.6 mm deep in the lid).
 // Parts: part = "base" | "lid" (black) | "lid_white" | "lid_orange" |
 //               "all" (black: base + lid) | "all_white" | "all_orange" | "assembly"
@@ -27,6 +29,11 @@ d   = 1.2;   // dovetail depth
 R   = 2;     // outer corner radius
 usb_gap = 1.0;            // room for the USB-C sockets that stick out over the board edge
 usb_w = 23; usb_h = 7.5;  // opening for both USB-C plugs
+/* [Lid snap: a sprung tongue at the antenna end of the lid clicks into a notch in the end wall] */
+snap_l = 9;     // tongue length
+snap_w = 10;    // tongue width
+snap_s = 0.6;   // width of the two slits beside the tongue
+snap_h = 0.45;  // height of the bump under the tongue (more = holds tighter)
 
 include <doeklong_logo.scad>
 
@@ -58,6 +65,8 @@ module base() difference() {
   // dovetail groove for the lid, open at the antenna end
   translate([0, te, zl]) rotate([-90, 0, 0]) mirror([0, 1, 0]) linear_extrude(Lo) dove(Wi + 2*d, lid);
   translate([-Wi/2, Lo - te - 1, zl]) cube([Wi, te + 2, lid + 1]);
+  // notch for the snap bump in the top of the end wall
+  translate([0, Lo - te/2, zl + 1.0 - snap_h - 0.1]) rotate([0, 90, 0]) cylinder(r = 1.0, h = snap_w - 2, center = true);
   // USB-C opening
   translate([0, -1, zb + pcb_t + 1.6]) rotate([-90, 0, 0])
     linear_extrude(te + 2) offset(r = 2) offset(delta = -2) square([usb_w, usb_h], center = true);
@@ -68,7 +77,7 @@ module base() difference() {
 inlay = 0.6;   // depth of the coloured inlays
 
 // 2D artwork on the lid, c = "white" | "orange" | "both"
-module lid_art(c = "both") translate([0, (Lo - te) / 2]) rotate(90) {
+module lid_art(c = "both") translate([0, (Lo - te) / 2 - 4]) rotate(90) {   // 4 mm towards USB: room for the snap
   if (c != "orange") {
     translate([-23, 0.2]) doeklong_logo_light(46);
     translate([0, -7.2]) text("MES", size = 6, font = "Liberation Sans:style=Bold", halign = "center");
@@ -77,18 +86,32 @@ module lid_art(c = "both") translate([0, (Lo - te) / 2]) rotate(90) {
 }
 module lid_inlay(c) translate([0, 0, lid - inlay]) linear_extrude(inlay) lid_art(c);
 
-module lid() difference() {
-  rotate([90, 0, 0]) mirror([0, 0, 1]) linear_extrude(Lo - te - gl) dove(Wi + 2*d - 2*gl, lid);
-  translate([0, 0, lid - inlay]) linear_extrude(inlay + 1) lid_art("both");
+Ll = Lo - te - gl;   // lid length; the lid's y = Ll end is the antenna end
+module lid() {
+  difference() {
+    rotate([90, 0, 0]) mirror([0, 0, 1]) linear_extrude(Ll) dove(Wi + 2*d - 2*gl, lid);
+    translate([0, 0, lid - inlay]) linear_extrude(inlay + 1) lid_art("both");
+    // two slits free the tongue, so it can spring up while the lid slides over the end wall
+    for (s = [-1, 1]) translate([s * (snap_w + snap_s) / 2 - snap_s / 2, Ll - snap_l, -1]) cube([snap_s, snap_l + 1, lid + 2]);
+  }
+  // bump under the tip of the tongue, sits in the notch of the end wall when the lid is closed
+  intersection() {
+    translate([0, Ll - te/2, 0.9 - snap_h]) rotate([0, 90, 0]) cylinder(r = 0.9, h = snap_w - 3, center = true);
+    translate([-snap_w, Ll - te, -snap_h]) cube([2 * snap_w, te, snap_h]);
+  }
 }
 
+// The lid is printed upside down: the top with the inlays lies on the plate (clean face, colours in the first
+// layers) and the snap bump points up, so it needs no support.
+module flip() translate([0, 0, lid]) rotate([0, 180, 0]) children();
+
 if (part == "base") base();
-else if (part == "lid") lid();
-else if (part == "lid_white") lid_inlay("white");
-else if (part == "lid_orange") lid_inlay("orange");
-else if (part == "all") { base(); translate([Wo + 8, 0, 0]) lid(); }
-else if (part == "all_white") translate([Wo + 8, 0, 0]) lid_inlay("white");
-else if (part == "all_orange") translate([Wo + 8, 0, 0]) lid_inlay("orange");
+else if (part == "lid") flip() lid();
+else if (part == "lid_white") flip() lid_inlay("white");
+else if (part == "lid_orange") flip() lid_inlay("orange");
+else if (part == "all") { base(); translate([Wo + 8, 0, 0]) flip() lid(); }
+else if (part == "all_white") translate([Wo + 8, 0, 0]) flip() lid_inlay("white");
+else if (part == "all_orange") translate([Wo + 8, 0, 0]) flip() lid_inlay("orange");
 else {
   color([0.12, 0.12, 0.13]) base();
   translate([0, te + gl, zl]) {
