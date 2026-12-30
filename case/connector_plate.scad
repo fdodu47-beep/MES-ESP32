@@ -30,7 +30,7 @@ din_face = [20, 21]; din_cz = 10.5;   // socket front, centre of the opening abo
 din_board = [23, 28]; din_bt = 1.6;
 din_hole_pitch = 18.5; din_hole_back = 7.1; din_hole_d = 2.2;
 // jack modules: [x, board width, board depth, axis above the board top, jack front beyond the board edge, barrel d]
-mods = [[-3, 14, 17, 2.6, 1.0, 5.0],    // AUDIO IN: TRRS breakout (ESTIMATE, to measure)
+mods = [[-1.5, 14, 17, 2.6, 1.0, 5.0],    // AUDIO IN: TRRS breakout (ESTIMATE, to measure)
         [16, 17, 32, 2.6, 1.0, 5.0]];   // AUDIO OUT: PCM5102 module 32 x 17 (picture; jack ESTIMATE)
 mod_bt = 1.6;
 function mod_y(m) = -(m[3] + mod_bt);   // module underside (opening centre at y = 0)
@@ -48,7 +48,7 @@ board_x = -22;
 board_z0 = 42;                   // perfboard starts behind the DIN boards
 hole_in = 2.4; hole_d = 2.0;     // 55.2 x 35.2 centre to centre (like Adafruit 4785); drill to 2.2 for M2
 // keep ~25 mm free above the perfboard (Dupont plugs stand upright), parts on it at most 12 mm
-core_m2 = 1.6;                   // M2 screws cut their own thread
+core_m2 = 1.6;                   // M2 screws cut their own thread: M2 x 6 for the DIN boards and the perfboard
 sh_t = 2.5;                      // shelf thickness
 sh_x = [-59, 27];                // shelf from .. to
 din_y = -(din_cz + din_bt);      // DIN board underside (y), opening centre at y = 0
