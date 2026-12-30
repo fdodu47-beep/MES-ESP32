@@ -9,6 +9,9 @@ Scheme: **major.minor.patch**. New features increase the middle number, pure bug
 The major number stays 0 until the hardware (panel, enclosure) is fully built and tested.
 
 ## Unreleased
+- **Fixed interface between console and IO module:** `case/io_interface.scad` holds the window, frame, screw positions and the
+  room behind the plate; the connector plate can now change without changing the case. Two feet under the plate's shelf are
+  screwed from below through the floor, so plugging in is taken by the case and not only by the two ear screws.
 - **Console version 6 (draft, not for printing yet):** display goes in from the top into a pocket with a ledge (fits from a
   reference case that fits well), moved right to make room for the USB-C panel extensions; 8Encoder covered and screwed from
   behind as the confirmed test piece; rear-wall window for the connector plate; floor posts for the PCM1808 module; rounded

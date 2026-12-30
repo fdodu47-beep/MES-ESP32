@@ -9,6 +9,9 @@ Schema: **Haupt.Neben.Korrektur**. Neue Funktionen erhöhen die mittlere Zahl, r
 Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die Hauptnummer 0.
 
 ## Unveröffentlicht
+- **Feste Schnittstelle zwischen Pult und IO-Modul:** `case/io_interface.scad` enthält Fenster, Rahmen, Schraubenlagen und den
+  Platz hinter der Platte; die Anschlussplatte kann sich jetzt ändern, ohne dass sich das Gehäuse ändert. Zwei Füße unter der
+  Ablage werden von unten durch den Boden verschraubt, so nimmt das Gehäuse den Steckerdruck auf und nicht nur die zwei Laschenschrauben.
 - **Pult Version 6 (Entwurf, noch nicht drucken):** Display wird von oben in eine Tasche mit Auflagekante gesetzt (Passungen
   nach einem gut passenden Referenzgehäuse), nach rechts verschoben für die USB-C-Einbauverlängerungen; 8Encoder abgedeckt und
   von hinten verschraubt wie das bestätigte Teststück; Fenster für die Anschlussplatte in der Rückwand; Bodenpfosten für das

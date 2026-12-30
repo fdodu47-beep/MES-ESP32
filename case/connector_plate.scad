@@ -1,4 +1,4 @@
-// Connector plate for the MES pro console (mes_console.scad) – DoeKlong. DRAFT, measurements still to confirm.
+// Connector plate (IO module) for the MES pro console (mes_console.scad) – DoeKlong. DRAFT, measurements still to confirm.
 // A separate plate for MIDI IN/OUT, AUDIO IN/OUT and USB that goes into a window in the rear wall from inside.
 // The jacks are soldered to a perfboard that is screwed to four posts on the back of the plate, so plate, jacks
 // and board come out as one unit. Two ears at the ends lie on a frame round the window and are screwed with
@@ -20,6 +20,8 @@
 //   USB-C panel extensions, two (USB and UART), stacked: flange 24 x 10.2, 5 thick, body 35 – maker's picture
 //     holes 3.2 (Frank), 13.4 between them (picture, Frank) -> 16.6 centre to centre; slotted +-0.6
 //   wall 3.0                           as in mes_console.scad                                  – fixed
+
+include <io_interface.scad>
 
 part = "assembly";
 
@@ -57,24 +59,23 @@ sh_len = board_z0 + board[1] + 2;
 bd_stand = 3;                    // perfboard standoffs
 // two feet under the rear end of the shelf: M3 x 8 from below through the case floor into them, so plugging in
 // (which pushes the plate inwards, away from the wall) is taken by the floor and not only by the two ear screws
-foot_h = 1.3;                    // shelf underside -> floor top minus 0.2 (console: plate centre 21 above the bottom)
 foot_d = 8;
-function cp_feet() = [for (x = [sh_x[0] + 6, sh_x[1] - 6]) [x, pt + sh_len - 6]];   // [x, z] in the plate frame
-function cp_foot_y() = sh_top - sh_t - foot_h;                                       // underside of the feet
+foot_h = (sh_top - sh_t) - (if_floor_y + 0.2);    // from the shelf underside down to 0.2 above the floor
+function cp_feet() = if_feet;                     // [x, z] in the plate frame (io_interface.scad)
+function cp_foot_y() = if_floor_y + 0.2;          // underside of the feet
 
 /* [Plate, window, frame] */
 t  = 3.0;                        // rear wall
-PW = 120; PH = 34; pt = 3;        // plate (sits in a 3 mm recess of the frame)
-ov = 4;                          // plate overlaps the window by this much all round
+// plate outline, window, frame, ears and feet: io_interface.scad (shared with the console, keep it unchanged)
+pt = if_fr;                      // plate thickness = recess depth
+ov = if_ov; gap = if_gap; fr = if_fr;
 WW = PW - 2 * ov; WH = PH - 2 * ov;
-gap = 0.3;
-ear = 8; ear_t = 2.5; ear_h = 12;    // ears at both ends, on top of the frame
+ear = if_ear; ear_t = if_ear_t; ear_h = if_ear_h;
 core_m3 = 2.6;                   // M3 cuts its own thread
-fr = 3;                          // frame height = recess depth
 lab = "Liberation Sans:style=Bold";
 $fn = 40;
 
-scr_x = PW / 2 + 3 + ear / 2;    // screw positions
+scr_x = if_scr_x;                // screw positions
 FW = 2 * (PW / 2 + 3 + ear + 3); FH = PH + 2 * 4;   // frame outline
 
 // plate: z = 0 is the outer face (against the inner face of the wall), +z goes into the console
@@ -192,6 +193,7 @@ else if (part == "wall_in_place") wall();
 else if (part == "mockups") mockups();
 else if (part == "bars") bars();
 else if (part == "bars_in_place") bars_in_place();
+else if (part == "none") { }
 else {
   color([0.2, 0.2, 0.22]) wall();
   color([0.35, 0.35, 0.38]) plate();
