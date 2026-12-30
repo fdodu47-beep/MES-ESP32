@@ -9,6 +9,9 @@ Schema: **Haupt.Neben.Korrektur**. Neue Funktionen erhöhen die mittlere Zahl, r
 Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die Hauptnummer 0.
 
 ## Unveröffentlicht
+- **Anschlussplatte fürs Pult (Entwurf):** `case/connector_plate.scad` – eine eigene Platte für MIDI IN/OUT, AUDIO IN/OUT
+  (3,5 mm) und eine USB-C-Einbauverlängerung, die von innen in ein Fenster der Rückwand gesetzt und mit M3 direkt in den Kunststoff
+  geschraubt wird; die Buchsen sitzen auf einer Lochrasterplatine auf vier Pfosten dahinter. Maße noch offen, noch keine Druckdateien.
 - **Rast-Test fürs Pult:** `case/snap_test.scad` / `case/3mf/MES-snap-test.3mf` – 8Encoder mit vier federnden Haken statt
   Schrauben und eine verdeckte Rastung zwischen Deckplatte und Wanne, zum Ausprobieren, bevor das Pult umgebaut wird.
 - **8Encoder-Maße aus der Herstellerzeichnung:** Gerät 8 mm hoch (bisher 13), Achsabstand 13 mm (bisher 14), erste Achse 23,4 mm

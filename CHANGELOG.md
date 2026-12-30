@@ -9,6 +9,9 @@ Scheme: **major.minor.patch**. New features increase the middle number, pure bug
 The major number stays 0 until the hardware (panel, enclosure) is fully built and tested.
 
 ## Unreleased
+- **Connector plate for the console (draft):** `case/connector_plate.scad` – a separate plate for MIDI IN/OUT, AUDIO IN/OUT
+  (3.5 mm) and a USB-C panel extension, set into a window in the rear wall from inside and screwed with M3 straight into the
+  plastic; the jacks sit on a perfboard on four posts behind it. Measurements still to confirm, no print files yet.
 - **Snap-fit test for the console:** `case/snap_test.scad` / `case/3mf/MES-snap-test.3mf` – 8Encoder held by four sprung hooks
   instead of screws, and a hidden snap between panel and tray, to try out before the console is changed.
 - **8Encoder measurements from the maker's drawing:** unit 8 mm high (was 13), shaft pitch 13 mm (was 14), first shaft 23.4 mm
