@@ -5,7 +5,8 @@
 // Two printed parts plus bars, and the connector plate with its own parts:
 //  - tray: walls and floor, printed upright. Rear wall: window and frame for the connector plate. Floor: four
 //    posts for the PCM1808 module (audio in) under the 8Encoder, vent slots under the display. Four hollow
-//    columns: the panel is screwed from below through the floor (4 x M3 x 8), no screws on top.
+//    columns: the panel is screwed from below through the floor (4 x M3 x 8), no screws on top. Two more M3 x 8 from
+//    below go into the feet of the connector plate's shelf, so plugging in is taken by the floor.
 //  - panel: top plate, printed face down. Display pocket (the display goes in from the top, the glass lies on a
 //    ledge, flush with the top; fits as Frank's reference case), 8Encoder cover with knob,
 //    LED and switch holes and engraved numbers 1-8, white lettering and logo, orange logo bar (inlays 0.6 mm).
@@ -129,6 +130,8 @@ module tray() difference() {
     translate([0, 0, -1]) cylinder(d = m3_d, h = zc(s) + 2);
   }
   at_plate() window_cut();
+  // M3 x 8 from below into the feet of the connector plate's shelf (counterbored for the head)
+  for (ft = cp_feet()) translate([cp_x + ft[0], D - t - ft[1], -1]) { cylinder(d = m3_d, h = f + 2); cylinder(d = 6.2, h = 1 + 1.2); }
   for (dx = [pcm_hole_in, pcm_size[0] - pcm_hole_in], dy = [pcm_hole_in, pcm_size[1] - pcm_hole_in])
     translate([pcm_pos[0] + dx, pcm_pos[1] + dy, f + pcm_post_h - 5]) cylinder(d = core_m2, h = 6);
   // vent slots in the floor under the right half of the display

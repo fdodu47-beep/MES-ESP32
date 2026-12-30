@@ -55,6 +55,12 @@ din_y = -(din_cz + din_bt);      // DIN board underside (y), opening centre at y
 sh_top = din_y - 2.5;            // shelf top: 2.5 mm ribs under the DIN boards
 sh_len = board_z0 + board[1] + 2;
 bd_stand = 3;                    // perfboard standoffs
+// two feet under the rear end of the shelf: M3 x 8 from below through the case floor into them, so plugging in
+// (which pushes the plate inwards, away from the wall) is taken by the floor and not only by the two ear screws
+foot_h = 1.3;                    // shelf underside -> floor top minus 0.2 (console: plate centre 21 above the bottom)
+foot_d = 8;
+function cp_feet() = [for (x = [sh_x[0] + 6, sh_x[1] - 6]) [x, pt + sh_len - 6]];   // [x, z] in the plate frame
+function cp_foot_y() = sh_top - sh_t - foot_h;                                       // underside of the feet
 
 /* [Plate, window, frame] */
 t  = 3.0;                        // rear wall
@@ -88,11 +94,13 @@ module shelf() {
     translate([2 - 0.2, mod_y(m) - sh_top, -1]) cube([m[1] + 0.4, 5, m[4] + m[2] + 0.3 + 1]);   // board seat + side guides
     translate([4, -1, -1]) cube([m[1] - 4, mod_y(m) - sh_top + 0.5, m[4] + m[2] - 3]);          // room under the board
   }
+  for (f = cp_feet()) translate([f[0], cp_foot_y(), f[1]]) rotate([-90, 0, 0]) cylinder(d = foot_d, h = foot_h + 0.01);
   for (sx = [-1, 1], sz = [0, 1])                                  // perfboard standoffs
     translate([board_x + sx * (board[0] / 2 - hole_in), sh_top - 0.01, pt + board_z0 + (sz ? board[1] - hole_in : hole_in)])
       rotate([-90, 0, 0]) cylinder(d = 5, h = bd_stand + 0.01);
 }
 module shelf_holes() {
+  for (f = cp_feet()) translate([f[0], cp_foot_y() - 0.01, f[1]]) rotate([-90, 0, 0]) cylinder(d = core_m3, h = foot_h + sh_t - 0.3);
   for (m = mods, sx = [-1, 1]) translate([m[0] + sx * (m[1] / 2 - 1.5), mod_y(m) + 1.3, pt + m[4] + m[2] + 2.15]) rotate([90, 0, 0]) cylinder(d = core_m2, h = 7);
   for (x = din_x, sx = [-1, 1])
     translate([x + sx * din_hole_pitch / 2, din_y + 0.1, pt + din_board[1] - din_hole_back]) rotate([90, 0, 0]) cylinder(d = core_m2, h = 7);
