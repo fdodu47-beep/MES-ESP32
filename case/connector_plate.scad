@@ -4,15 +4,18 @@
 // and board come out as one unit. Two ears at the ends lie on a frame round the window and are screwed with
 // 2 x M3 x 6 straight into the plastic (no heat-set inserts); nothing shows from outside. The window is smaller
 // than the plate, so the plate face sits 3 mm (the wall) behind the outside and the jack nuts are protected.
-// Parts: part = "plate" | "wall" (test piece of the rear wall) | "all" (both on one plate) | "assembly"
+// Parts: part = "plate" | "bars" | "wall" (test piece of the rear wall) | "all" | "assembly"
 //
 // Measurements (status):
 //   MIDI: 5-pin DIN sockets (right-angle, PCB) on breakout boards 23 x 28 (Frank's, maker's picture)
 //     board holes 18.5 apart, 7.1 from the rear edge (picture, 14.5 px/mm)                     – picture
 //     board hole 2.2 (for M2)                                                                    – ESTIMATE
 //     socket front 20 x 21, round opening centre 10.5 above the board                           – ESTIMATE, to measure
-//   jack hole 6.2, nut 8 mm a/f        3.5 mm stereo panel jacks with M6 thread (AUDIO)       – ESTIMATE, type to confirm
-//   panel thickness at the jacks 2.0   counterbore from inside                                 – ESTIMATE (jack thread length)
+//   AUDIO OUT: PCM5102 module 32 x 17 (picture), 3.5 mm jack on the short end, no mounting holes
+//     jack barrel 5.0, axis 2.6 above the board, jack front 1.0 beyond the board edge         – ESTIMATE, to measure
+//     held in a pocket (its rear end takes the plug force) + a screwed bar over the rear corners; wires soldered from the top, no pin headers
+//   AUDIO IN: TRRS breakout (jack on the board), board 14 x 17, jack as above                    – ESTIMATE, to measure
+//     the PCM1808 module (34 x 27.2) goes elsewhere in the console, wired to this jack
 //   perfboard 60 x 40 (MIDI IN optocoupler circuit), holes 2.0 at 2.0 from the edges          – ESTIMATE
 //   USB-C panel extensions, two (USB and UART), stacked: flange 24 x 10.2, 5 thick, body 35 – maker's picture
 //     holes 3.2 (Frank), 13.4 between them (picture, Frank) -> 16.6 centre to centre; slotted +-0.6
@@ -21,16 +24,17 @@
 part = "assembly";
 
 /* [Openings on the plate, x from the plate centre (code frame; labels are mirrored so they read from outside)] */
-din_x = [-44, -20];              // MIDI IN, MIDI OUT
+din_x = [-46, -23];              // MIDI IN, MIDI OUT
 din_hole = 16.5;                 // DIN plug shell goes in
 din_face = [20, 21]; din_cz = 10.5;   // socket front, centre of the opening above the board top
 din_board = [23, 28]; din_bt = 1.6;
 din_hole_pitch = 18.5; din_hole_back = 7.1; din_hole_d = 2.2;
-jack_d = 6.2;
-jack_x = [0, 13];                // AUDIO IN, AUDIO OUT
+// jack modules: [x, board width, board depth, axis above the board top, jack front beyond the board edge, barrel d]
+mods = [[-3, 14, 17, 2.6, 1.0, 5.0],    // AUDIO IN: TRRS breakout (ESTIMATE, to measure)
+        [16, 17, 32, 2.6, 1.0, 5.0]];   // AUDIO OUT: PCM5102 module 32 x 17 (picture; jack ESTIMATE)
+mod_bt = 1.6;
+function mod_y(m) = -(m[3] + mod_bt);   // module underside (opening centre at y = 0)
 jack_y = 0;
-jack_web = 2.0;                  // plate thickness left at each jack (counterbore from inside)
-cb_d = 11;
 usb_x = 40;
 usb_y = [6.6, -6.6];             // USB (data) above, UART (flashing) below
 usb_fl = [24, 10.2]; usb_fl_t = 5; usb_body = [14, 8, 30];
@@ -41,11 +45,11 @@ usb_open = [13.2, 8.2];          // the plug's grip goes in this far, up to the 
 /* [Shelf behind the plate: DIN boards and perfboard lie on it] */
 board = [60, 40];                // perfboard, x by depth
 board_x = -22;
-board_z0 = 35;                   // perfboard starts behind the DIN boards
+board_z0 = 42;                   // perfboard starts behind the DIN boards
 hole_in = 2.0; hole_d = 2.0;
 core_m2 = 1.6;                   // M2 screws cut their own thread
 sh_t = 2.5;                      // shelf thickness
-sh_x = [-57, 20];                // shelf from .. to
+sh_x = [-59, 27];                // shelf from .. to
 din_y = -(din_cz + din_bt);      // DIN board underside (y), opening centre at y = 0
 sh_top = din_y - 2.5;            // shelf top: 2.5 mm ribs under the DIN boards
 sh_len = board_z0 + board[1] + 2;
@@ -53,7 +57,7 @@ bd_stand = 3;                    // perfboard standoffs
 
 /* [Plate, window, frame] */
 t  = 3.0;                        // rear wall
-PW = 116; PH = 34; pt = 3;        // plate (sits in a 3 mm recess of the frame)
+PW = 120; PH = 34; pt = 3;        // plate (sits in a 3 mm recess of the frame)
 ov = 5;                          // plate overlaps the window by this much all round
 WW = PW - 2 * ov; WH = PH - 2 * ov;
 gap = 0.3;
@@ -78,17 +82,34 @@ module shelf() {
   }
   for (x = din_x, sx = [-1, 1])                                    // ribs under the DIN board holes
     translate([x + sx * din_hole_pitch / 2 - 3, sh_top - 0.01, pt + din_board[1] - din_hole_back - 4]) cube([6, din_y - sh_top + 0.01, 8]);
+  for (m = mods) translate([m[0] - m[1] / 2 - 2, sh_top - 0.01, pt - 0.01]) difference() {   // pockets for the jack modules
+    cube([m[1] + 4, mod_y(m) - sh_top + mod_bt, m[4] + m[2] + 4]);                  // rear end takes the plug force
+    translate([2 - 0.2, mod_y(m) - sh_top, -1]) cube([m[1] + 0.4, 5, m[4] + m[2] + 0.3 + 1]);   // board seat + side guides
+    translate([4, -1, -1]) cube([m[1] - 4, mod_y(m) - sh_top + 0.5, m[4] + m[2] - 3]);          // room under the board
+  }
   for (sx = [-1, 1], sz = [0, 1])                                  // perfboard standoffs
     translate([board_x + sx * (board[0] / 2 - hole_in), sh_top - 0.01, pt + board_z0 + (sz ? board[1] - hole_in : hole_in)])
       rotate([-90, 0, 0]) cylinder(d = 5, h = bd_stand + 0.01);
 }
 module shelf_holes() {
+  for (m = mods, sx = [-1, 1]) translate([m[0] + sx * (m[1] / 2 - 1.5), mod_y(m) + 1.3, pt + m[4] + m[2] + 2.15]) rotate([90, 0, 0]) cylinder(d = core_m2, h = 7);
   for (x = din_x, sx = [-1, 1])
     translate([x + sx * din_hole_pitch / 2, din_y + 0.1, pt + din_board[1] - din_hole_back]) rotate([90, 0, 0]) cylinder(d = core_m2, h = 7);
   for (sx = [-1, 1], sz = [0, 1])
     translate([board_x + sx * (board[0] / 2 - hole_in), sh_top + bd_stand + 0.1, pt + board_z0 + (sz ? board[1] - hole_in : hole_in)])
       rotate([90, 0, 0]) cylinder(d = core_m2, h = 7);
 }
+// bar on each pocket's rear end (flush with the board top); two tabs reach 1.8 mm over the board's rear corners
+// (the pin row between them stays free) and hold it down; 2 x M2 x 8. The pocket's rear end takes the plug force.
+module mod_bar(m) difference() {
+  union() {
+    translate([0, 0.3, 0]) cube([m[1] + 4, 4, 2.5]);
+    for (x = [0, m[1]]) translate([x, -1.8, 0]) cube([4, 2.2, 2.5]);
+  }
+  for (sx = [-1, 1]) translate([(m[1] + 4) / 2 + sx * (m[1] / 2 - 1.5), 2.15, -3]) cylinder(d = 2.4, h = 10);
+}
+module bars() for (i = [0 : len(mods) - 1]) translate([i * 30, 0, 0]) mod_bar(mods[i]);
+module bars_in_place() for (m = mods) translate([m[0] - m[1] / 2 - 2, mod_y(m) + mod_bt + 0.01, pt + m[4] + m[2]]) multmatrix([[1,0,0,0],[0,0,1,0],[0,1,0,0]]) mod_bar(m);
 module plate() difference() {
   union() {
     translate([-PW / 2, -PH / 2, 0]) cube([PW, PH, pt]);
@@ -97,10 +118,7 @@ module plate() difference() {
   }
   shelf_holes();
   for (x = din_x) translate([x, 0, -1]) cylinder(d = din_hole, h = pt + 2);
-  for (x = jack_x) {
-    translate([x, jack_y, -1]) cylinder(d = jack_d, h = pt + 2);
-    translate([x, jack_y, jack_web]) cylinder(d = cb_d, h = pt);
-  }
+  for (m = mods) translate([m[0], 0, -1]) cylinder(d = m[5] + 1.2, h = pt + 2);
   for (y = usb_y) {
     translate([usb_x, y, -1]) linear_extrude(pt + 2) offset(r = 1.5) square(usb_open - [3, 3], center = true);
     for (sx = [-1, 1]) translate([usb_x + sx * usb_pitch / 2, y, -1]) hull() for (dx = [-usb_slot, usb_slot]) translate([dx, 0, 0]) {
@@ -111,10 +129,10 @@ module plate() difference() {
   for (sx = [-1, 1]) translate([sx * scr_x, 0, -1]) cylinder(d = 3.4, h = 10);
   // labels, 0.5 mm deep in the outer face, read from outside (outside looks along +z, so x is mirrored)
   translate([0, 0, -0.01]) linear_extrude(0.51) mirror([1, 0, 0]) {
-    for (g = [[(din_x[0] + din_x[1]) / 2, "MIDI"], [(jack_x[0] + jack_x[1]) / 2, "AUDIO"]])
+    for (g = [[(din_x[0] + din_x[1]) / 2, "MIDI"], [(mods[0][0] + mods[1][0]) / 2, "AUDIO"]])
       translate([-g[0], 10.3]) text(g[1], size = 2.4, font = lab, halign = "center", valign = "center");
     for (i = [0 : 1]) translate([-din_x[i], -10.3]) text(i == 0 ? "IN" : "OUT", size = 2.2, font = lab, halign = "center", valign = "center");
-    for (i = [0 : 1]) translate([-jack_x[i], -7.5]) text(i == 0 ? "IN" : "OUT", size = 2.2, font = lab, halign = "center", valign = "center");
+    for (g = [[mods[0][0], "IN"], [mods[1][0], "OUT"]]) translate([-g[0], -7.5]) text(g[1], size = 2.2, font = lab, halign = "center", valign = "center");
     for (i = [0 : 1]) translate([-(usb_x - usb_fl[0] / 2 - 4.2), usb_y[i]]) text(i == 0 ? "USB" : "UART", size = 1.9, font = lab, halign = "center", valign = "center");
   }
 }
@@ -142,7 +160,10 @@ module mockups() {
     translate([-usb_fl[0] / 2, -usb_fl[1] / 2, 0]) cube([usb_fl[0], usb_fl[1], usb_fl_t]);
     translate([-usb_body[0] / 2, -usb_body[1] / 2, usb_fl_t]) cube(usb_body);
   }
-  color("silver") for (x = jack_x) translate([x, jack_y, pt]) cylinder(d = 9, h = 9.5);
+  for (m = mods) {
+    color([0.6, 0.12, 0.3]) translate([m[0] - m[1] / 2, mod_y(m), pt + m[4]]) cube([m[1], mod_bt, m[2]]);
+    color([0.1, 0.1, 0.1]) translate([m[0] - 3, mod_y(m) + mod_bt, pt]) cube([6, 5, 12]);
+  }
 }
 
 module plate_print() plate();                                        // outer face on the bed
@@ -150,12 +171,15 @@ module wall_print() translate([0, 0, t]) wall();                     // outer fa
 
 if (part == "plate") plate_print();
 else if (part == "wall") wall_print();
-else if (part == "all") { plate_print(); translate([0, FH + 20, 0]) wall_print(); }
+else if (part == "all") { plate_print(); translate([0, FH + 20, 0]) wall_print(); translate([70, 0, 0]) bars(); }
 else if (part == "plate_in_place") plate();
 else if (part == "wall_in_place") wall();
 else if (part == "mockups") mockups();
+else if (part == "bars") bars();
+else if (part == "bars_in_place") bars_in_place();
 else {
   color([0.2, 0.2, 0.22]) wall();
   color([0.35, 0.35, 0.38]) plate();
+  color([0.35, 0.35, 0.38]) bars_in_place();
   mockups();
 }
