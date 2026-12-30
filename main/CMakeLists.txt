@@ -9,13 +9,13 @@ endif()
 
 idf_component_register(
     SRCS "main.c" "synth.c" "eng_va.c" "eng_mono.c" "eng_acid.c" "eng_dco.c" "eng_fm.c" "eng_drum.c" "eng_str.c"
-         "eng_wt.c" "eng_macro.c" "eng_pluck.c" "eng_organ.c" "eng_chip.c" "eng_amb.c" "eng_mod.c" "usb_audio_midi.c" "usb_descriptors.c"
+         "eng_wt.c" "eng_macro.c" "eng_pluck.c" "eng_organ.c" "eng_chip.c" "eng_amb.c" "eng_mod.c" "usb_audio_midi.c" "usb_descriptors.c" "midi_din.c"
          "presets.c" "presets_factory.c" "seq.c" "seq_factory.c" "patterns.c" "perf.c"
          "wifi.c" "web_server.c" "swarm.c" "swarm_proto.c" "demo.c" "rec.c"
          "gfx.c" "font_data.c" "panel_ui.c" "panel_task.c" "encoder8.c" ${display_src}
     INCLUDE_DIRS "."
     EMBED_FILES "web/index.html"
-    REQUIRES usb esp_wifi esp_netif esp_event esp_http_server nvs_flash esp_driver_gpio esp_timer esp_app_format app_update mbedtls
+    REQUIRES usb esp_wifi esp_netif esp_event esp_http_server nvs_flash esp_driver_gpio esp_driver_uart esp_timer esp_app_format app_update mbedtls
              esp_driver_i2c esp_lcd ${board_requires}
 )
 

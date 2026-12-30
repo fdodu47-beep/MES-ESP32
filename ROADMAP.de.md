@@ -68,9 +68,9 @@ Punkte in Priorität 2 und 3 sind Vorschläge.
      der Taktraten zwischen Rechner und Synth.
   2. Analoger Ein- und Ausgang mit einem Codec-Board (WM8960 oder ES8388) statt getrennter DAC- und ADC-Module.
   3. Später: Vocoder (8–12 Bänder) und Sampler (Aufnahmen im PSRAM als Oszillator oder Granular-Quelle).
-- [ ] **MIDI-In/Out über UART1** (GPIO 17/18, 31 250 Baud), als 5-polige DIN-Buchse oder 3,5-mm-Klinke TRS Typ A –
-  gleiche Schaltung, nur andere Buchse. Eingehende Noten wie USB-MIDI; ausgehend Sequencer- und Arp-Noten; optional
-  Software-Thru. Hardware-Entwurf (Schaltplan, Streifenraster, Teileliste): [docs/MIDI.de.md](docs/MIDI.de.md).
+- [ ] **MIDI-In/Out über UART1** als 5-polige DIN-Buchse oder 3,5-mm-Klinke TRS Typ A – gleiche Schaltung, nur andere
+  Buchse. Die Firmware ist fertig (Eingang wie USB-MIDI, Sequencer- und Arp-Noten am Ausgang, Thru); offen ist der Test
+  mit aufgebauter Hardware. Schaltplan, Streifenraster, Teileliste: [docs/MIDI.de.md](docs/MIDI.de.md).
 - [ ] **CV/Gate (optional, für analoge Geräte und Eurorack)**
   - Einfache erste Stufe: Clock/Gate ein und aus (GPIO über Transistor bzw. Spannungsteiler), damit der Sequencer
     externen Geräten folgen oder sie antreiben kann.
@@ -83,7 +83,7 @@ Punkte in Priorität 2 und 3 sind Vorschläge.
   - 3,5-mm-Mono-Klinken (Eurorack-Standard), deutlich beschriftet, damit sie nicht mit TRS-MIDI-Buchsen verwechselt
     werden.
 - [ ] **Hardware-Ausgänge (optional)**
-  I2S-DAC (z. B. PCM5102A) für Line-/Kopfhörer-Ausgang zusätzlich zu USB, MIDI-DIN In/Out über UART,
+  I2S-DAC (z. B. PCM5102A) für Line-/Kopfhörer-Ausgang zusätzlich zu USB,
   Bluetooth-LE-MIDI.
 
 - [ ] **MES-Swarm: mehrere MES-Geräte im Verbund**

@@ -43,6 +43,7 @@ If the board had other firmware before, click **Erase Flash** once first.
 - **Program Change** 0–127 selects the sound in the current bank.
 - **CC 0 (Bank Select)** 0–12 selects the engine/bank, **CC 3** switches the engine directly.
 - Without a computer: the **BOOT** button jumps to the next sound.
+- **MIDI sockets** (with the [MIDI module](docs/MIDI.md)): IN works right away. Notes on OUT and thru are switched on in the web interface under "Arpeggiator & play aids".
 
 ## Later updates over Wi-Fi
 

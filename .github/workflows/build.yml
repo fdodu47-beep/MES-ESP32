@@ -41,6 +41,8 @@ jobs:
           ./swarm_test
           gcc $F test/demo_test.c main/demo.c $E main/seq.c main/seq_factory.c main/presets_factory.c -lm -o demo_test
           ./demo_test
+          gcc $F test/midi_test.c main/midi_din.c -o midi_test
+          ./midi_test
       - uses: actions/upload-artifact@v5
         with:
           name: klangdemo

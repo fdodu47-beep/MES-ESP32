@@ -90,6 +90,22 @@ menu "MES Multi-Engine Synth"
             Standardmäßig werden beide angesteuert, damit sie auf jeder
             Revision leuchtet. Wenn du einen der Pins anders nutzt, hier -1.
 
+    config SYNTH_MIDI_DIN_TX
+        int "MIDI-Buchse OUT: GPIO zum Transistor (-1 = keine)"
+        default 49 if IDF_TARGET_ESP32P4
+        default 17
+        range -1 54
+
+    config SYNTH_MIDI_DIN_RX
+        int "MIDI-Buchse IN: GPIO vom Optokoppler (-1 = keine)"
+        default 50 if IDF_TARGET_ESP32P4
+        default 18
+        range -1 54
+        help
+            MIDI über DIN- oder TRS-Buchsen an UART1 (31 250 Baud). Schaltung: docs/MIDI.de.md.
+            Ohne angeschlossenes MIDI-Modul stören die Voreinstellungen nicht (interner Pull-up am Eingang).
+            Beide auf -1 schaltet die MIDI-Buchsen ganz ab.
+
     menu "Bedienpanel (8Encoder + Display)"
 
         config SYNTH_ENC8_ENABLE

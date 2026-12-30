@@ -7,6 +7,7 @@
 #include "synth.h"
 #include "presets.h"
 #include "perf.h"
+#include "midi_din.h"
 
 static const char *TAG = "perf";
 
@@ -26,6 +27,8 @@ static uint8_t    s_fx_off;          /* interne Effekte aus (eigener NVS-Eintrag
 static uint8_t    s_rev_lite;        /* Hall „Sparsam“ (halbe Rate) */
 static uint8_t    s_vlimit;          /* Stimmenlimit, 0 = alle; 1–2 = Qualitätsstufe */
 static uint8_t    s_lcd_rot;         /* Display um 180° drehen (eigener NVS-Eintrag) */
+static uint8_t    s_din_out;         /* Sequencer-/Arp-Noten an die MIDI-Buchse */
+static uint8_t    s_din_thru;        /* MIDI-Buchse: Eingang an den Ausgang durchreichen */
 static uint32_t   s_dirty_ms;
 static char       s_msg[48];
 static void     (*s_lcd_hook)(bool, bool);
@@ -64,9 +67,12 @@ void perf_init(void)
         nvs_get_u8(h, "revlite", &s_rev_lite);
         nvs_get_u8(h, "vlimit", &s_vlimit);
         nvs_get_u8(h, "lcdrot", &s_lcd_rot);
+        nvs_get_u8(h, "dinout", &s_din_out);
+        nvs_get_u8(h, "dinthru", &s_din_thru);
         nvs_close(h);
     }
     s_cfg.magic = PERF_MAGIC;
+    midi_din_set_thru(s_din_thru != 0);
     synth_set_perf(&s_cfg.p);
     synth_get_perf(&s_cfg.p);   /* begrenzte Werte übernehmen */
     apply_layer_b();
@@ -90,6 +96,7 @@ void perf_reapply(void)
 }
 
 bool perf_midi_out(void) { return s_cfg.midi_out; }
+bool perf_din_out(void)  { return s_din_out; }
 
 bool perf_set(const char *k, float v)
 {
@@ -106,6 +113,8 @@ bool perf_set(const char *k, float v)
     else if (!strcmp(k, "layeroct")) p->layer_oct = (int8_t)i;
     else if (!strcmp(k, "layerlvl")) p->layer_level = v;
     else if (!strcmp(k, "midiout"))  s_cfg.midi_out = i != 0;
+    else if (!strcmp(k, "dinout"))   s_din_out = i != 0;
+    else if (!strcmp(k, "dinthru")) { s_din_thru = i != 0; midi_din_set_thru(s_din_thru); }
     else if (!strcmp(k, "fxoff"))   { s_fx_off = i != 0; synth_set_fx_off(s_fx_off); }
     else if (!strcmp(k, "revlite")) { s_rev_lite = i != 0; synth_set_reverb_lite(s_rev_lite); }
     else if (!strcmp(k, "vlimit"))  { synth_set_voice_limit(i); s_vlimit = (uint8_t)synth_voice_limit(); }
@@ -139,10 +148,10 @@ size_t perf_json(char *b, size_t cap)
     size_t n = snprintf(b, cap,
         "{\"arp\":%d,\"arpmode\":%d,\"arprate\":%d,\"arpoct\":%d,\"arpgate\":%.2f,\"arplatch\":%d,"
         "\"layer\":%d,\"split\":%d,\"layeroct\":%d,\"layerlvl\":%.2f,\"layerb\":%d,\"layerbname\":\"%s\",\"layereng\":%d,"
-        "\"midiout\":%d,\"lcdflip\":%d,\"lcdrot\":%d,\"fxoff\":%d,\"revlite\":%d,\"vlimit\":%d,\"learnarm\":%d,\"learn\":[",
+        "\"midiout\":%d,\"din\":%d,\"dinout\":%d,\"dinthru\":%d,\"lcdflip\":%d,\"lcdrot\":%d,\"fxoff\":%d,\"revlite\":%d,\"vlimit\":%d,\"learnarm\":%d,\"learn\":[",
         p->arp_on, p->arp_mode, p->arp_rate, p->arp_oct, (double)p->arp_gate, p->arp_latch,
         p->layer_mode, p->split, p->layer_oct, (double)p->layer_level, s_cfg.layer_b, bname, synth_layer_engine(),
-        s_cfg.midi_out, s_cfg.lcd_flip, s_lcd_rot, s_fx_off, s_rev_lite, s_vlimit, synth_learn_armed());
+        s_cfg.midi_out, midi_din_available(), s_din_out, s_din_thru, s_cfg.lcd_flip, s_lcd_rot, s_fx_off, s_rev_lite, s_vlimit, synth_learn_armed());
     bool first = true;
     for (int i = 0; i < 128 && n < cap; i++) {
         int prm = synth_learn_get((uint8_t)i);
@@ -170,7 +179,8 @@ const char *perf_poll(void)
         if (nvs_open("perf", NVS_READWRITE, &h) == ESP_OK) {
             if (s_dirty) { nvs_set_blob(h, "cfg", &s_cfg, sizeof(s_cfg)); nvs_set_u8(h, "fxoff", s_fx_off);
                           nvs_set_u8(h, "revlite", s_rev_lite); nvs_set_u8(h, "vlimit", s_vlimit);
-                          nvs_set_u8(h, "lcdrot", s_lcd_rot); }
+                          nvs_set_u8(h, "lcdrot", s_lcd_rot);
+                          nvs_set_u8(h, "dinout", s_din_out); nvs_set_u8(h, "dinthru", s_din_thru); }
             if (s_learn_dirty) {
                 int8_t l[128];
                 for (int i = 0; i < 128; i++) l[i] = (int8_t)synth_learn_get((uint8_t)i);

@@ -44,6 +44,7 @@ Hat das Board vorher eine andere Firmware, vorher einmal **Erase Flash** klicken
 - **Program Change** 0–127 wählt den Klang in der aktuellen Bank.
 - **CC0 (Bank Select)** 0–12 wählt die Engine/Bank, **CC3** schaltet die Engine direkt um.
 - Ohne Rechner: der **BOOT**-Taster springt zum nächsten Klang.
+- **MIDI-Buchsen** (mit [MIDI-Modul](docs/MIDI.de.md)): IN funktioniert sofort. Noten an OUT und Thru schaltest du in der Weboberfläche unter „Arpeggiator & Spielhilfen“ ein.
 
 ## Spätere Updates über WLAN
 

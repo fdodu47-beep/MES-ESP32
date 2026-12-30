@@ -13,6 +13,7 @@ Version **0.26.0** (see `VERSION`) · Features: `FEATURES.md` · Changes: `CHANG
 
 - **Audio over USB:** the synth appears as a USB sound card (UAC2, 48 kHz, 16 bit, stereo) and shows up in the DAW as recording source "MES".
 - **MIDI over USB:** class-compliant USB MIDI device (notes, velocity, pitch bend, mod wheel, sustain, CCs, Bank Select, Program Change).
+- **MIDI via sockets (DIN/TRS, optional):** with the [MIDI module](docs/MIDI.md) the same reception as over USB, plus sequencer/arpeggiator notes on the output and thru.
 - **Step sequencer in the device:** up to 32 steps, chords, accent and tie (= slide for mono engines), velocity, probability and ratchets per step, pattern chains, swing, synchronised to the DAW via MIDI clock. **128 patterns per engine**, all filled with factory patterns that suit the engine's sound (bass lines, arpeggios, chords, pads, melodies, drum grooves, drones …). Drum view with instrument names.
 - **Modular engine:** patch up to 8 modules with cables in the web interface; patches are ordinary presets (save, export, share), 128 factory patches.
 - **Play aids:** arpeggiator for all engines, layer/split with a second engine, MIDI learn, sequencer/arpeggiator notes as MIDI to the DAW, preset browser with categories and favourites, random sound and variation.
@@ -288,10 +289,10 @@ shared Wi-Fi network; MES minis send on both ways. Audio is not transmitted: eve
 What the swarm does:
 
 - **Clock:** start, stop, tempo and position of the sequencer come from the leader. If the leader follows MIDI clock
-  from the DAW, the whole swarm follows. Followers ignore MIDI clock from the computer.
+  from the DAW, the whole swarm follows. Followers ignore MIDI clock (USB and MIDI socket).
 - **Spreading notes** (set on the leader): *round robin* gives each new note to the device with the fewest sounding
   notes (more voices), *layer* sends each note to all, *split* divides the keyboard by pitch across the devices.
-  Live notes from USB MIDI and from the web keyboard are spread; the sequencers run on every device with their own
+  Live notes from USB MIDI, the MIDI socket and the web keyboard are spread; the sequencers run on every device with their own
   pattern.
 - **Remote control:** with "As leader, send sound, preset and pattern to the followers", the followers take over the
   leader's preset, pattern and all control values (only with the same firmware version apart from the last digit).
@@ -409,7 +410,7 @@ Omni (all channels). The CC number is also shown next to each control in the int
 **Ambient:** 70 timbre, 102 density, 94 detune, 103 stacking, 104 drift, 105 motion tempo, 106 filter motion, 107 texture, 108 comb filter, 117 hold, 109 shimmer, 110 drone level, 111 generative, 112 scale, 113 range, 114 ring-out, 115 brightness, 116 gen level.
 **Poly DCO:** 102 range, 103 sawtooth, 104 pulse, 105 pulse width, 106 PWM source, 107 sub, 108 noise, 109 high-pass, 110 envelope polarity, 111 VCA mode, 112 LFO delay, 29 LFO → cutoff.
 
-**Bank Select (CC 0)** selects the bank = engine (0 Poly VA, 1 Mono 3-OSC, 2 Acid Bass, 3 Poly DCO, 4 FM 4-OP, 5 Drums, 6 String Machine, 7 Wavetable, 8 Macro Osc, 9 Strings & Mallets, 10 Organ, 11 Chiptune, 12 Ambient), then **Program Change 0–127** loads slot 1–128 of that bank. Without Bank Select the bank of the current engine applies. MIDI clock (0xF8), start (0xFA), continue (0xFB) and stop (0xFC) control the sequencer.
+**Bank Select (CC 0)** selects the bank = engine (0 Poly VA, 1 Mono 3-OSC, 2 Acid Bass, 3 Poly DCO, 4 FM 4-OP, 5 Drums, 6 String Machine, 7 Wavetable, 8 Macro Osc, 9 Strings & Mallets, 10 Organ, 11 Chiptune, 12 Ambient), then **Program Change 0–127** loads slot 1–128 of that bank. Without Bank Select the bank of the current engine applies. MIDI clock (0xF8), start (0xFA), continue (0xFB) and stop (0xFC) control the sequencer. If clock arrives over USB and the MIDI socket at the same time, the first one applies until it has been silent for 0.5 s.
 
 ## WebSocket protocol
 
@@ -437,6 +438,7 @@ main/
   eng_mod.c             engine Modular (8 module slots, 17 module types)
   perf.c/.h             play aids settings: arpeggiator, layer/split, MIDI learn, MIDI out (NVS)
   usb_audio_midi.c/.h   TinyUSB: audio clock, MIDI input, control requests
+  midi_din.c/.h         MIDI sockets on UART1: reception, note output, thru
   usb_descriptors.c     USB descriptors (UAC2 + MIDI, composite)
   tusb_config.h         TinyUSB configuration
   presets.c/.h          preset banks in NVS (14 × 128 slots), import/export
@@ -464,6 +466,7 @@ test/seq_demo.c         PC test of the sequencer (all 1792 factory patterns, han
 test/perf_test.c        PC test of the play aids (arpeggiator modes, latch, layer/split, MIDI learn)
 test/mod_test.c         PC test of the modular engine (every module type with every input, voices, load)
 test/engines_demo.c     PC test of all engines (level, stability, processing time, WAV)
+test/midi_test.c        PC test of the MIDI sockets (reception, thru, note output, two clock sources)
 test/swarm_test.c       PC test of MES-Swarm (packets, time sync, clock with the real sequencer)
 test/presets_check.c    PC test of all factory sounds (level, clipping, hanging notes, invalid values)
 test/demo_sounds.c      audio demo docs/MES-demo-sounds.mp3 (4 patterns per engine)

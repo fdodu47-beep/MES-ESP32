@@ -9,6 +9,14 @@ Scheme: **major.minor.patch**. New features increase the middle number, pure bug
 The major number stays 0 until the hardware (panel, enclosure) is fully built and tested.
 
 ## Unreleased
+- **MIDI via sockets (DIN or TRS):** in addition to USB MIDI, the MES now reads and sends MIDI on UART1 (MES mini:
+  TX GPIO17, RX GPIO18; MES pro: TX GPIO49, RX GPIO50; can be changed in `menuconfig`). Circuit:
+  [docs/MIDI.md](docs/MIDI.md). Tested on the PC, not yet with real hardware.
+  - **Input:** notes, controllers, Program Change, pitch bend and clock work as over USB. It is always active.
+  - **Output:** "Send notes to the MIDI socket" sends the notes of the sequencer and arpeggiator, "pass IN on to OUT
+    (thru)" forwards the input. Both are off by default and stored on the device.
+  - **Two clock sources:** if MIDI clock arrives over USB and the socket at the same time, the first one applies until it
+    has been silent for 0.5 s.
 - **Rotate display by 180° (MES pro and MES mini):** new setting "Rotate display by 180°" in the web interface under
   "Arpeggiator & play aids", stored on the device. On the MES pro it rotates the image together with the touch bar (e.g. so
   that the USB cables come out at the top); the rotation costs no extra processing time. On the MES mini it applies on top
