@@ -9,6 +9,8 @@ Schema: **Haupt.Neben.Korrektur**. Neue Funktionen erhöhen die mittlere Zahl, r
 Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die Hauptnummer 0.
 
 ## Unveröffentlicht
+- **Rast-Test fürs Pult:** `case/snap_test.scad` / `case/3mf/MES-snap-test.3mf` – 8Encoder mit vier federnden Haken statt
+  Schrauben und eine verdeckte Rastung zwischen Deckplatte und Wanne, zum Ausprobieren, bevor das Pult umgebaut wird.
 - **Pult für den MES pro mit dem 8Encoder:** `case/mes_console.scad`, 170 × 132 mm, 10° Neigung (34/54 mm hoch). Display oben links
   mit dem Glas bündig in der Deckplatte (das Board hängt an zwei Stegen, die an seine Gewindebolzen geschraubt werden), 8Encoder darunter,
   beide USB-C-Buchsen über kurze Tunnel in der linken Wand erreichbar (Display 10 mm von der Wand abgerückt), MIDI und Audio ein/aus (3,5 mm) in der Rückwand, wahlweise RJ45-Öffnung für ein Eurorack-CV/Gate-

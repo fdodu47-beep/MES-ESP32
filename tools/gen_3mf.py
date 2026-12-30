@@ -38,6 +38,9 @@ SETS = [
     ("MES-console-tray.3mf", "MES pro console tray", ["#161616", "#FFFFFF", "#FF6A13"], [
         ("MES-console-tray.stl", "tray black", 1),
     ]),
+    ("MES-snap-test.3mf", "snap-fit test pieces", ["#161616", "#FFFFFF", "#FF6A13"], [
+        ("MES-snap-test.stl", "test pieces black", 1),
+    ]),
 ]
 
 

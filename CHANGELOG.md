@@ -9,6 +9,8 @@ Scheme: **major.minor.patch**. New features increase the middle number, pure bug
 The major number stays 0 until the hardware (panel, enclosure) is fully built and tested.
 
 ## Unreleased
+- **Snap-fit test for the console:** `case/snap_test.scad` / `case/3mf/MES-snap-test.3mf` – 8Encoder held by four sprung hooks
+  instead of screws, and a hidden snap between panel and tray, to try out before the console is changed.
 - **Console for the MES pro with the 8Encoder:** `case/mes_console.scad`, 170 × 132 mm, 10° slope (34/54 mm high). Display top left
   with the glass flush in the panel (board hangs from the panel on two bars screwed into its standoffs), 8Encoder below it,
   both USB-C ports reached through short tunnels in the left wall (display 10 mm in from the wall), MIDI and audio in/out (3.5 mm) in the rear wall, optional RJ45 opening for a Eurorack CV/Gate
