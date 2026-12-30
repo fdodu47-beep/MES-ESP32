@@ -13,6 +13,7 @@
 #include "esp_private/usb_phy.h"
 #include "tusb.h"
 #include "usb_audio_midi.h"
+#include "midi_din.h"
 
 static const char *TAG = "usb";
 
@@ -179,6 +180,7 @@ static void midi_task(void *arg)
             if (cin >= 0x8 && cin <= 0xE) s_midi_handler(pkt[1], pkt[2], pkt[3]);
             else if (cin == 0xF && pkt[1] >= 0xF8) s_midi_handler(pkt[1], 0, 0);   /* Clock/Start/Stop */
         }
+        midi_din_poll();               /* MIDI-Buchsen (UART), gleiche Task */
         vTaskDelay(1);
     }
 }

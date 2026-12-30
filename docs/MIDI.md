@@ -241,38 +241,20 @@ Do not use on the N16R8:
 
 ## 9. Firmware (ESP-IDF)
 
-```c
-#include "driver/uart.h"
+The firmware supports the module in `main/midi_din.c` (UART1, 31 250 baud, 8N1). Tested on the PC, not yet with assembled hardware.
 
-#define MIDI_UART  UART_NUM_1
-#define MIDI_TX    17   // ESP32-S3; use free GPIOs on the P4
-#define MIDI_RX    18
+| | MES mini (ESP32-S3) | MES pro (ESP32-P4) | menuconfig |
+|---|---|---|---|
+| TX (MIDI OUT) | GPIO17 | GPIO49 | `SYNTH_MIDI_DIN_TX` |
+| RX (MIDI IN) | GPIO18 | GPIO50 | `SYNTH_MIDI_DIN_RX` |
 
-void midi_uart_init(void)
-{
-    const uart_config_t cfg = {
-        .baud_rate  = 31250,
-        .data_bits  = UART_DATA_8_BITS,
-        .parity     = UART_PARITY_DISABLE,
-        .stop_bits  = UART_STOP_BITS_1,
-        .flow_ctrl  = UART_HW_FLOWCTRL_DISABLE,
-        .source_clk = UART_SCLK_DEFAULT,
-    };
-    uart_driver_install(MIDI_UART, 1024, 1024, 0, NULL, 0);
-    uart_param_config(MIDI_UART, &cfg);
-    // invert TX (transistor stage) – BEFORE uart_set_pin,
-    // otherwise the pin briefly sends a garbage byte
-    uart_set_line_inverse(MIDI_UART, UART_SIGNAL_TXD_INV);
-    uart_set_pin(MIDI_UART, MIDI_TX, MIDI_RX,
-                 UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE);
-}
-```
+Setting both pins to -1 switches the MIDI sockets off. Without a connected module the defaults do no harm.
 
-Notes:
-- RX is **not** inverted (the H11L1 already delivers the right level).
-- Order matters: first `uart_set_line_inverse`, then `uart_set_pin`.
-- USB MIDI keeps working in parallel. The firmware can merge DIN/TRS MIDI and USB MIDI (thru, merge, routing in the web interface).
-- Best keep the pins per platform in the board configuration rather than hard-coded.
+- **MIDI IN** is always active and works like USB MIDI: notes, controllers, Bank Select, Program Change, pitch bend, clock/start/stop, on all channels. SysEx is skipped.
+- **MIDI OUT** optionally sends the notes of the sequencer and arpeggiator (channel 1) and forwards the input (thru, without SysEx). Both settings are in the web interface under "Arpeggiator & play aids" and are off by default. The MES does not send a clock of its own yet.
+- **Clock:** if MIDI clock arrives over USB and the socket at the same time, the first source applies until it has been silent for 0.5 s.
+- **TX is inverted** (transistor stage), RX is not (the H11L1 already delivers the right level). `uart_set_line_inverse` must come before `uart_set_pin`, otherwise the pin briefly sends a garbage byte.
+- The log on the UART port names the pins in use at boot. While data is flowing it shows every 2 s how many messages were received and sent.
 
 ---
 
@@ -282,8 +264,8 @@ The module works on the ESP32-P4 **without any change to the board**:
 
 - The P4 also uses 3.3 V logic and can route any UART to free pins through the GPIO matrix.
 - The module only needs 3V3, GND and two GPIOs.
-- The code is the same ESP-IDF UART driver; only `MIDI_TX` and `MIDI_RX` change.
-- On the **Waveshare ESP32-P4-WIFI6-Touch-LCD-4.3** many GPIOs are taken by display, touch, audio and camera. According to [CV-GATE.md](CV-GATE.md), GPIO2–5, 32 and 46–52 stay free for I²S ([audio extension](AUDIO-EXTENSION.md)) and MIDI. Suggestion: two pins from GPIO46–52; their exact position on the 40-pin header will be fixed together with the I²S pins.
+- The code is the same ESP-IDF UART driver; just with other pins (TX GPIO49, RX GPIO50, preset).
+- On the **Waveshare ESP32-P4-WIFI6-Touch-LCD-4.3** many GPIOs are taken by display, touch, audio and camera. According to [CV-GATE.md](CV-GATE.md), GPIO2–5, 32 and 46–52 stay free for I²S ([audio extension](AUDIO-EXTENSION.md)) and MIDI. MIDI uses GPIO49 (pin 32) and GPIO50 (pin 34) of the 40-pin header, see [BASEBOARD.md](BASEBOARD.md).
 - Do not use: GPIO7/8 (I²C), GPIO21/22/28–31 (CV/gate), GPIO24/25 (USB), GPIO34–38 (strapping, GPIO35 = BOOT).
 - The board's 3V3 supply is enough; the module draws only a few mA.
 
@@ -304,15 +286,15 @@ The module works on the ESP32-P4 **without any change to the board**:
 
 1. **Measure without the IC:** 3.3 V between socket pin 6 and pin 4; J3 pin 4 is at 3.3 V through 33 Ω.
 2. **Idle levels:** with the IC fitted and no MIDI cable, RX is at about 3.3 V. Q1 is off, J3 pin 5 has no connection to GND.
-3. **Loopback:** connect MIDI OUT to MIDI IN with a cable, let the firmware send notes – they must arrive on RX.
-4. **With a real device:** keyboard to IN, synth to OUT. If nothing arrives, check TRS type A/B and the TX inversion first.
+3. **Loopback:** connect MIDI OUT to MIDI IN with a cable, switch on "Send notes to the MIDI socket" in the web interface (leave thru off, otherwise the notes circulate endlessly) and start the sequencer. In the log on the UART port, "empfangen" (received) and "gesendet" (sent) must rise at the same rate.
+4. **With a real device:** keyboard to IN, synth to OUT. If nothing arrives, check TRS type A/B and the output setting first.
 
 ### 11.3 Troubleshooting
 
 | Symptom | Cause | Fix |
 |---|---|---|
 | Nothing arrives (IN) | TRS type B or cable swapped | A/B adapter, check wiring |
-| Garbage at power-up (OUT) | TX active before inversion | check order in `midi_uart_init`, is R7 fitted? |
-| Receiver does not react (OUT) | TX not inverted | `uart_set_line_inverse(..., UART_SIGNAL_TXD_INV)` |
+| Garbage at power-up (OUT) | TX active before inversion | is R7 fitted? |
+| Receiver does not react (OUT) | output not switched on or Q1 turned round | switch on "Send notes to the MIDI socket", check E/B/C |
 | Hum in the audio | pin 2 on IN connected to GND | leave pin 2 / sleeve on IN unconnected |
 | RX stuck low | opto inserted wrong way / D1 reversed | check notch and diode band |

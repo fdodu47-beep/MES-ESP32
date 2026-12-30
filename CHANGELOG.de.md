@@ -9,6 +9,13 @@ Schema: **Haupt.Neben.Korrektur**. Neue Funktionen erhöhen die mittlere Zahl, r
 Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die Hauptnummer 0.
 
 ## Unveröffentlicht
+- **MIDI über Buchsen (DIN oder TRS):** Zusätzlich zu USB-MIDI liest und sendet der MES jetzt MIDI an UART1
+  (MES mini: TX GPIO17, RX GPIO18; MES pro: TX GPIO49, RX GPIO50; in `menuconfig` änderbar). Schaltung:
+  [docs/MIDI.de.md](docs/MIDI.de.md). Am PC getestet, noch nicht mit echter Hardware.
+  - **Eingang:** Noten, Regler, Program Change, Pitchbend und Takt wirken wie über USB. Er ist immer aktiv.
+  - **Ausgang:** „Noten an die MIDI-Buchse“ sendet die Noten von Sequencer und Arpeggiator, „IN an OUT weitergeben
+    (Thru)“ reicht den Eingang durch. Beides ist standardmäßig aus und wird im Gerät gespeichert.
+  - **Zwei Taktquellen:** Kommt MIDI-Clock über USB und Buchse zugleich, gilt die erste, bis sie 0,5 s schweigt.
 - **Display um 180° drehen (MES pro und MES mini):** Neue Einstellung „Display um 180° drehen“ in der Weboberfläche
   unter „Arpeggiator & Spielhilfen“, gespeichert im Gerät. Beim MES pro dreht sie Bild und Touch-Leiste mit (z. B. damit
   die USB-Kabel oben herauskommen); die Drehung kostet keine zusätzliche Rechenzeit. Beim MES mini wirkt sie zusätzlich

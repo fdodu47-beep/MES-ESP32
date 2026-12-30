@@ -13,6 +13,7 @@ Version **0.26.0** (siehe `VERSION`) · Funktionen: `FEATURES.de.md` · Änderun
 
 - **Audio über USB:** Der Synth meldet sich als USB-Soundkarte (UAC2, 48 kHz, 16 Bit, Stereo) an und erscheint in der DAW als Aufnahmequelle „MES“.
 - **MIDI über USB:** treiberloses USB-MIDI-Gerät (Noten, Velocity, Pitchbend, Modwheel, Sustain, CCs, Bank Select, Program Change).
+- **MIDI über Buchsen (DIN/TRS, optional):** mit dem [MIDI-Modul](docs/MIDI.de.md) derselbe Empfang wie über USB, dazu Noten von Sequencer/Arpeggiator am Ausgang und Thru.
 - **Step-Sequencer im Gerät:** bis 32 Schritte, Akkorde, Accent und Tie (bei Mono-Engines = Slide), Velocity, Wahrscheinlichkeit und Ratchets je Schritt, Pattern-Ketten, Swing, synchron zur DAW per MIDI-Clock. **Je Engine 128 eigene Patterns**, alle mit Werks-Patterns belegt, die zum Klang der Engine passen (Basslinien, Arpeggios, Akkorde, Flächen, Melodien, Drum-Grooves, Drones …). Drum-Ansicht mit Instrumentnamen.
 - **Modular-Engine:** bis zu 8 Module in der Weboberfläche mit Kabeln verbinden; Patches sind normale Presets (speichern, exportieren, teilen), 128 Werks-Patches.
 - **Spielhilfen:** Arpeggiator für alle Engines, Layer/Split mit zweiter Engine, MIDI-Learn, Noten von Sequencer/Arpeggiator als MIDI an die DAW, Preset-Browser mit Kategorien und Favoriten, Zufallsklang und Variation.
@@ -291,10 +292,10 @@ Klang selbst aus.
 Was der Schwarm macht:
 
 - **Takt:** Start, Stopp, Tempo und Position des Sequencers kommen vom Leiter. Folgt der Leiter der MIDI-Clock der DAW,
-  folgt der ganze Schwarm. Bei Folgern wird MIDI-Clock vom Rechner ignoriert.
+  folgt der ganze Schwarm. Bei Folgern wird MIDI-Clock (USB und MIDI-Buchse) ignoriert.
 - **Noten verteilen** (beim Leiter einstellen): *Reihum* gibt jede neue Note dem Gerät mit den wenigsten klingenden
   Noten (mehr Stimmen), *Layer* schickt jede Note an alle, *Split* teilt die Tastatur nach Tonlage auf die Geräte auf.
-  Verteilt werden Live-Noten von USB-MIDI und von der Klaviatur der Weboberfläche; die Sequencer laufen auf jedem
+  Verteilt werden Live-Noten von USB-MIDI, MIDI-Buchse und von der Klaviatur der Weboberfläche; die Sequencer laufen auf jedem
   Gerät mit ihrem eigenen Pattern.
 - **Fernsteuerung:** Mit „Als Leiter Klang, Preset und Pattern an die Folger senden“ übernehmen die Folger Preset,
   Pattern und alle Reglerstände des Leiters (nur bei gleicher Firmware-Version bis auf die letzte Stelle).
@@ -413,7 +414,7 @@ Omni (alle Kanäle). Die CC-Nummer steht in der Oberfläche auch neben jedem Reg
 **Ambient:** 70 Klangfarbe, 102 Dichte, 94 Verstimmung, 103 Schichtung, 104 Drift, 105 Tempo der Bewegung, 106 Filter-Bewegung, 107 Textur, 108 Kammfilter, 117 Hold, 109 Shimmer, 110 Drone-Pegel, 111 Generativ, 112 Tonleiter, 113 Umfang, 114 Ausklang, 115 Helligkeit, 116 Gen-Pegel.
 **Poly DCO:** 102 Lage, 103 Sägezahn, 104 Puls, 105 Pulsbreite, 106 PWM-Quelle, 107 Sub, 108 Rauschen, 109 Hochpass, 110 Hüllkurven-Polarität, 111 VCA-Modus, 112 LFO-Delay, 29 LFO → Cutoff.
 
-**Bank Select (CC 0)** wählt die Bank = Engine (0 Poly VA, 1 Mono 3-OSC, 2 Acid Bass, 3 Poly DCO, 4 FM 4-OP, 5 Drums, 6 String Machine, 7 Wavetable, 8 Macro Osc, 9 Saiten & Mallets, 10 Orgel, 11 Chiptune, 12 Ambient), danach lädt **Program Change 0–127** den Platz 1–128 dieser Bank. Ohne Bank Select gilt die Bank der aktuellen Engine. MIDI-Clock (0xF8), Start (0xFA), Continue (0xFB) und Stop (0xFC) steuern den Sequencer.
+**Bank Select (CC 0)** wählt die Bank = Engine (0 Poly VA, 1 Mono 3-OSC, 2 Acid Bass, 3 Poly DCO, 4 FM 4-OP, 5 Drums, 6 String Machine, 7 Wavetable, 8 Macro Osc, 9 Saiten & Mallets, 10 Orgel, 11 Chiptune, 12 Ambient), danach lädt **Program Change 0–127** den Platz 1–128 dieser Bank. Ohne Bank Select gilt die Bank der aktuellen Engine. MIDI-Clock (0xF8), Start (0xFA), Continue (0xFB) und Stop (0xFC) steuern den Sequencer. Kommt der Takt über USB und MIDI-Buchse zugleich, gilt der erste, bis er 0,5 s schweigt.
 
 ## WebSocket-Protokoll
 
@@ -441,6 +442,7 @@ main/
   eng_mod.c             Engine Modular (8 Modulplätze, 17 Modultypen)
   perf.c/.h             Spielhilfen-Einstellungen: Arpeggiator, Layer/Split, MIDI-Learn, MIDI-Out (NVS)
   usb_audio_midi.c/.h   TinyUSB: Audio-Takt, MIDI-Empfang, Steuerrequests
+  midi_din.c/.h         MIDI-Buchsen an UART1: Empfang, Noten-Ausgang, Thru
   usb_descriptors.c     USB-Deskriptoren (UAC2 + MIDI, Composite)
   tusb_config.h         TinyUSB-Konfiguration
   presets.c/.h          Preset-Bänke im NVS (14 × 128 Plätze), Import/Export
@@ -471,6 +473,7 @@ test/mod_test.c         PC-Test der Modular-Engine (jeder Modultyp mit jedem Ein
 test/demo_sounds.c      Hörprobe docs/MES-demo-sounds.mp3 (je Engine 4 Patterns)
 test/demo_test.c        PC-Test der Demo-Songs (Länge, Noten, Pegel, Wiederherstellen; wahlweise WAV je Song)
 test/engines_demo.c     PC-Test aller Engines (Pegel, Stabilität, Rechenzeit, WAV)
+test/midi_test.c        PC-Test der MIDI-Buchsen (Empfang, Thru, Noten-Ausgang, zwei Taktquellen)
 test/swarm_test.c       PC-Test von MES-Swarm (Pakete, Zeitabgleich, Takt mit dem echten Sequencer)
 test/presets_check.c    PC-Test aller Werksklänge (Pegel, Übersteuerung, hängende Töne)
 tools/normalize_presets.py  Lautheitsausgleich der Werksklänge

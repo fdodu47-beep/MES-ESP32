@@ -3,6 +3,7 @@
  * MES - Multi-Engine Synth (ESP32-S3, ESP32-P4)
  *
  *   USB-C (native USB): Audio (UAC2, 48 kHz Stereo) + MIDI zum Rechner
+ *   MIDI-Buchsen:       DIN/TRS an UART1, zusätzlich zu USB-MIDI (midi_din.c)
  *   WLAN:               Weboberfläche unter http://mes-xxxx.local bzw. http://mes.local
  *   Sequencer:          16 Schritte, startet per Oberfläche oder MIDI-Start/Clock
  *   MES-Swarm:          mehrere Geräte per ESP-NOW/UDP im gemeinsamen Takt (swarm.c)
@@ -29,6 +30,7 @@
 #include "seq.h"
 #include "patterns.h"
 #include "usb_audio_midi.h"
+#include "midi_din.h"
 #include "esp_timer.h"
 #include "esp_app_desc.h"
 #include "esp_ota_ops.h"
@@ -84,12 +86,13 @@ void audio_load_pct(int *engine, int *chorus, int *delay, int *reverb)
     if (reverb) *reverb = s_load_pct[SYNTH_LOAD_REVERB];
 }
 
-/* Noten vom Sequencer an den Rechner (wenn eingeschaltet). Läuft der Arpeggiator, sendet er stattdessen
+/* Noten vom Sequencer an den Rechner und an die MIDI-Buchse (je wenn eingeschaltet). Läuft der Arpeggiator, sendet er stattdessen
  * seine eigenen Noten – sonst kämen beide doppelt an. Beide Rückrufe laufen im Audio-Task. */
 static void seq_note_out(uint8_t st, uint8_t n, uint8_t v)
 {
     synth_perf_t p;
     synth_get_perf(&p);
+    midi_din_note(MIDI_DIN_SEQ, st, n, v, perf_din_out() && !p.arp_on);
     if (p.arp_on) return;
     swarm_note_played(st, n, v);          /* MES-Swarm: die anderen Geräte können antworten */
     if (perf_midi_out()) usb_midi_send(st, n, v);
@@ -97,6 +100,7 @@ static void seq_note_out(uint8_t st, uint8_t n, uint8_t v)
 static void arp_note_out(uint8_t st, uint8_t n, uint8_t v)
 {
     swarm_note_played(st, n, v);
+    midi_din_note(MIDI_DIN_ARP, st, n, v, perf_din_out());
     if (perf_midi_out()) usb_midi_send(st, n, v);
 }
 
@@ -228,22 +232,25 @@ static void audio_task(void *arg)
 }
 
 /* ------------------------------------------------------------------ */
-/* MIDI vom Rechner                                                    */
+/* MIDI vom Rechner und von der MIDI-Buchse (beides aus der MIDI-Task)  */
 /* ------------------------------------------------------------------ */
-static int s_bank_sel = -1;   /* per MIDI Bank Select (CC 0) gewählte Bank, -1 = Bank der aktuellen Engine */
+/* per MIDI Bank Select (CC 0) gewählte Bank je Eingang, -1 = Bank der aktuellen Engine */
+static int s_bank_sel[2] = { -1, -1 };
 
-static void on_midi(uint8_t status, uint8_t d1, uint8_t d2)
+static void on_midi(int src, uint8_t status, uint8_t d1, uint8_t d2)
 {
     if (status >= 0xF8) {                     /* MIDI-Clock, Start, Stop → Sequencer */
+        if (status == 0xFE || status == 0xFF) return;        /* Active Sensing, Reset */
+        if (!midi_clock_accept(src, status, (uint32_t)(esp_timer_get_time() / 1000))) return;
         if (!swarm_following()) seq_midi_realtime(status);   /* als MES-Swarm-Folger gilt der Takt des Leiters */
         return;
     }
     if ((status & 0xF0) == 0xB0 && (d1 == 0 || d1 == 32)) {   /* Bank Select: CC 0 = Bank (Engine) */
-        if (d1 == 0) s_bank_sel = d2 < PRESET_BANKS ? d2 : -1;
+        if (d1 == 0) s_bank_sel[src] = d2 < PRESET_BANKS ? d2 : -1;
         return;
     }
     if ((status & 0xF0) == 0xC0) {            /* Program Change → Preset in der gewählten Bank */
-        int bank = s_bank_sel >= 0 ? s_bank_sel : (int)synth_get_param(P_ENGINE);
+        int bank = s_bank_sel[src] >= 0 ? s_bank_sel[src] : (int)synth_get_param(P_ENGINE);
         int index = PRESET_INDEX(bank, d1 % PRESET_SLOTS);
         if (preset_load(index) == ESP_OK) {
             char msg[16];
@@ -257,6 +264,8 @@ static void on_midi(uint8_t status, uint8_t d1, uint8_t d2)
     if ((status & 0xE0) == 0x80 && !swarm_route_note(status, d1, d2)) return;
     synth_midi(status, d1, d2);
 }
+static void on_midi_usb(uint8_t status, uint8_t d1, uint8_t d2) { on_midi(MIDI_SRC_USB, status, d1, d2); }
+static void on_midi_din(uint8_t status, uint8_t d1, uint8_t d2) { on_midi(MIDI_SRC_DIN, status, d1, d2); }
 
 /* ------------------------------------------------------------------ */
 /* BOOT-Taste und Status-LED                                           */
@@ -374,7 +383,8 @@ void app_main(void)
     s_fx_done = xSemaphoreCreateBinary();
     xTaskCreatePinnedToCore(fx_task, "fx", 4096, NULL, configMAX_PRIORITIES - 3, &s_fx_task, 0);
     xTaskCreatePinnedToCore(audio_task, "audio", 6144, NULL, configMAX_PRIORITIES - 4, &s_audio_task, 1);
-    usb_audio_midi_init(on_midi, s_audio_task);
+    midi_din_init(on_midi_din);           /* vor der MIDI-Task, die beide Eingänge bedient */
+    usb_audio_midi_init(on_midi_usb, s_audio_task);
     xTaskCreatePinnedToCore(ui_task, "ui", 4096, NULL, 3, NULL, 0);
 
     mes_wifi_start();
@@ -422,5 +432,11 @@ void app_main(void)
                  (unsigned)s_load_pct[SYNTH_LOAD_REVERB], (unsigned)s_cpu_peak_pct, s_reserve_frames / 48.0, s_underruns,
                  (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
                  (unsigned)(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024));
+        static uint32_t din_rx0, din_tx0;
+        uint32_t din_rx, din_tx;
+        midi_din_stats(&din_rx, &din_tx);
+        if (din_rx != din_rx0 || din_tx != din_tx0)
+            ESP_LOGI(TAG, "MIDI-Buchsen: %" PRIu32 " Nachrichten empfangen, %" PRIu32 " gesendet", din_rx, din_tx);
+        din_rx0 = din_rx; din_tx0 = din_tx;
     }
 }

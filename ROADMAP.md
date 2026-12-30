@@ -66,9 +66,9 @@ Items in priorities 2 and 3 are suggestions.
      and synth.
   2. Analogue in/out with a codec board (WM8960 or ES8388) instead of separate DAC and ADC modules.
   3. Later: vocoder (8–12 bands) and a sampler (recordings in PSRAM as oscillator or granular source).
-- [ ] **MIDI in/out via UART1** (GPIO 17/18, 31 250 baud), as 5-pin DIN or 3.5 mm TRS type A – same circuit, choice of
-  socket only. Incoming notes like USB MIDI; outgoing sequencer/arpeggiator notes; optional software thru.
-  Hardware draft (schematic, stripboard, parts list): [docs/MIDI.md](docs/MIDI.md).
+- [ ] **MIDI in/out via UART1** as 5-pin DIN or 3.5 mm TRS type A – same circuit, choice of socket only. The firmware is
+  done (input like USB MIDI, sequencer and arpeggiator notes on the output, thru); the test with assembled hardware is
+  still open. Schematic, stripboard, parts list: [docs/MIDI.md](docs/MIDI.md).
 - [ ] **CV/gate (optional, for analogue gear and Eurorack)**
   - Simple first stage: clock/gate in and out (GPIO via transistor/voltage divider), so the sequencer can follow or
     drive external gear.
@@ -80,7 +80,7 @@ Items in priorities 2 and 3 are suggestions.
     outputs, external clock for the sequencer.
   - 3.5 mm mono jacks (Eurorack standard), clearly labelled to avoid confusion with TRS MIDI jacks.
 - [ ] **Hardware outputs (optional)**
-  I2S DAC (e.g. PCM5102A) for a line/headphone output alongside USB, MIDI DIN in/out via UART, Bluetooth LE MIDI.
+  I2S DAC (e.g. PCM5102A) for a line/headphone output alongside USB, Bluetooth LE MIDI.
 
 - [ ] **MES-Swarm: several MES devices linked**
   Shared clock over ESP-NOW (no router); a leader spreads notes round robin, as layer or split across the other
