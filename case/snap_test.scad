@@ -1,13 +1,11 @@
 // Snap-fit test pieces for the MES pro console (mes_console.scad) – DoeKlong
 // Prints in about an hour in PETG, no supports. Everything on one plate:
-//  1. encoder strip: a piece of panel (3 mm) that covers the 8Encoder. Only the knobs, the nine LEDs and the
+//  1. encoder strip: a piece of panel (4 mm) that covers the 8Encoder. Only the knobs, the nine LEDs and the
 //     fine switch show through (holes from the maker's drawing); the unit's raised top sits in a pocket underneath.
 //  2. two clip bars: push the unit up against the panel, then push each bar up between its two sprung posts
 //     until it clicks. The bars catch with a square edge (1.3 mm) instead of the unit's rounded edge, and a small pad
 //     on each bar presses the unit up so it does not rattle. To take it out, bend the posts outwards and drop the bar.
-//  3. wall piece: 40 mm of the front wall of the tray with a blind notch on the inside (nothing visible outside).
-//  4. panel corner: 40 mm of the panel edge with a sprung tongue under it; it clicks into the notch of the wall.
-// Parts: part = "all" (print layout) | "strip" | "bars" | "wall" | "corner" | "assembly"
+// Parts: part = "all" (print layout) | "strip" | "bars" | "assembly"
 
 part = "assembly";
 
@@ -21,10 +19,10 @@ led_x9 = 64 - 6.1;
 led_d = 2.4;
 show_switch = true;  // window for the fine switch near the far end
 sw_x = 59; sw_l = 4; sw_w = 7;
-// raised top of the unit (the rounded field round the knobs) – measure it if the unit does not sit flat
-top_w = 20.5; top_x0 = -64 + 11.5; top_x1 = 64 - 1.0; top_h = 1.5;
+// raised top of the unit (the rounded field round the knobs), pocket depth = 2 mm + 0.3
+top_w = 20.5; top_x0 = -64 + 11.5; top_x1 = 64 - 1.0; top_h = 2.3;
 gap   = 0.3;         // clearance round the unit
-T     = 3;           // panel thickness
+T     = 4;           // panel thickness (1.7 mm left over the raised top, which is 2 mm high – Frank measured)
 
 /* [Clip bars and posts] */
 post_x = [-40, 40];  // between the slots on the back of the unit
@@ -37,16 +35,6 @@ relief = 0.6;        // hidden slot round each post, up to 1 mm under the surfac
 bar_t  = 2.5;        // bar thickness
 bar_play = 0.3;      // bar top below the unit; the pad bridges it
 pad_h  = 0.6;        // pad on the bar, bends the bar a little to press the unit up
-
-/* [Lid snap] */
-wall_t = 3;          // tray wall
-wall_h = 20;         // height of the test wall
-tw     = 10;         // tongue width
-tl     = 12;         // tongue length below the panel
-tt     = 1.4;        // tongue thickness
-th     = 1.0;        // catch depth into the notch
-tc     = 0.15;       // clearance of the catch in the notch
-inset  = 0.2;        // gap between the tongue and the inner face of the wall
 
 $fn = 40;
 module rbox(w, d, h, r) linear_extrude(h) offset(r = r) offset(delta = -r) square([w, d], center = true);
@@ -96,42 +84,17 @@ module bar() {
   translate([-3, -3, bar_t - 0.01]) cube([6, 6, pad_h + 0.01]);
 }
 
-// wall piece: x along the wall, y = 0 inner face, y = wall_t outer face, z = 0 floor, top at wall_h
-notch_z = wall_h - tl + 0.6 + (th + inset) / tan(lead);   // height of the locking face of the notch
-module wall() difference() {
-  union() {
-    translate([0, 0, 0]) cube([40, wall_t, wall_h]);
-    translate([0, -12, 0]) cube([40, 12.01, 2.4]);                  // foot so it stands on its own
-  }
-  // blind notch on the inner face
-  translate([(40 - tw) / 2 - 0.5, -0.01, notch_z - 0.6 - (th + inset) / tan(lead) - tc]) cube([tw + 1, th + tc, 0.6 + (th + inset) / tan(lead) + 2 * tc]);
-}
-
-// panel corner: lies on the wall, tongue hangs down just inside the wall and its catch points outwards (+y)
-module corner() {
-  translate([20, -12, wall_h]) rbox(40, 30, T, 3);
-  translate([(40 - tw) / 2, -inset - tt, wall_h - tl]) cube([tw, tt, tl + 0.01]);
-  translate([(40 - tw) / 2, -inset, notch_z]) rotate([90, 0, 90]) linear_extrude(tw)
-    polygon([[0, 0], [th + inset, -(th + inset) * tan(lock)], [th + inset, -0.6], [0, -0.6 - (th + inset) / tan(lead)]]);
-}
-
 module strip_print() translate([0, 0, T]) rotate([180, 0, 0]) strip();            // panel face down, posts up
-module corner_print() translate([0, 0, wall_h + T]) rotate([180, 0, 0]) corner(); // panel face down, tongue up
 
 if (part == "strip") strip_print();
 else if (part == "bars") for (i = [0, 1]) translate([i * 14, 0, 0]) bar();
-else if (part == "wall") wall();
-else if (part == "corner") corner_print();
 else if (part == "all") {
   strip_print();
-  translate([-SW / 2, SD / 2 + 18, 0]) wall();
-  translate([-SW / 2 + 55, SD / 2 + 32, 0]) corner_print();
-  for (i = [0, 1]) translate([SW / 2 - 30 + i * 14, SD / 2 + 32, 0]) bar();
+  for (i = [0, 1]) translate([-20 + i * 40, SD / 2 + 20, 0]) rotate([0, 0, 90]) bar();
 }
 else {
   color([0.2, 0.2, 0.22]) strip();
   color([0.4, 0.4, 0.45]) translate([0, 0, z_bot]) rbox(enc_w, enc_d, enc_body, enc_r);
   for (i = [0 : 7]) color([0.85, 0.85, 0.85]) translate([knob_x(i), 0, T]) cylinder(d = 10, h = 25 - enc_body - T);
   for (x = post_x) color([0.6, 0.6, 0.65]) translate([x, 0, z_bar]) bar();
-  translate([0, 60, 0]) { color([0.15, 0.15, 0.16]) wall(); color([0.25, 0.25, 0.28]) corner(); }
 }

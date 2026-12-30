@@ -17,6 +17,7 @@ The major number stays 0 until the hardware (panel, enclosure) is fully built an
   rounded corners.
 - **Snap-fit test, second version:** the strip now covers the 8Encoder (only knobs, LEDs and the fine switch show, numbers 1–8
   engraved), and two clip bars between sprung posts hold the unit from below instead of hooks on its rounded edge.
+  Panel 4 mm (the raised top of the unit is 2 mm high), the test pieces for the panel-to-tray snap are left out.
 - **Console for the MES pro with the 8Encoder:** `case/mes_console.scad`, 170 × 132 mm, 10° slope (34/54 mm high). Display top left
   with the glass flush in the panel (board hangs from the panel on two bars screwed into its standoffs), 8Encoder below it,
   both USB-C ports reached through short tunnels in the left wall (display 10 mm in from the wall), MIDI and audio in/out (3.5 mm) in the rear wall, optional RJ45 opening for a Eurorack CV/Gate
