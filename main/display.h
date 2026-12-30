@@ -13,6 +13,8 @@ bool      display_present(void);
 esp_err_t display_flush(const gfx_t *fb);
 /* Farbinvertierung zur Laufzeit umkehren (true = Gegenteil der menuconfig-Einstellung) */
 void      display_set_flip(bool flip);
+/* Bild (und Touch) um 180° drehen. ESP32-S3: relativ zur menuconfig-Einstellung. Danach neu zeichnen. */
+void      display_set_rotate180(bool rot);
 
 /* Touch abfragen und als Regler-/Tasten-Ereignisse an panel_ui weitergeben.
  * Regelmäßig aus der Panel-Task aufrufen; ohne Touchscreen (ESP32-S3) ohne Wirkung. */

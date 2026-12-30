@@ -15,5 +15,6 @@ void   perf_reapply(void);                            /* gespeicherte Einstellun
  * Liefert eine Meldung für die Weboberfläche (oder NULL). */
 const char *perf_poll(void);
 void   perf_learn_clear(int param);
-/* Display meldet sich an; wird sofort und bei Änderung von "lcdflip" aufgerufen */
-void   perf_set_lcd_hook(void (*fn)(bool flip));                   /* Zuordnung(en) eines Parameters löschen, -1 = alle */
+/* Display meldet sich an; wird sofort und bei Änderung von "lcdflip" oder "lcdrot" aufgerufen.
+ * flip = Farben umgekehrt invertieren, rot180 = Bild und Touch um 180° drehen */
+void   perf_set_lcd_hook(void (*fn)(bool flip, bool rot180));                   /* Zuordnung(en) eines Parameters löschen, -1 = alle */

@@ -22,9 +22,9 @@
 
 static const char *TAG = "panel";
 
-/* Farbinvertierung aus der Weboberfläche: nur merken, die Panel-Task setzt sie zwischen zwei Bildern um */
-static volatile int s_flip_req = -1;
-static void lcd_flip_hook(bool flip) { s_flip_req = flip ? 1 : 0; }
+/* Farbinvertierung und Drehung aus der Weboberfläche: nur merken, die Panel-Task setzt sie zwischen zwei Bildern um */
+static volatile int s_flip_req = -1, s_rot_req = -1;
+static void lcd_hook(bool flip, bool rot180) { s_flip_req = flip ? 1 : 0; s_rot_req = rot180 ? 1 : 0; }
 
 #ifndef CONFIG_SYNTH_ENC8_COUNTS_PER_DETENT
 #define CONFIG_SYNTH_ENC8_COUNTS_PER_DETENT 1
@@ -69,7 +69,8 @@ static void panel_task(void *arg)
 #if CONFIG_SYNTH_DISPLAY_ENABLE
     have_disp = display_init(&fb) == ESP_OK;
     if (have_disp) {
-        perf_set_lcd_hook(lcd_flip_hook);
+        perf_set_lcd_hook(lcd_hook);
+        if (s_rot_req >= 0) { display_set_rotate180(s_rot_req == 1); s_rot_req = -1; }
         /* Startbild mit DoeKlong-Logo, kurz stehen lassen */
         panel_render_splash(&fb, esp_app_get_description()->version);
         display_flush(&fb);
@@ -146,6 +147,7 @@ static void panel_task(void *arg)
         if (have_disp && (++frame & 1) == 0) {
             uint32_t sum = panel_render(&fb);
             if (s_flip_req >= 0) { display_set_flip(s_flip_req == 1); s_flip_req = -1; }
+            if (s_rot_req >= 0) { display_set_rotate180(s_rot_req == 1); s_rot_req = -1; last_sum = ~sum; }   /* neu zeichnen */
             if (sum != last_sum) { display_flush(&fb); last_sum = sum; }
         }
 
