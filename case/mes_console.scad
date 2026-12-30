@@ -41,11 +41,11 @@ m25_d = 2.9;                 // M2.5 clearance (bars to the board standoffs)
 enc_w = 128; enc_d = 24;
 enc_x = 84;                  // centre across (left end 20 mm from the edge: room for the Grove plug, which is on the left)
 enc_u = 25;                  // centre along the slope
-enc_body = 13;               // height of the unit without shafts and knobs (Frank's photo, about 13 mm)
+enc_body = 8;                // height of the unit without shafts and knobs (maker's drawing: 8 mm, 25 with knobs)
 enc_foam = 1.5;              // foam pad between the unit and the holder bars
 enc_post_h = enc_body - T + enc_foam;   // holder posts under the panel (top of the unit flush with the panel)
 enc_post_x = 40;             // posts at enc_x +- this (clear of the display posts)
-enc_k0 = 18.5; enc_pitch = 14;   // first shaft from the left end of the unit, shaft pitch (from Frank's photo)
+enc_k0 = 23.4; enc_pitch = 13;   // first shaft from the left (Grove) end of the unit, shaft pitch (maker's drawing)
 
 /* [Board + display] */
 glass_l = 114.4; glass_w = 66.8;
@@ -230,7 +230,7 @@ else {
     // mock-ups: glass, encoders, display bars
     color([0.1, 0.2, 0.5]) translate([gx0, gu0, T - 1.2]) cube([glass_l, glass_w, 1.2]);
     color("green") translate([bx(0), bu(60), T - stack]) cube([102.5, 60, 1.6]);
-    for (i = [0 : 7]) color([0.3, 0.3, 0.3]) translate([enc_x - enc_w/2 + enc_k0 + i * enc_pitch, enc_u + 2, T]) cylinder(d = 11.5, h = 14);
+    for (i = [0 : 7]) color([0.3, 0.3, 0.3]) translate([enc_x - enc_w/2 + enc_k0 + i * enc_pitch, enc_u, T]) cylinder(d = 10, h = 25 - enc_body - (T - enc_body));
     color([0.4, 0.4, 0.45]) translate([enc_x - enc_w/2, enc_u - enc_d/2, T - enc_body]) cube([enc_w, enc_d, enc_body]);
     for (i = [0 : 1]) color("silver") translate([dbar_x[i], dbar_mid, z_so - bar_t]) rotate([0, 0, 90]) dbar(i == 0);
   }

@@ -2,6 +2,7 @@
 // Prints in about an hour in PETG, black, no supports. Three parts on one plate:
 //  1. encoder strip: a piece of panel (3 mm) with the 8Encoder cut-out. A 1.3 mm lip at the top stops the unit
 //     (its top then sits 1 mm below the panel surface), four sprung hooks on the long sides click under its bottom.
+//     Each arm starts 1 mm under the surface (a hidden slot round it), so the short 8 mm unit still gets soft hooks.
 //     Push the unit in from below until it clicks; to take it out, bend the hooks outwards from below.
 //     No hooks at the ends: the Grove plug is on the left end, a pocket under the panel gives it room.
 //  2. wall piece: 40 mm of the front wall of the tray with a blind notch on the inside (nothing visible outside).
@@ -14,7 +15,7 @@ part = "assembly";
 
 /* [8Encoder] */
 enc_w = 128; enc_d = 24;
-enc_body = 13.0;     // unit height without shafts and knobs (from Frank's photo; adjust after the test)
+enc_body = 8.0;      // unit height without shafts and knobs (maker's drawing: 8 mm)
 gap   = 0.3;         // clearance around the unit
 T     = 3;           // panel thickness
 lip   = 1.3;         // width of the stop lip around the top of the cut-out
@@ -23,10 +24,11 @@ lip_t = 1.0;         // thickness of the lip (the top of the unit sits this much
 /* [Hooks for the 8Encoder] */
 hook_x = [-40, 40];  // hook positions along the unit (from its centre)
 hook_w = 8;          // hook width
-hook_t = 1.6;        // arm thickness (thinner = softer)
+hook_t = 1.2;        // arm thickness (thinner = softer)
 hook_h = 1.0;        // how far the catch reaches under the unit
 lead   = 30;         // ramp angle of the catch (from vertical), the unit pushes the hooks open
 lock   = 12;         // the locking face falls this many degrees towards the tip (takes up height tolerance)
+relief = 0.6;        // slot round each arm, up to 1 mm under the panel surface: makes the arm 2 mm longer (softer)
 
 /* [Grove plug pocket at the left end] */
 grove_l = 12; grove_w = 14; grove_d = 2;
@@ -62,6 +64,11 @@ module strip() difference() {
   translate([-cw / 2, -cd / 2, -1]) cube([cw, cd, 1 + T - lip_t]);                       // body cut-out
   translate([-cw / 2 + lip, -cd / 2 + lip, -1]) cube([cw - 2 * lip, cd - 2 * lip, T + 2]);  // opening in the lip
   translate([-cw / 2 - grove_l + 0.01, -grove_w / 2, -1]) cube([grove_l, grove_w, grove_d + 1]);   // Grove plug
+  for (x = hook_x, s = [-1, 1]) translate([x, s * cd / 2, 0]) mirror([0, s > 0 ? 1 : 0, 0])     // arm reliefs
+    difference() {
+      translate([-hook_w / 2 - relief, -hook_t - relief, -1]) cube([hook_w + 2 * relief, hook_t + relief, 1 + T - lip_t]);
+      translate([-hook_w / 2, -hook_t, -2]) cube([hook_w, hook_t + 0.01, T + 2]);
+    }
   translate([0, 0, T - 0.6]) linear_extrude(1)
     translate([cw / 2 + 10.5, SD / 2 - 6]) text(str("H", enc_body), size = 3, font = "Liberation Sans:style=Bold", halign = "right");
 }

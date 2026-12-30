@@ -11,6 +11,9 @@ Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die 
 ## Unveröffentlicht
 - **Rast-Test fürs Pult:** `case/snap_test.scad` / `case/3mf/MES-snap-test.3mf` – 8Encoder mit vier federnden Haken statt
   Schrauben und eine verdeckte Rastung zwischen Deckplatte und Wanne, zum Ausprobieren, bevor das Pult umgebaut wird.
+- **8Encoder-Maße aus der Herstellerzeichnung:** Gerät 8 mm hoch (bisher 13), Achsabstand 13 mm (bisher 14), erste Achse 23,4 mm
+  vom Grove-Ende (bisher 18,5). Nummern 1–8 und Haltedome im Pult sowie der Rast-Test (Haken 1,2 mm mit verdecktem Schlitz
+  um den Arm, damit sie beim niedrigeren Gerät weich bleiben) angepasst.
 - **Pult für den MES pro mit dem 8Encoder:** `case/mes_console.scad`, 170 × 132 mm, 10° Neigung (34/54 mm hoch). Display oben links
   mit dem Glas bündig in der Deckplatte (das Board hängt an zwei Stegen, die an seine Gewindebolzen geschraubt werden), 8Encoder darunter,
   beide USB-C-Buchsen über kurze Tunnel in der linken Wand erreichbar (Display 10 mm von der Wand abgerückt), MIDI und Audio ein/aus (3,5 mm) in der Rückwand, wahlweise RJ45-Öffnung für ein Eurorack-CV/Gate-
