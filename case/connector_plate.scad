@@ -4,7 +4,7 @@
 // and board come out as one unit. Two ears at the ends lie on a frame round the window and are screwed with
 // 2 x M3 x 6 straight into the plastic (no heat-set inserts); nothing shows from outside. The window is smaller
 // than the plate, so the plate face sits 3 mm (the wall) behind the outside and the jack nuts are protected.
-// Parts: part = "plate" | "bars" | "wall" (test piece of the rear wall) | "all" | "assembly"
+// Parts: part = "plate" | "plate_white" (label inlay) | "bars" | "wall" (test piece of the rear wall) | "all" | "assembly"
 //
 // Measurements (status):
 //   MIDI: 5-pin DIN sockets (right-angle, PCB) on breakout boards 23 x 28 (Frank's, maker's picture)
@@ -26,7 +26,7 @@ include <io_interface.scad>
 part = "assembly";
 
 /* [Openings on the plate, x from the plate centre (code frame; labels are mirrored so they read from outside)] */
-din_x = [-46, -23];              // MIDI IN, MIDI OUT
+din_x = [-56, -23];              // MIDI IN, MIDI OUT
 din_hole = 16.5;                 // DIN plug shell goes in
 din_face = [20, 21]; din_cz = 10.5;   // socket front, centre of the opening above the board top
 din_board = [23, 28]; din_bt = 1.6;
@@ -35,24 +35,34 @@ din_hole_pitch = 18.5; din_hole_back = 7.1; din_hole_d = 2.2;
 mods = [[-1.5, 14, 17, 2.6, 1.0, 5.0],    // AUDIO IN: TRRS breakout (ESTIMATE, to measure)
         [16, 17, 32, 2.6, 1.0, 5.0]];   // AUDIO OUT: PCM5102 module 32 x 17 (picture; jack ESTIMATE)
 mod_bt = 1.6;
-function mod_y(m) = -(m[3] + mod_bt);   // module underside (opening centre at y = 0)
-jack_y = 0;
+jack_y = -4;                     // jack axis height (lowered 4 mm: room for the power switch above the boards)
+function mod_y(m) = jack_y - (m[3] + mod_bt);   // module underside
 usb_x = 40;
 usb_y = [6.6, -6.6];             // USB (data) above, UART (flashing) below
 usb_fl = [24, 10.2]; usb_fl_t = 5; usb_body = [14, 8, 30];
 usb_pitch = 16.6; usb_hole = 3.4;  // M3 countersunk from outside, nuts behind the flange
 usb_slot = 0.6;                  // slots take up the pitch tolerance
 usb_open = [13.2, 8.2];          // the plug's grip goes in this far, up to the socket face
+// power switch: miniature toggle (MTS-102 type, 1 pole, 3 A), bushing M6, body 13 x 8, 10 deep + 5 lugs – ESTIMATE
+// wired into VBUS of the USB extension (the UART port also powers the board: then the switch does not cut it)
+sw_pos = [23.5, 3];
+sw_hole = 6.2; sw_body = [8, 13, 15];
+// third USB-C panel extension (same type), upright: HOST for USB devices such as a DC-coupled CV interface in the
+// rack; its plug goes into a USB-C breakout on the perfboard (second USB port of the P4, full speed, own 5 V + fuse)
+host_x = 62;
+/* [Labels: inlaid white, 0.6 deep in the outer face (printed face down, so they lie in the first layers)] */
+lab_inlay = 0.6;
+lab_big = 3.4; lab_small = 3.0; lab_usb = 2.6;
 
 /* [Shelf behind the plate: DIN boards and perfboard lie on it] */
 board = [60, 40];                // perfboard, x by depth
-board_x = -22;
+board_x = -32;
 board_z0 = 42;                   // perfboard starts behind the DIN boards
 hole_in = 2.4; hole_d = 2.0;     // 55.2 x 35.2 centre to centre (like Adafruit 4785); drill to 2.2 for M2
 // keep ~25 mm free above the perfboard (Dupont plugs stand upright), parts on it at most 12 mm
 core_m2 = 1.6;                   // M2 screws cut their own thread: M2 x 6 for the DIN boards and the perfboard
 sh_t = 2.5;                      // shelf thickness
-sh_x = [-59, 27];                // shelf from .. to
+sh_x = [-69, 27];                // shelf from .. to
 din_y = -(din_cz + din_bt);      // DIN board underside (y), opening centre at y = 0
 sh_top = din_y - 2.5;            // shelf top: 2.5 mm ribs under the DIN boards
 sh_len = board_z0 + board[1] + 2;
@@ -128,7 +138,15 @@ module plate() difference() {
   }
   shelf_holes();
   for (x = din_x) translate([x, 0, -1]) cylinder(d = din_hole, h = pt + 2);
-  for (m = mods) translate([m[0], 0, -1]) cylinder(d = m[5] + 1.2, h = pt + 2);
+  for (m = mods) translate([m[0], jack_y, -1]) cylinder(d = m[5] + 1.2, h = pt + 2);
+  translate([sw_pos[0], sw_pos[1], -1]) cylinder(d = sw_hole, h = pt + 2);
+  translate([host_x, 0, 0]) rotate([0, 0, 90]) {
+    translate([0, 0, -1]) linear_extrude(pt + 2) offset(r = 1.5) square(usb_open - [3, 3], center = true);
+    for (sx = [-1, 1]) translate([sx * usb_pitch / 2, 0, -1]) hull() for (dx = [-usb_slot, usb_slot]) translate([dx, 0, 0]) {
+      cylinder(d = usb_hole, h = pt + 2);
+      cylinder(d1 = 6.6, d2 = usb_hole, h = 1 + 1.6);
+    }
+  }
   for (y = usb_y) {
     translate([usb_x, y, -1]) linear_extrude(pt + 2) offset(r = 1.5) square(usb_open - [3, 3], center = true);
     for (sx = [-1, 1]) translate([usb_x + sx * usb_pitch / 2, y, -1]) hull() for (dx = [-usb_slot, usb_slot]) translate([dx, 0, 0]) {
@@ -137,15 +155,24 @@ module plate() difference() {
     }
   }
   for (sx = [-1, 1]) translate([sx * scr_x, 0, -1]) cylinder(d = 3.4, h = 10);
-  // labels, 0.5 mm deep in the outer face, read from outside (outside looks along +z, so x is mirrored)
-  translate([0, 0, -0.01]) linear_extrude(0.51) mirror([1, 0, 0]) {
-    for (g = [[(din_x[0] + din_x[1]) / 2, "MIDI"], [(mods[0][0] + mods[1][0]) / 2, "AUDIO"]])
-      translate([-g[0], 10.3]) text(g[1], size = 2.4, font = lab, halign = "center", valign = "center");
-    for (i = [0 : 1]) translate([-din_x[i], -10.3]) text(i == 0 ? "IN" : "OUT", size = 2.2, font = lab, halign = "center", valign = "center");
-    for (g = [[mods[0][0], "IN"], [mods[1][0], "OUT"]]) translate([-g[0], -7.5]) text(g[1], size = 2.2, font = lab, halign = "center", valign = "center");
-    for (i = [0 : 1]) translate([-(usb_x - usb_fl[0] / 2 - 4.2), usb_y[i]]) text(i == 0 ? "USB" : "UART", size = 1.9, font = lab, halign = "center", valign = "center");
-  }
+  translate([0, 0, -0.01]) linear_extrude(lab_inlay + 0.01) labels();
 }
+// labels, read from outside (outside looks along +z, so x is mirrored); the window shows y within +-(PH / 2 - ov)
+module tri(up) polygon(up ? [[-1.1, -0.9], [1.1, -0.9], [0, 1.0]] : [[-1.1, 0.9], [1.1, 0.9], [0, -1.0]]);
+module labels() mirror([1, 0, 0]) {
+  translate([-(din_x[0] + din_x[1]) / 2, 10.9]) text("MIDI", size = lab_big, font = lab, halign = "center", valign = "center");
+  for (i = [0 : 1]) translate([-din_x[i], -10.9]) text(i == 0 ? "IN" : "OUT", size = lab_small, font = lab, halign = "center", valign = "center");
+  translate([-(mods[0][0] + mods[1][0]) / 2, 4.2]) text("AUDIO", size = lab_big, font = lab, halign = "center", valign = "center");
+  for (g = [[mods[0][0], "IN"], [mods[1][0], "OUT"]]) translate([-g[0], jack_y - 6.9]) text(g[1], size = lab_small, font = lab, halign = "center", valign = "center");
+  // power switch: I above (on), O below (off)
+  translate([-sw_pos[0], sw_pos[1] + 7.6]) text("I", size = lab_small, font = lab, halign = "center", valign = "center");
+  translate([-sw_pos[0], sw_pos[1] - 7.6]) text("O", size = lab_small, font = lab, halign = "center", valign = "center");
+  // USB above, UART below: in the band between the two openings, with arrows
+  translate([-(usb_x + 5.2), 0]) { text("USB", size = lab_usb, font = lab, halign = "center", valign = "center"); translate([-4.6, 0]) tri(true); }
+  translate([-(usb_x - 5.2), 0]) { text("UART", size = lab_usb, font = lab, halign = "center", valign = "center"); translate([5.4, 0]) tri(false); }
+  translate([-(host_x - 7.6), 0]) rotate([0, 0, 90]) text("HOST", size = lab_usb, font = lab, halign = "center", valign = "center");
+}
+module plate_white() translate([0, 0, 0]) linear_extrude(lab_inlay) labels();
 
 // rear wall test piece: z = -t .. 0 the wall (outer face at -t), frame on its inner face
 // frame_add / window_cut are also used by mes_console.scad
@@ -180,12 +207,20 @@ module mockups() {
     color([0.6, 0.12, 0.3]) translate([m[0] - m[1] / 2, mod_y(m), pt + m[4]]) cube([m[1], mod_bt, m[2]]);
     color([0.1, 0.1, 0.1]) translate([m[0] - 3, mod_y(m) + mod_bt, pt]) cube([6, 5, 12]);
   }
+  color([0.1, 0.1, 0.1]) translate([host_x, 0, pt]) rotate([0, 0, 90]) {
+    translate([-usb_fl[0] / 2, -usb_fl[1] / 2, 0]) cube([usb_fl[0], usb_fl[1], usb_fl_t]);
+    translate([-usb_body[0] / 2, -usb_body[1] / 2, usb_fl_t]) cube(usb_body);
+  }
+  color([0.75, 0.75, 0.78]) translate([sw_pos[0] - sw_body[0] / 2, sw_pos[1] - sw_body[1] / 2, pt]) cube(sw_body);
+  color([0.75, 0.75, 0.78]) translate([sw_pos[0], sw_pos[1], -9]) cylinder(d = 6, h = 9);
 }
 
 module plate_print() plate();                                        // outer face on the bed
 module wall_print() translate([0, 0, t]) wall();                     // outer face on the bed
 
 if (part == "plate") plate_print();
+else if (part == "plate_white") plate_white();
+else if (part == "plate_white_in_place") plate_white();
 else if (part == "wall") wall_print();
 else if (part == "all") { plate_print(); translate([0, FH + 20, 0]) wall_print(); translate([70, 0, 0]) bars(); }
 else if (part == "plate_in_place") plate();

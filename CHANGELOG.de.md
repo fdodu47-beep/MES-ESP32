@@ -9,6 +9,13 @@ Schema: **Haupt.Neben.Korrektur**. Neue Funktionen erhöhen die mittlere Zahl, r
 Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die Hauptnummer 0.
 
 ## Unveröffentlicht
+- **Pult Version 7, Variante „C“ (Entwurf, noch nicht drucken):** flacher und leichter, 186 × 132 mm, vorn 26 mm und hinten
+  53 mm hoch (bisher 34/57); die acht 8Encoder-Knöpfe sitzen mittig unter dem Display, so können Beschriftungen auf dem
+  Bildschirm direkt über jedem Knopf stehen; schwebender Sockel, vorn und seitlich 6 mm zurückgesetzt; klare Kanten; orange
+  Seitenwangen (eigene Teile, je 2 × M3); graue Deckplatte mit dunklem Feld um Display und Knöpfe; 0,8-mm-Schattenfuge
+  zwischen Deckplatte und Wanne; Vertiefungen für vier selbstklebende Gummifüße. Schnittstelle 2 für das IO-Modul: Platte
+  140 mm breit. Anschlussplatte: Ein/Aus-Schalter (Miniatur-Kippschalter in der USB-Versorgung), dritte USB-C-Buchse HOST für
+  USB-Geräte wie ein DC-gekoppeltes CV-Interface im Rack, größere, weiß eingelegte Beschriftung.
 - **Feste Schnittstelle zwischen Pult und IO-Modul:** `case/io_interface.scad` enthält Fenster, Rahmen, Schraubenlagen und den
   Platz hinter der Platte; die Anschlussplatte kann sich jetzt ändern, ohne dass sich das Gehäuse ändert. Zwei Füße unter der
   Ablage werden von unten durch den Boden verschraubt, so nimmt das Gehäuse den Steckerdruck auf und nicht nur die zwei Laschenschrauben.

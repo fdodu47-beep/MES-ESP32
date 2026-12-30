@@ -12,13 +12,16 @@
 //  - room for the module behind the plate (the console keeps its own parts out of it): x within if_room_x, from the
 //    floor up to y = if_room[i][2] for z between if_room[i][0] and if_room[i][1] (deeper in, the display board is above)
 
-PW = 120; PH = 34;           // plate outline
+PW = 140; PH = 34;           // plate outline (interface 2, 30.12.2026: 140 wide for a third USB socket)
 if_ov = 4;                   // plate overlaps the window all round
 if_fr = 3;                   // frame height = recess depth = plate thickness at the rim
 if_gap = 0.3;
 if_ear = 8; if_ear_t = 2.5; if_ear_h = 12;
 if_scr_x = PW / 2 + 3 + if_ear / 2;
-if_feet = [[-53, 81], [21, 81]];
+if_feet = [[-63, 81], [11, 81]];
 if_floor_y = -18.6;
-if_room_x = [-64, 64];
+if_room_x = [-74, 74];
 if_room = [[0, 40, 20], [40, 90, 2]];
+// interface 2: the console's display bars come down into the first range in two strips, x -39..-31 and 52.7..60.7
+// (plate frame); there the room ends at y = 8 (at z = 40) to y = 11 (at the wall)
+if_bar_x = [[-39, -31], [52.7, 60.7]]; if_bar_y = 8;

@@ -9,6 +9,13 @@ Scheme: **major.minor.patch**. New features increase the middle number, pure bug
 The major number stays 0 until the hardware (panel, enclosure) is fully built and tested.
 
 ## Unreleased
+- **Console version 7, look "C" (draft, not for printing yet):** lower and lighter, 186 × 132 mm, 26 mm high at the front and
+  53 at the rear (was 34/57); the eight 8Encoder knobs sit centred under the display, so on-screen labels can stand right above
+  each knob; floating base set back 6 mm at the front and sides; crisp corners; orange side cheeks (separate parts, 2 × M3
+  each); grey panel with a dark field round display and knobs; 0.8 mm shadow gap between panel and tray; recesses for four
+  self-adhesive rubber feet. Interface 2 for the IO module: plate 140 mm wide. Connector plate: power switch (miniature
+  toggle in the USB supply), third USB-C socket HOST for USB devices such as a DC-coupled CV interface in the rack, larger
+  labels inlaid in white.
 - **Fixed interface between console and IO module:** `case/io_interface.scad` holds the window, frame, screw positions and the
   room behind the plate; the connector plate can now change without changing the case. Two feet under the plate's shelf are
   screwed from below through the floor, so plugging in is taken by the case and not only by the two ear screws.
