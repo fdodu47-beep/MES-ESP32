@@ -12,7 +12,7 @@ Eine kleine Platine für das Pult des MES pro. Sie trägt die MIDI-Schaltung (IN
 
 - Lochraster 4 × 6 cm mit einzelnen Lötpunkten, 14 × 20 Löcher im Raster 2,54 mm. Die Buchstaben A–T laufen über die lange Seite, die Zahlen 1–14 über die kurze. Quer hinlegen, A links, Reihe 1 zu den Buchsen.
 - Die Buchstaben sind auf der Platine aufgedruckt. Weichen die Zahlen bei dir ab, gilt die Zeichnung.
-- **Befestigung:** 4 × M2×8 durch die Ecklöcher in die Pfosten (Ø 5 mm, Kernloch 1,6 mm) auf der Ablage der Anschlussplatte. Die Löcher einer baugleich wirkenden Platine haben 2,0 mm Durchmesser und 55,2 × 35,2 mm Mittenabstand; am eigenen Exemplar nachmessen. Klemmt die Schraube, auf 2,2 mm aufbohren.
+- **Befestigung:** 4 × M2×6 durch die Ecklöcher in die Pfosten (Ø 5 mm, Kernloch 1,6 mm) auf der Ablage der Anschlussplatte. Die Löcher einer baugleich wirkenden Platine haben 2,0 mm Durchmesser und 55,2 × 35,2 mm Mittenabstand; am eigenen Exemplar nachmessen. Klemmt die Schraube, auf 2,2 mm aufbohren.
 - Die vier Eckpunkte des Rasters (A1, T1, A14, T14) bleiben frei. Unter der Platine sind 3 mm Platz: Drahtenden kurz abschneiden. Bauteile höchstens 12 mm hoch.
 
 ## 2. Bestückung

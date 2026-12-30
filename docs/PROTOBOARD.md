@@ -12,7 +12,7 @@ A small board for the MES pro console. It carries the MIDI circuit (IN with opto
 
 - 4 × 6 cm perfboard with single pads, 14 × 20 holes at 2.54 mm pitch. Letters A–T run along the long side, numbers 1–14 along the short side. Lay it landscape, A on the left, row 1 towards the sockets.
 - The letters are printed on the board. If your numbers differ, the drawing applies.
-- **Mounting:** 4 × M2×8 through the corner holes into the posts (Ø 5 mm, 1.6 mm core hole) on the shelf of the connector plate. The holes of a board that looks identical are 2.0 mm in diameter and 55.2 × 35.2 mm apart; measure your own. If the screw binds, drill to 2.2 mm.
+- **Mounting:** 4 × M2×6 through the corner holes into the posts (Ø 5 mm, 1.6 mm core hole) on the shelf of the connector plate. The holes of a board that looks identical are 2.0 mm in diameter and 55.2 × 35.2 mm apart; measure your own. If the screw binds, drill to 2.2 mm.
 - The four corner pads of the grid (A1, T1, A14, T14) stay free. There are 3 mm below the board: cut wire ends short. Parts at most 12 mm high.
 
 ## 2. Placement
