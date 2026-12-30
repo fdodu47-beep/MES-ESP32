@@ -16,7 +16,7 @@
 //     held in a pocket (its rear end takes the plug force) + a screwed bar over the rear corners; wires soldered from the top, no pin headers
 //   AUDIO IN: TRRS breakout (jack on the board), board 14 x 17, jack as above                    – ESTIMATE, to measure
 //     the PCM1808 module (34 x 27.2) goes elsewhere in the console, wired to this jack
-//   perfboard 60 x 40 (MIDI IN optocoupler circuit), holes 2.0 at 2.0 from the edges          – ESTIMATE
+//   perfboard 60 x 40 (MIDI circuit), holes 2.0 at 2.4 from the edges (similar board, picture) – Frank's board to measure
 //   USB-C panel extensions, two (USB and UART), stacked: flange 24 x 10.2, 5 thick, body 35 – maker's picture
 //     holes 3.2 (Frank), 13.4 between them (picture, Frank) -> 16.6 centre to centre; slotted +-0.6
 //   wall 3.0                           as in mes_console.scad                                  – fixed
@@ -46,7 +46,8 @@ usb_open = [13.2, 8.2];          // the plug's grip goes in this far, up to the 
 board = [60, 40];                // perfboard, x by depth
 board_x = -22;
 board_z0 = 42;                   // perfboard starts behind the DIN boards
-hole_in = 2.0; hole_d = 2.0;
+hole_in = 2.4; hole_d = 2.0;     // 55.2 x 35.2 centre to centre (like Adafruit 4785); drill to 2.2 for M2
+// keep ~25 mm free above the perfboard (Dupont plugs stand upright), parts on it at most 12 mm
 core_m2 = 1.6;                   // M2 screws cut their own thread
 sh_t = 2.5;                      // shelf thickness
 sh_x = [-59, 27];                // shelf from .. to
