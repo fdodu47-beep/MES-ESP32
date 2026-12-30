@@ -1,8 +1,9 @@
 // MES mini – minimal case for the bare ESP32-S3-DevKitC-1 (no display, no encoders) – DoeKlong
 // The board stands on its soldered pin headers in two slotted rails, the USB-C ports face one end.
 // The lid slides in from the antenna end (dovetail, no screws, no metal near the antenna) and clicks in place:
-// a sprung tongue at its end has a small bump that drops into a notch in the end wall. Push the tongue end down
-// a little with a thumbnail and slide the lid out to open.
+// a thin sprung tongue at its end carries a catch (ramp on the way in, steep face against pulling out) that drops
+// into a notch in the end wall. To open, lift the small lip at the end of the tongue with a thumbnail and slide
+// the lid out.
 // Colours: black case, white lettering and logo square, orange bottom bar (inlays 0.6 mm deep in the lid).
 // Parts: part = "base" | "lid" (black) | "lid_white" | "lid_orange" |
 //               "all" (black: base + lid) | "all_white" | "all_orange" | "assembly"
@@ -30,10 +31,18 @@ R   = 2;     // outer corner radius
 usb_gap = 1.0;            // room for the USB-C sockets that stick out over the board edge
 usb_w = 23; usb_h = 7.5;  // opening for both USB-C plugs
 /* [Lid snap: a sprung tongue at the antenna end of the lid clicks into a notch in the end wall] */
-snap_l = 9;     // tongue length
+snap_l = 12;    // tongue length
 snap_w = 10;    // tongue width
-snap_s = 0.6;   // width of the two slits beside the tongue
-snap_h = 0.45;  // height of the bump under the tongue (more = holds tighter)
+snap_s = 0.8;   // width of the two slits beside the tongue
+snap_t = 1.2;   // tongue thickness (thinner = softer)
+snap_h = 1.0;   // how far the catch reaches into the end wall (more = holds tighter)
+snap_c = 0.15;  // clearance of the catch in its notch
+lip    = 1.5;   // grip lip, sticks out over the end of the case
+// catch profile (y, z) relative to its steep face, z = 0 is the lid underside; ramp 30 deg, steep face 65 deg
+function catch_pts(c = 0, top = 0) = [[c, top], [c, 0], [-snap_h / tan(65) + c, -snap_h - c],
+  [-snap_h / tan(65) - 0.3 - c, -snap_h - c], [-snap_h / tan(65) - 0.3 - snap_h / tan(30) - 2 * c, 0],
+  [-snap_h / tan(65) - 0.3 - snap_h / tan(30) - 2 * c, top]];
+catch_y = 0.9;  // steep face this far inside the outer face of the end wall
 
 include <doeklong_logo.scad>
 
@@ -65,8 +74,9 @@ module base() difference() {
   // dovetail groove for the lid, open at the antenna end
   translate([0, te, zl]) rotate([-90, 0, 0]) mirror([0, 1, 0]) linear_extrude(Lo) dove(Wi + 2*d, lid);
   translate([-Wi/2, Lo - te - 1, zl]) cube([Wi, te + 2, lid + 1]);
-  // notch for the snap bump in the top of the end wall
-  translate([0, Lo - te/2, zl + 1.0 - snap_h - 0.1]) rotate([0, 90, 0]) cylinder(r = 1.0, h = snap_w - 2, center = true);
+  // notch for the catch in the top of the end wall
+  translate([-(snap_w - 2) / 2, Lo - catch_y, zl]) rotate([90, 0, 90])
+    linear_extrude(snap_w - 2) polygon(catch_pts(snap_c, 1));
   // USB-C opening
   translate([0, -1, zb + pcb_t + 1.6]) rotate([-90, 0, 0])
     linear_extrude(te + 2) offset(r = 2) offset(delta = -2) square([usb_w, usb_h], center = true);
@@ -93,12 +103,14 @@ module lid() {
     translate([0, 0, lid - inlay]) linear_extrude(inlay + 1) lid_art("both");
     // two slits free the tongue, so it can spring up while the lid slides over the end wall
     for (s = [-1, 1]) translate([s * (snap_w + snap_s) / 2 - snap_s / 2, Ll - snap_l, -1]) cube([snap_s, snap_l + 1, lid + 2]);
+    // the tongue is thinner than the lid (from below), so it bends easily
+    translate([-snap_w / 2 - 0.01, Ll - snap_l, -1]) cube([snap_w + 0.02, snap_l + 1, 1 + lid - snap_t]);
   }
-  // bump under the tip of the tongue, sits in the notch of the end wall when the lid is closed
-  intersection() {
-    translate([0, Ll - te/2, 0.9 - snap_h]) rotate([0, 90, 0]) cylinder(r = 0.9, h = snap_w - 3, center = true);
-    translate([-snap_w, Ll - te, -snap_h]) cube([2 * snap_w, te, snap_h]);
-  }
+  // grip lip beyond the end of the case
+  translate([-snap_w / 2, Ll - 0.01, lid - snap_t]) cube([snap_w, lip, snap_t]);
+  // catch under the tip of the tongue, drops into the notch of the end wall when the lid is closed
+  translate([-(snap_w - 3) / 2, Ll - catch_y, 0]) rotate([90, 0, 90])
+    linear_extrude(snap_w - 3) polygon(catch_pts(0, lid - snap_t + 0.01));
 }
 
 // The lid is printed upside down: the top with the inlays lies on the plate (clean face, colours in the first
