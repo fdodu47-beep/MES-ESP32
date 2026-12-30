@@ -9,6 +9,14 @@ Scheme: **major.minor.patch**. New features increase the middle number, pure bug
 The major number stays 0 until the hardware (panel, enclosure) is fully built and tested.
 
 ## Unreleased
+- **Console version 6 (draft, not for printing yet):** display goes in from the top into a pocket with a ledge (fits from a
+  reference case that fits well), moved right to make room for the USB-C panel extensions; 8Encoder covered and screwed from
+  behind as the confirmed test piece; rear-wall window for the connector plate; floor posts for the PCM1808 module; rounded
+  corners and edges; no heat-set inserts anywhere.
+- **Connector plate:** MIDI IN/OUT as 5-pin DIN sockets on breakout boards, AUDIO IN (TRRS breakout) and AUDIO OUT (PCM5102
+  module) held in pockets with screwed bars, USB and UART stacked; a shelf at the back carries the MIDI perfboard (4 × 6 cm).
+- **8Encoder test piece:** screwed from behind (two bars, 4 × M3 × 10, no inserts), LEDs and switch measured from the maker's
+  drawing; the test print fits.
 - **Connector plate for the console (draft):** `case/connector_plate.scad` – a separate plate for MIDI IN/OUT, AUDIO IN/OUT
   (3.5 mm) and a USB-C panel extension, set into a window in the rear wall from inside and screwed with M3 straight into the
   plastic; the jacks sit on a perfboard on four posts behind it. Measurements still to confirm, no print files yet.

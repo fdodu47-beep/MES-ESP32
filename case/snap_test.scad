@@ -60,13 +60,17 @@ module guides() {    // short ribs that locate the unit; the Grove end stays ope
   translate([cw / 2, -6, -6]) cube([1.2, 12, 6.01]);
   for (s = [-1, 1]) translate([-cw / 2 - 1.2, s > 0 ? 7 : -11.5, -6]) cube([1.2, 4.5, 6.01]);
 }
+// enc_add / enc_cut are also used by mes_console.scad (panel top at z = T, underside at z = 0)
+module enc_add() {
+  guides();
+  for (sy = [-1, 1]) translate([pin_x, sy * pin_y, -pin_h]) cylinder(d = pin_d, h = pin_h + 0.01);   // locating pins
+  for (x = post_x, s = [-1, 1]) translate([x, s * post_y, 0]) post();
+}
 module strip() difference() {
-  union() {
-    rbox(SW, SD, T, 4);
-    guides();
-    for (sy = [-1, 1]) translate([pin_x, sy * pin_y, -pin_h]) cylinder(d = pin_d, h = pin_h + 0.01);   // locating pins
-    for (x = post_x, s = [-1, 1]) translate([x, s * post_y, 0]) post();
-  }
+  union() { rbox(SW, SD, T, 4); enc_add(); }
+  enc_cut();
+}
+module enc_cut() {
   translate([(top_x0 + top_x1) / 2, 0, -1]) rbox(top_x1 - top_x0 + 2 * gap, top_w, 1 + top_h, 4);    // pocket for the raised top
   for (i = [0 : 7]) translate([knob_x(i), 0, -1]) cylinder(d = knob_hole, h = T + 2);
   for (i = [0 : 7]) translate([knob_x(i), led_y, -1]) cylinder(d = led_d, h = T + 2);
@@ -89,6 +93,14 @@ module bar() difference() {
   }
   for (s = [-1, 1]) translate([0, s * post_y, -1]) cylinder(d = m3_d, h = bar_t + 2);
 }
+
+module enc_bar() bar();
+module enc_bars_in_place() for (x = post_x) translate([x, 0, z_bar]) mirror([0, 0, 1]) bar();
+module enc_unit_mock() {
+  color([0.4, 0.4, 0.45]) translate([0, 0, z_bot]) rbox(enc_w, enc_d, enc_body, enc_r);
+  for (i = [0 : 7]) color([0.85, 0.85, 0.85]) translate([knob_x(i), 0, T]) cylinder(d = 10, h = 25 - enc_body - T);
+}
+function enc_strip() = [SW, SD];
 
 module strip_print() translate([0, 0, T]) rotate([180, 0, 0]) strip();            // panel face down, posts up
 

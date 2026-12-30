@@ -9,6 +9,15 @@ Schema: **Haupt.Neben.Korrektur**. Neue Funktionen erhöhen die mittlere Zahl, r
 Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die Hauptnummer 0.
 
 ## Unveröffentlicht
+- **Pult Version 6 (Entwurf, noch nicht drucken):** Display wird von oben in eine Tasche mit Auflagekante gesetzt (Passungen
+  nach einem gut passenden Referenzgehäuse), nach rechts verschoben für die USB-C-Einbauverlängerungen; 8Encoder abgedeckt und
+  von hinten verschraubt wie das bestätigte Teststück; Fenster für die Anschlussplatte in der Rückwand; Bodenpfosten für das
+  PCM1808-Modul; abgerundete Ecken und Kanten; nirgends Einschmelzmuttern.
+- **Anschlussplatte:** MIDI IN/OUT als 5-polige DIN-Buchsen auf Breakout-Platinen, AUDIO IN (TRRS-Breakout) und AUDIO OUT
+  (PCM5102-Modul) in Taschen mit verschraubten Stegen, USB und UART übereinander; eine Ablage hinten trägt die MIDI-Lochrasterplatine
+  (4 × 6 cm).
+- **8Encoder-Teststück:** von hinten verschraubt (zwei Stege, 4 × M3 × 10, keine Einschmelzmuttern), LEDs und Schalter aus der
+  Herstellerzeichnung ausgemessen; der Testdruck passt.
 - **Anschlussplatte fürs Pult (Entwurf):** `case/connector_plate.scad` – eine eigene Platte für MIDI IN/OUT, AUDIO IN/OUT
   (3,5 mm) und eine USB-C-Einbauverlängerung, die von innen in ein Fenster der Rückwand gesetzt und mit M3 direkt in den Kunststoff
   geschraubt wird; die Buchsen sitzen auf einer Lochrasterplatine auf vier Pfosten dahinter. Maße noch offen, noch keine Druckdateien.

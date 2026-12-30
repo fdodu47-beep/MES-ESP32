@@ -59,7 +59,7 @@ bd_stand = 3;                    // perfboard standoffs
 /* [Plate, window, frame] */
 t  = 3.0;                        // rear wall
 PW = 120; PH = 34; pt = 3;        // plate (sits in a 3 mm recess of the frame)
-ov = 5;                          // plate overlaps the window by this much all round
+ov = 4;                          // plate overlaps the window by this much all round
 WW = PW - 2 * ov; WH = PH - 2 * ov;
 gap = 0.3;
 ear = 8; ear_t = 2.5; ear_h = 12;    // ears at both ends, on top of the frame
@@ -139,11 +139,17 @@ module plate() difference() {
 }
 
 // rear wall test piece: z = -t .. 0 the wall (outer face at -t), frame on its inner face
+// frame_add / window_cut are also used by mes_console.scad
+function cp_frame() = [FW, FH];
+module frame_add() translate([-FW / 2, -FH / 2, 0]) cube([FW, FH, fr]);
 module wall() difference() {
   union() {
     translate([-FW / 2 - 6, -FH / 2 - 6, -t]) cube([FW + 12, FH + 12, t]);
-    translate([-FW / 2, -FH / 2, 0]) cube([FW, FH, fr]);
+    frame_add();
   }
+  window_cut();
+}
+module window_cut() {
   translate([-WW / 2, -WH / 2, -t - 1]) cube([WW, WH, t + 2]);                                   // window
   translate([-(PW + 2 * gap) / 2, -(PH + 2 * gap) / 2, -0.01]) cube([PW + 2 * gap, PH + 2 * gap, fr + 1]);   // recess
   for (m = [0, 1]) mirror([m, 0, 0]) translate([0, ear_h / 2 + gap, 0]) rotate([90, 0, 0]) linear_extrude(ear_h + 2 * gap)
