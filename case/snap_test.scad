@@ -15,15 +15,20 @@ enc_w = 128; enc_d = 24; enc_r = 4.0;
 enc_body = 8.0;      // unit height without shafts and knobs
 k0 = 23.4; pitch = 13;          // first shaft from the Grove end, shaft pitch
 knob_hole = 11;      // knobs are 10 mm
-led_y = 9.5;         // LEDs 2.5 mm in from the long edge, one beside each knob and one near the switch
-led_x9 = 64 - 6.1;
+led_y = 12 - 3.4;    // LEDs 3.4 mm in from the long edge, level with each knob and one level with the switch (drawing, measured to scale)
+led_x9 = 64 - 5.0;
 led_d = 2.4;
 show_switch = true;  // window for the fine switch near the far end
-sw_x = 60; sw_l = 5; sw_w = 8;      // fixed by the unit (from the drawing); the window is as big as the knob next to it allows
+sw_x = 64 - 5.0;    // switch centre 5 mm from the far end, on the centre line; it slides across (drawing, to scale)
+sw_l = 5; sw_w = 8; // window; the top widens away from knob 8 so a fingernail gets at the slider
 // raised top of the unit (the rounded field round the knobs), pocket depth = 2 mm + 0.3
 top_w = 20.5; top_x0 = -64 + 11.5; top_x1 = 64 - 1.0; top_h = 2.3;
 gap   = 0.3;         // clearance round the unit
 T     = 4;           // panel thickness (1.7 mm left over the raised top, which is 2 mm high – Frank measured)
+
+/* [Locating pins] */
+pin_x = -64 + 12; pin_y = 8;  // the two 4.8 mm through holes at the Grove end, 16 mm apart, 12 mm from the end
+pin_d = 4.4; pin_h = 3;
 
 /* [Bars and posts] */
 post_x = [-40, 40];  // between the slots on the back of the unit
@@ -59,6 +64,7 @@ module strip() difference() {
   union() {
     rbox(SW, SD, T, 4);
     guides();
+    for (sy = [-1, 1]) translate([pin_x, sy * pin_y, -pin_h]) cylinder(d = pin_d, h = pin_h + 0.01);   // locating pins
     for (x = post_x, s = [-1, 1]) translate([x, s * post_y, 0]) post();
   }
   translate([(top_x0 + top_x1) / 2, 0, -1]) rbox(top_x1 - top_x0 + 2 * gap, top_w, 1 + top_h, 4);    // pocket for the raised top
@@ -67,7 +73,7 @@ module strip() difference() {
   translate([led_x9, led_y, -1]) cylinder(d = led_d, h = T + 2);
   if (show_switch) {
     translate([sw_x, 0, -1]) rbox(sw_l, sw_w, T + 2, 1);
-    translate([sw_x, 0, T - 0.8]) hull() { rbox(sw_l, sw_w, 0.01, 1); translate([0, 0, 0.8]) rbox(sw_l + 1.6, sw_w + 1.6, 0.01, 1.8); }
+    translate([sw_x, 0, T - 1.5]) hull() { rbox(sw_l, sw_w, 0.01, 1); translate([1.2, 0, 1.5]) rbox(sw_l + 2.4, sw_w + 3, 0.01, 2); }
   }
   // chamfers round the knob holes
   for (i = [0 : 7]) translate([knob_x(i), 0, T - 0.6]) cylinder(d1 = knob_hole, d2 = knob_hole + 1.4, h = 0.61);

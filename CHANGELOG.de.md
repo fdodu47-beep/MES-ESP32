@@ -18,6 +18,9 @@ Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die 
 - **Rast-Test, zweite Fassung:** Der Streifen deckt den 8Encoder jetzt ab (sichtbar nur Knöpfe, LEDs und Feinschalter, Nummern 1–8
   eingraviert), und zwei Riegel zwischen federnden Pfosten halten das Gerät von unten statt Haken an seiner runden Kante.
   Platte 4 mm (die erhöhte Oberseite des Geräts ist 2 mm hoch), die Testteile für die Rastung Deckplatte–Wanne entfallen.
+- **8Encoder-Teststück verschraubt statt eingerastet:** Die Riegel hielten nicht. Jetzt zwei Stege quer über die Rückseite, mit
+  M3 × 10 direkt in den Kunststoff geschraubt (Kernloch 2,6 mm), und zwei Zapfen in den Löchern des Geräts. LED-Löcher (3,4 mm vom
+  Rand) und Schalterfenster (5 mm vom Ende, oben aufgeweitet) an die maßstäblich aus der Herstellerzeichnung gemessene Lage verschoben.
 - **Pult für den MES pro mit dem 8Encoder:** `case/mes_console.scad`, 170 × 132 mm, 10° Neigung (34/54 mm hoch). Display oben links
   mit dem Glas bündig in der Deckplatte (das Board hängt an zwei Stegen, die an seine Gewindebolzen geschraubt werden), 8Encoder darunter,
   beide USB-C-Buchsen über kurze Tunnel in der linken Wand erreichbar (Display 10 mm von der Wand abgerückt), MIDI und Audio ein/aus (3,5 mm) in der Rückwand, wahlweise RJ45-Öffnung für ein Eurorack-CV/Gate-
