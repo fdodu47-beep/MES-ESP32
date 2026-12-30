@@ -13,17 +13,17 @@ Eine kleine Platine für das Pult des MES pro. Sie trägt die MIDI-Schaltung (IN
 - Lochraster 4 × 6 cm mit einzelnen Lötpunkten, 14 × 20 Löcher im Raster 2,54 mm. Die Buchstaben A–T laufen über die lange Seite, die Zahlen 1–14 über die kurze. Quer hinlegen, A links, Reihe 1 zu den Buchsen.
 - Die Buchstaben sind auf der Platine aufgedruckt. Weichen die Zahlen bei dir ab, gilt die Zeichnung.
 - **Befestigung:** 4 × M2×6 durch die Ecklöcher in die Pfosten (Ø 5 mm, Kernloch 1,6 mm) auf der Ablage der Anschlussplatte. Die Löcher einer baugleich wirkenden Platine haben 2,0 mm Durchmesser und 55,2 × 35,2 mm Mittenabstand; am eigenen Exemplar nachmessen. Klemmt die Schraube, auf 2,2 mm aufbohren.
-- Die vier Eckpunkte des Rasters (A1, T1, A14, T14) bleiben frei. Unter der Platine sind 3 mm Platz: Drahtenden kurz abschneiden. Bauteile höchstens 12 mm hoch.
+- Die vier Eckpunkte des Rasters (A1, T1, A14, T14) bleiben frei. Unter der Platine sind 3 mm Platz: Drahtenden kurz abschneiden. Bauteile höchstens 12 mm hoch: Das Display-Board darüber lässt nur etwa 18 mm (vorne) bis 21 mm (hinten) frei, senkrechte Stiftleisten mit Dupont-Buchsen passen deshalb nicht.
 
 ## 2. Bestückung
 
 | Teil | Wert | Löcher | Hinweis |
 | --- | --- | --- | --- |
-| J1 | Stiftleiste 1×11 | C14 – M14 | zum P4 |
-| J2 | Stiftleiste 1×4 | B1 – E1 | MIDI IN |
-| J3 | Stiftleiste 1×4 | I1 – L1 | MIDI OUT |
-| J4 | Stiftleiste 1×6 | N1 – S1 | PCM5102 (AUDIO OUT) |
-| J5 | Stiftleiste 1×7 | T5 – T11 | PCM1808 (AUDIO IN) |
+| J1 | gewinkelte Stiftleiste (90°) 1×11, Stifte nach außen | C14 – M14 | zum P4 |
+| J2 | 4 Drähte, direkt eingelötet | B1 – E1 | MIDI IN |
+| J3 | 4 Drähte, direkt eingelötet | I1 – L1 | MIDI OUT |
+| J4 | 6 Drähte, direkt eingelötet | N1 – S1 | PCM5102 (AUDIO OUT) |
+| J5 | gewinkelte Stiftleiste (90°) 1×7, Stifte nach außen | T5 – T11 | PCM1808 (AUDIO IN) |
 | U1 | Optokoppler H11L1 + Fassung DIP-6 | C8 – C10, F8 – F10 | Pin 1 auf C8, Kerbe zur Reihe 1 |
 | Q1 | BC547B | M5, M6, M7 | E auf M5, B auf M6, C auf M7; flache Seite zu J5 |
 | D1 | 1N4148 | B7 – B10 | Ring auf B7 |
@@ -78,7 +78,7 @@ Zwischen MIDI IN (violett) und allen anderen Leitungen bleiben zwei Rasterschrit
 
 ## 4. Anschlüsse
 
-Kabel: an der Platine eine Dupont-Buchse, am Modul oder an der Buchsenplatine von oben angelötet. I²S-Kabel höchstens 15 cm.
+Kabel: J1 und J5 werden seitlich mit Dupont-Buchsen gesteckt. Bei J2, J3 und J4 sind die Drähte direkt eingelötet, weil die Buchsenplatinen unmittelbar vor dieser Kante sitzen. An Modulen und Buchsenplatinen von oben anlöten. I²S-Kabel höchstens 15 cm.
 
 ### J1 – zum P4 (oder ESP32-S3)
 
@@ -140,4 +140,4 @@ Die Reihenfolge entspricht den Aufdrucken 2–5 der Buchsenplatine; 1 und S blei
 2. Kein Durchgang zwischen D1 oder E1 (MIDI IN) und GND.
 3. Durchgang von U1-Fassung Pin 6 zu E14, Pin 5 zu F14, Pin 4 zu D14.
 4. Nur J1 anschließen und einschalten: 3,3 V zwischen Fassung Pin 6 und 5, 5 V an S1 und T11, 3,3 V an T10.
-5. Ausschalten, U1 einsetzen, dann Module und Buchsen einzeln anschließen. Ohne MIDI-Kabel liegt RX (D14) bei etwa 3,3 V.
+5. Ausschalten, U1 einsetzen, dann Module und Buchsen einzeln anschließen (die Drähte von J2 bis J4 erst jetzt einlöten). Ohne MIDI-Kabel liegt RX (D14) bei etwa 3,3 V.

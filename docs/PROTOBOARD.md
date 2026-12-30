@@ -13,17 +13,17 @@ A small board for the MES pro console. It carries the MIDI circuit (IN with opto
 - 4 × 6 cm perfboard with single pads, 14 × 20 holes at 2.54 mm pitch. Letters A–T run along the long side, numbers 1–14 along the short side. Lay it landscape, A on the left, row 1 towards the sockets.
 - The letters are printed on the board. If your numbers differ, the drawing applies.
 - **Mounting:** 4 × M2×6 through the corner holes into the posts (Ø 5 mm, 1.6 mm core hole) on the shelf of the connector plate. The holes of a board that looks identical are 2.0 mm in diameter and 55.2 × 35.2 mm apart; measure your own. If the screw binds, drill to 2.2 mm.
-- The four corner pads of the grid (A1, T1, A14, T14) stay free. There are 3 mm below the board: cut wire ends short. Parts at most 12 mm high.
+- The four corner pads of the grid (A1, T1, A14, T14) stay free. There are 3 mm below the board: cut wire ends short. Parts at most 12 mm high: the display board above leaves only about 18 mm (front) to 21 mm (rear), so upright pin headers with Dupont sockets do not fit.
 
 ## 2. Placement
 
 | Part | Value | Holes | Note |
 | --- | --- | --- | --- |
-| J1 | pin header 1×11 | C14 – M14 | to the P4 |
-| J2 | pin header 1×4 | B1 – E1 | MIDI IN |
-| J3 | pin header 1×4 | I1 – L1 | MIDI OUT |
-| J4 | pin header 1×6 | N1 – S1 | PCM5102 (AUDIO OUT) |
-| J5 | pin header 1×7 | T5 – T11 | PCM1808 (AUDIO IN) |
+| J1 | angled pin header (90°) 1×11, pins pointing outwards | C14 – M14 | to the P4 |
+| J2 | 4 wires, soldered directly | B1 – E1 | MIDI IN |
+| J3 | 4 wires, soldered directly | I1 – L1 | MIDI OUT |
+| J4 | 6 wires, soldered directly | N1 – S1 | PCM5102 (AUDIO OUT) |
+| J5 | angled pin header (90°) 1×7, pins pointing outwards | T5 – T11 | PCM1808 (AUDIO IN) |
 | U1 | optocoupler H11L1 + DIP-6 socket | C8 – C10, F8 – F10 | pin 1 at C8, notch towards row 1 |
 | Q1 | BC547B | M5, M6, M7 | E at M5, B at M6, C at M7; flat side towards J5 |
 | D1 | 1N4148 | B7 – B10 | band at B7 |
@@ -78,7 +78,7 @@ Two grid steps stay clear between MIDI IN (purple) and all other lines. Do not r
 
 ## 4. Connections
 
-Cables: a Dupont socket at this board, soldered from the top at the module or socket board. I²S cables at most 15 cm.
+Cables: J1 and J5 plug on sideways with Dupont sockets. At J2, J3 and J4 the wires are soldered in directly, because the socket boards sit right in front of that edge. At the modules and socket boards solder from the top. I²S cables at most 15 cm.
 
 ### J1 – to the P4 (or ESP32-S3)
 
@@ -140,4 +140,4 @@ The order matches the 2–5 printed on the socket board; 1 and S stay unused. Ch
 2. No continuity between D1 or E1 (MIDI IN) and GND.
 3. Continuity from U1 socket pin 6 to E14, pin 5 to F14, pin 4 to D14.
 4. Connect J1 only and power up: 3.3 V between socket pins 6 and 5, 5 V at S1 and T11, 3.3 V at T10.
-5. Switch off, insert U1, then connect modules and sockets one by one. Without a MIDI cable RX (D14) is at about 3.3 V.
+5. Switch off, insert U1, then connect modules and sockets one by one (solder the wires of J2 to J4 only now). Without a MIDI cable RX (D14) is at about 3.3 V.
