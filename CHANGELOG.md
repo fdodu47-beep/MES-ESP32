@@ -9,6 +9,54 @@ Scheme: **major.minor.patch**. New features increase the middle number, pure bug
 The major number stays 0 until the hardware (panel, enclosure) is fully built and tested.
 
 ## Unreleased
+- **Console version 7, look "C" (draft, not for printing yet):** lower and lighter, 186 × 132 mm, 26 mm high at the front and
+  53 at the rear (was 34/57); the eight 8Encoder knobs sit centred under the display, so on-screen labels can stand right above
+  each knob; floating base set back 6 mm at the front and sides; crisp corners; orange side cheeks (separate parts, 2 × M3
+  each); grey panel with a dark field round display and knobs; 0.8 mm shadow gap between panel and tray; recesses for four
+  self-adhesive rubber feet. Interface 2 for the IO module: plate 140 mm wide. Connector plate: power switch (miniature
+  toggle in the USB supply), third USB-C socket HOST for USB devices such as a DC-coupled CV interface in the rack, larger
+  labels inlaid in white.
+- **Fixed interface between console and IO module:** `case/io_interface.scad` holds the window, frame, screw positions and the
+  room behind the plate; the connector plate can now change without changing the case. Two feet under the plate's shelf are
+  screwed from below through the floor, so plugging in is taken by the case and not only by the two ear screws.
+- **Console version 6 (draft, not for printing yet):** display goes in from the top into a pocket with a ledge (fits from a
+  reference case that fits well), moved right to make room for the USB-C panel extensions; 8Encoder covered and screwed from
+  behind as the confirmed test piece; rear-wall window for the connector plate; floor posts for the PCM1808 module; rounded
+  corners and edges; no heat-set inserts anywhere.
+- **Connector plate:** MIDI IN/OUT as 5-pin DIN sockets on breakout boards, AUDIO IN (TRRS breakout) and AUDIO OUT (PCM5102
+  module) held in pockets with screwed bars, USB and UART stacked; a shelf at the back carries the MIDI perfboard (4 × 6 cm).
+- **8Encoder test piece:** screwed from behind (two bars, 4 × M3 × 10, no inserts), LEDs and switch measured from the maker's
+  drawing; the test print fits.
+- **Connector plate for the console (draft):** `case/connector_plate.scad` – a separate plate for MIDI IN/OUT, AUDIO IN/OUT
+  (3.5 mm) and a USB-C panel extension, set into a window in the rear wall from inside and screwed with M3 straight into the
+  plastic; the jacks sit on a perfboard on four posts behind it. Measurements still to confirm, no print files yet.
+- **Snap-fit test for the console:** `case/snap_test.scad` / `case/3mf/MES-snap-test.3mf` – 8Encoder held by four sprung hooks
+  instead of screws, and a hidden snap between panel and tray, to try out before the console is changed.
+- **8Encoder measurements from the maker's drawing:** unit 8 mm high (was 13), shaft pitch 13 mm (was 14), first shaft 23.4 mm
+  from the Grove end (was 18.5). Console numbers 1–8 and holder posts, and the snap-fit test (hooks 1.2 mm with a hidden slot
+  round the arm, so they stay soft on the lower unit), updated. Cut-out with the unit's rounded corners (R 4), test pieces with
+  rounded corners.
+- **Snap-fit test, second version:** the strip now covers the 8Encoder (only knobs, LEDs and the fine switch show, numbers 1–8
+  engraved), and two clip bars between sprung posts hold the unit from below instead of hooks on its rounded edge.
+  Panel 4 mm (the raised top of the unit is 2 mm high), the test pieces for the panel-to-tray snap are left out.
+- **8Encoder test piece screwed instead of snapped:** the clip bars did not hold. Now two bars across the back, screwed with
+  M3 × 10 straight into the plastic (2.6 mm core holes), and two locating pins in the unit's holes. LED holes (3.4 mm from the
+  edge) and switch window (5 mm from the end, wider at the top) moved to the positions measured to scale in the maker's drawing.
+- **Console for the MES pro with the 8Encoder:** `case/mes_console.scad`, 170 × 132 mm, 10° slope (34/54 mm high). Display top left
+  with the glass flush in the panel (board hangs from the panel on two bars screwed into its standoffs), 8Encoder below it,
+  both USB-C ports reached through short tunnels in the left wall (display 10 mm in from the wall), MIDI and audio in/out (3.5 mm) in the rear wall, optional RJ45 opening for a Eurorack CV/Gate
+  module. The panel is screwed from below through the tray, no screws on top. STLs `case/stl/MES-console-*.stl`, 3MF `case/3mf/MES-console-tray.3mf` and `MES-console-panel-3colour.3mf`.
+- **Flat minimal case for the MES pro:** `case/mes_pro.scad` for the Waveshare ESP32-P4 4.3" board, outside
+  121.2 × 73.6 × 15.3 mm: one rigid shell with 3 mm walls, the glass flush in the rim, the board screwed from the back into
+  its own threaded standoffs (M2.5). Openings for USB-C, TF card, 40-pin header, microphones and vents, RESET/BOOT/POWER
+  through three small push buttons, labels USB, UART, SD, RST, BOOT, PWR engraved in the side walls. STLs `case/stl/MES-pro-all-*.stl`,
+  ready 3MF `case/3mf/MES-pro-3colour.3mf`. Dimensions measured on the board (glass to board back 7.1 mm, standoffs 3.8 mm).
+- **Mini case as a ready 3MF for the AMS:** The mini case now fits ESP32-S3 boards of 28 × 63.3 mm (pin rows 25.4 mm apart), outside
+  33.5 × 69.4 × 19 mm. `case/3mf/MES-mini-3colour.3mf` holds the bottom, the lid and the
+  inlays as one object with the filaments already assigned (1 = black, 2 = white, 3 = orange, all PETG). The file is a complete
+  project for the P1S; without a filament list Bambu Studio put every part on filament 1.
+  The lid now clicks in place (sprung tongue with a bump that drops into a notch in the end wall)
+  and is printed upside down. Built by `tools/gen_3mf.py`; the "Case STL" workflow rebuilds it after every change to the `.scad` files.
 - **Rotate display by 180° (MES pro and MES mini):** new setting "Rotate display by 180°" in the web interface under
   "Arpeggiator & play aids", stored on the device. On the MES pro it rotates the image together with the touch bar (e.g. so
   that the USB cables come out at the top); the rotation costs no extra processing time. On the MES mini it applies on top

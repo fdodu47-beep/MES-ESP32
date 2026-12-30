@@ -9,6 +9,56 @@ Schema: **Haupt.Neben.Korrektur**. Neue Funktionen erhöhen die mittlere Zahl, r
 Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die Hauptnummer 0.
 
 ## Unveröffentlicht
+- **Pult Version 7, Variante „C“ (Entwurf, noch nicht drucken):** flacher und leichter, 186 × 132 mm, vorn 26 mm und hinten
+  53 mm hoch (bisher 34/57); die acht 8Encoder-Knöpfe sitzen mittig unter dem Display, so können Beschriftungen auf dem
+  Bildschirm direkt über jedem Knopf stehen; schwebender Sockel, vorn und seitlich 6 mm zurückgesetzt; klare Kanten; orange
+  Seitenwangen (eigene Teile, je 2 × M3); graue Deckplatte mit dunklem Feld um Display und Knöpfe; 0,8-mm-Schattenfuge
+  zwischen Deckplatte und Wanne; Vertiefungen für vier selbstklebende Gummifüße. Schnittstelle 2 für das IO-Modul: Platte
+  140 mm breit. Anschlussplatte: Ein/Aus-Schalter (Miniatur-Kippschalter in der USB-Versorgung), dritte USB-C-Buchse HOST für
+  USB-Geräte wie ein DC-gekoppeltes CV-Interface im Rack, größere, weiß eingelegte Beschriftung.
+- **Feste Schnittstelle zwischen Pult und IO-Modul:** `case/io_interface.scad` enthält Fenster, Rahmen, Schraubenlagen und den
+  Platz hinter der Platte; die Anschlussplatte kann sich jetzt ändern, ohne dass sich das Gehäuse ändert. Zwei Füße unter der
+  Ablage werden von unten durch den Boden verschraubt, so nimmt das Gehäuse den Steckerdruck auf und nicht nur die zwei Laschenschrauben.
+- **Pult Version 6 (Entwurf, noch nicht drucken):** Display wird von oben in eine Tasche mit Auflagekante gesetzt (Passungen
+  nach einem gut passenden Referenzgehäuse), nach rechts verschoben für die USB-C-Einbauverlängerungen; 8Encoder abgedeckt und
+  von hinten verschraubt wie das bestätigte Teststück; Fenster für die Anschlussplatte in der Rückwand; Bodenpfosten für das
+  PCM1808-Modul; abgerundete Ecken und Kanten; nirgends Einschmelzmuttern.
+- **Anschlussplatte:** MIDI IN/OUT als 5-polige DIN-Buchsen auf Breakout-Platinen, AUDIO IN (TRRS-Breakout) und AUDIO OUT
+  (PCM5102-Modul) in Taschen mit verschraubten Stegen, USB und UART übereinander; eine Ablage hinten trägt die MIDI-Lochrasterplatine
+  (4 × 6 cm).
+- **8Encoder-Teststück:** von hinten verschraubt (zwei Stege, 4 × M3 × 10, keine Einschmelzmuttern), LEDs und Schalter aus der
+  Herstellerzeichnung ausgemessen; der Testdruck passt.
+- **Anschlussplatte fürs Pult (Entwurf):** `case/connector_plate.scad` – eine eigene Platte für MIDI IN/OUT, AUDIO IN/OUT
+  (3,5 mm) und eine USB-C-Einbauverlängerung, die von innen in ein Fenster der Rückwand gesetzt und mit M3 direkt in den Kunststoff
+  geschraubt wird; die Buchsen sitzen auf einer Lochrasterplatine auf vier Pfosten dahinter. Maße noch offen, noch keine Druckdateien.
+- **Rast-Test fürs Pult:** `case/snap_test.scad` / `case/3mf/MES-snap-test.3mf` – 8Encoder mit vier federnden Haken statt
+  Schrauben und eine verdeckte Rastung zwischen Deckplatte und Wanne, zum Ausprobieren, bevor das Pult umgebaut wird.
+- **8Encoder-Maße aus der Herstellerzeichnung:** Gerät 8 mm hoch (bisher 13), Achsabstand 13 mm (bisher 14), erste Achse 23,4 mm
+  vom Grove-Ende (bisher 18,5). Nummern 1–8 und Haltedome im Pult sowie der Rast-Test (Haken 1,2 mm mit verdecktem Schlitz
+  um den Arm, damit sie beim niedrigeren Gerät weich bleiben) angepasst. Ausschnitt mit den runden Ecken des Geräts (R 4),
+  Testteile mit runden Ecken.
+- **Rast-Test, zweite Fassung:** Der Streifen deckt den 8Encoder jetzt ab (sichtbar nur Knöpfe, LEDs und Feinschalter, Nummern 1–8
+  eingraviert), und zwei Riegel zwischen federnden Pfosten halten das Gerät von unten statt Haken an seiner runden Kante.
+  Platte 4 mm (die erhöhte Oberseite des Geräts ist 2 mm hoch), die Testteile für die Rastung Deckplatte–Wanne entfallen.
+- **8Encoder-Teststück verschraubt statt eingerastet:** Die Riegel hielten nicht. Jetzt zwei Stege quer über die Rückseite, mit
+  M3 × 10 direkt in den Kunststoff geschraubt (Kernloch 2,6 mm), und zwei Zapfen in den Löchern des Geräts. LED-Löcher (3,4 mm vom
+  Rand) und Schalterfenster (5 mm vom Ende, oben aufgeweitet) an die maßstäblich aus der Herstellerzeichnung gemessene Lage verschoben.
+- **Pult für den MES pro mit dem 8Encoder:** `case/mes_console.scad`, 170 × 132 mm, 10° Neigung (34/54 mm hoch). Display oben links
+  mit dem Glas bündig in der Deckplatte (das Board hängt an zwei Stegen, die an seine Gewindebolzen geschraubt werden), 8Encoder darunter,
+  beide USB-C-Buchsen über kurze Tunnel in der linken Wand erreichbar (Display 10 mm von der Wand abgerückt), MIDI und Audio ein/aus (3,5 mm) in der Rückwand, wahlweise RJ45-Öffnung für ein Eurorack-CV/Gate-
+  Modul. Die Deckplatte wird von unten durch die Wanne verschraubt, oben keine Schrauben. STLs `case/stl/MES-console-*.stl`, 3MF `case/3mf/MES-console-tray.3mf` und `MES-console-panel-3colour.3mf`.
+- **Flaches Minimalgehäuse für den MES pro:** `case/mes_pro.scad` für das Waveshare-Board ESP32-P4 4,3", außen
+  121,2 × 73,6 × 15,3 mm: eine steife Schale mit 3-mm-Wänden, das Glas bündig im Rand, das Board von hinten an seine eigenen
+  Gewindebolzen geschraubt (M2,5). Öffnungen für USB-C, TF-Karte, 40-polige Stiftleiste, Mikrofone und Lüftung,
+  RESET/BOOT/POWER über drei kleine Drucktasten, Beschriftung USB, UART, SD, RST, BOOT, PWR als Vertiefung in den Seitenwänden. STLs
+  `case/stl/MES-pro-all-*.stl`, fertige 3MF `case/3mf/MES-pro-3colour.3mf`. Maße am Board gemessen (Glas bis
+  Board-Rückseite 7,1 mm, Bolzen 3,8 mm).
+- **Mini-Gehäuse als fertige 3MF fürs AMS:** Das Mini-Gehäuse passt jetzt für ESP32-S3-Boards mit 28 × 63,3 mm (Stiftleisten 25,4 mm
+  auseinander), außen 33,5 × 69,4 × 19 mm. `case/3mf/MES-mini-3colour.3mf` enthält Unterteil, Deckel und die
+  Einlagen als ein Objekt, die Filamente sind schon zugeordnet (1 = schwarz, 2 = weiß, 3 = orange, alle PETG). Die Datei ist ein komplettes
+  Projekt für den P1S; ohne Filamentliste legte Bambu Studio sonst alle Teile auf Filament 1.
+  Der Deckel rastet jetzt ein (federnde Zunge mit Noppe, die in eine Kerbe der Stirnwand fällt)
+  und wird mit der Oberseite nach unten gedruckt. Erzeugt von `tools/gen_3mf.py`; der Workflow „Case STL“ baut die Datei nach jeder Änderung an den `.scad`-Dateien neu.
 - **Display um 180° drehen (MES pro und MES mini):** Neue Einstellung „Display um 180° drehen“ in der Weboberfläche
   unter „Arpeggiator & Spielhilfen“, gespeichert im Gerät. Beim MES pro dreht sie Bild und Touch-Leiste mit (z. B. damit
   die USB-Kabel oben herauskommen); die Drehung kostet keine zusätzliche Rechenzeit. Beim MES mini wirkt sie zusätzlich
