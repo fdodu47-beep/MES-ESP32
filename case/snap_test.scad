@@ -3,8 +3,9 @@
 // Prints in about an hour in PETG, no supports. Everything on one plate:
 //  1. encoder strip: a piece of panel (4 mm) that covers the 8Encoder. Only the knobs, the nine LEDs and the
 //     fine switch show through (holes from the maker's drawing); the unit's raised top sits in a pocket underneath.
-//  2. two bars across the back of the unit, each screwed into two posts with M3 x 8 (4 M3 heat-set inserts in the
-//     posts, as in the console). A small pad on each bar presses the unit against the panel so it does not rattle.
+//  2. two bars across the back of the unit, each screwed into two posts with M3 x 10. No inserts: the screws cut their
+//     own thread in the 2.6 mm core holes (turn slowly, do not overtighten). A small pad on each bar presses the unit
+//     against the panel so it does not rattle.
 // Parts: part = "all" (print layout) | "strip" | "bars" | "assembly"
 
 part = "assembly";
@@ -28,7 +29,7 @@ T     = 4;           // panel thickness (1.7 mm left over the raised top, which 
 post_x = [-40, 40];  // between the slots on the back of the unit
 post_y = enc_d / 2 + gap + 3.8;   // posts beside the unit
 post_d = 7.5;
-ins_d = 3.5; ins_h = 6.5;         // M3 heat-set inserts (as in the console)
+core_d = 2.6; core_h = 9;         // core hole for an M3 screw cutting its own thread (PETG); 7.5 mm of thread with M3 x 10
 m3_d = 3.4;
 bar_w = 8; bar_t = 2.5;
 bar_play = 0.2;      // bar top below the unit
@@ -45,7 +46,8 @@ function knob_x(i) = -enc_w / 2 + k0 + i * pitch;
 
 module post() difference() {
   translate([0, 0, z_bar]) cylinder(d = post_d, h = -z_bar + 0.01);
-  translate([0, 0, z_bar - 0.01]) cylinder(d = ins_d, h = ins_h);
+  translate([0, 0, z_bar - 0.01]) cylinder(d = core_d, h = core_h);
+  translate([0, 0, z_bar - 0.01]) cylinder(d1 = core_d + 0.8, d2 = core_d, h = 0.4);   // lead-in
 }
 module guides() {    // short ribs that locate the unit; the Grove end stays open in the middle for the plug
   for (s = [-1, 1]) for (x0 = [-cw / 2 + 2, cw / 2 - 14])
