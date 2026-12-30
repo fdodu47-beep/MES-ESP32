@@ -12,7 +12,7 @@
 //   jack body behind the panel 9.5     = height of the board posts                      – ESTIMATE
 //   perfboard 70 x 30, holes 2.0 at 2.0 from the edges                                  – ESTIMATE (Frank's set: 3 x 7 cm)
 //   USB-C panel extension (Frank's): flange 24 x 10.2, 5 thick, body 35 long          – maker's picture
-//     hole pitch 16 (picture says 13.4, probably between the holes), holes for M3      – ESTIMATE, to measure
+//     holes 3.2 (Frank), 13.4 between them (picture, Frank) -> 16.6 centre to centre; slotted +-0.6
 //     plug grip of the cable that goes in: up to 12.6 x 7.6                           – ESTIMATE
 //   wall 3.0                           as in mes_console.scad                           – fixed
 
@@ -27,7 +27,8 @@ cb_d = 11;
 show_usb = true;
 usb_x = 36;                      // beside the perfboard: the socket body (35 mm) goes past it
 usb_fl = [24, 10.2]; usb_fl_t = 5; usb_body = [14, 8, 30];
-usb_pitch = 16; usb_hole = 3.4;  // M3 countersunk from outside, nuts behind the flange
+usb_pitch = 16.6; usb_hole = 3.4;  // M3 countersunk from outside, nuts behind the flange
+usb_slot = 0.6;                  // slots take up the pitch tolerance
 usb_open = [13.2, 8.2];          // the plug's grip goes in this far, up to the socket face
 
 /* [Perfboard] */
@@ -69,7 +70,7 @@ module plate() difference() {
   }
   if (show_usb) {
     translate([usb_x, jack_y, -1]) linear_extrude(pt + 2) offset(r = 1.5) square(usb_open - [3, 3], center = true);
-    for (sx = [-1, 1]) translate([usb_x + sx * usb_pitch / 2, jack_y, -1]) {
+    for (sx = [-1, 1]) translate([usb_x + sx * usb_pitch / 2, jack_y, -1]) hull() for (dx = [-usb_slot, usb_slot]) translate([dx, 0, 0]) {
       cylinder(d = usb_hole, h = pt + 2);
       cylinder(d1 = 6.6, d2 = usb_hole, h = 1 + 1.6);       // countersink for M3 flat head
     }
