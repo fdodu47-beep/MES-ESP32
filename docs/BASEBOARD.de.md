@@ -27,7 +27,7 @@ Jedes Bus-Signal ist dreimal verbunden: S3-Buchsenleiste, P4-Wannenstecker J_P4 
 | GATE_IN1 | GPIO15 | GPIO30 | Pin 22 | J_CVG-11 |
 | GATE_IN2 | GPIO16 | GPIO31 | Pin 24 | J_CVG-12 |
 | MIDI_TX | GPIO17 | GPIO49 | Pin 32 | J_MIDI-1 |
-| MIDI_RX | GPIO18 | GPIO50 | Pin 34 | J_MIDI-3 |
+| MIDI_RX | GPIO18 | GPIO50 | Pin 34 | J_MIDI-4 |
 | I2S_MCLK | GPIO21 | GPIO46 | Pin 35 | J_AUD-5 |
 | I2S_BCLK | GPIO40 | GPIO47 | Pin 37 | J_AUD-6 |
 | I2S_WS | GPIO41 | GPIO48 | Pin 39 | J_AUD-7 |
@@ -87,7 +87,7 @@ Für eine kleine Audio-Zusatzplatine mit PCM5102A (Line-Out) und PCM1808 (Line-I
 
 ### J_MIDI – MIDI-Modul (Stiftleiste 1×4)
 
-1:1 wie J1 auf dem [MIDI-Modul](MIDI.de.md): **1 TX, 2 3V3, 3 RX, 4 GND**. Dupont-Kabel Buchse–Buchse.
+1:1 wie J1 auf dem [MIDI-Modul](MIDI.de.md): **1 TX, 2 3V3, 3 GND, 4 RX**. Dupont-Kabel Buchse–Buchse.
 
 ### J_ENC – M5Stack 8Encoder (Grove HY2.0-4P)
 

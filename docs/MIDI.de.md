@@ -97,7 +97,7 @@ Bauteil-Pins: Widerstände/Kondensatoren 1 = oben, 2 = unten (in Layout-Lage); Q
 | Netz | Verbindungen |
 |---|---|
 | 3V3 | J1.2, R4.1, U1.6, R2.1, C1.1, C2.+ |
-| GND | J1.4, J3.Pin2, Q1.E, R7.1, U1.4, C1.2, C2.− |
+| GND | J1.3, J3.Pin2, Q1.E, R7.1, U1.5, C1.2, C2.− |
 | OUT4 | J3.Pin4, R4.2 |
 | OUT5 | J3.Pin5, R5.1 |
 | COLL | R5.2, Q1.C |
@@ -107,7 +107,7 @@ Bauteil-Pins: Widerstände/Kondensatoren 1 = oben, 2 = unten (in Layout-Lage); Q
 | IN5 | J2.Pin5, D1.A, U1.2 |
 | NC | J2.Pin2, U1.3 (beide unbeschaltet) |
 | IN4 | J2.Pin4, R1.2 |
-| RX | U1.5, R2.2, J1.3 |
+| RX | U1.4, R2.2, J1.4 |
 
 Das Streifenraster-Layout wurde per Skript gegen diese Netzliste geprüft: alle 12 Netze stimmen, keine Fremdverbindungen.
 
@@ -131,8 +131,8 @@ Textfassung (Bestückungsseite):
   F     ·   ·   ·   ·   ·  R5   ·  Q1   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·    COLL
   G     ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·  R6   ·   ·   ·   ·   ·  J1    TX
   H     ·   ·  R1  D1   ·  U1  XX   ·  U1  R2   ·  C1   ·  C2   ·  W1   ·  J1    OPTO_A | 3V3
-  I    J2   ·   ·  D1   ·  U1  XX   ·  U1  R2   ·   ·   ·   ·   ·   ·   ·  J1    IN5    | RX
-  J    J2   ·   ·   ·   ·  U1  XX   ·  U1   ·   ·  C1   ·  C2   ·   ·  W2  J1    NC     | GND
+  I    J2   ·   ·  D1   ·  U1  XX   ·  U1   ·   ·  C1   ·  C2   ·   ·  W2  J1    IN5    | GND
+  J    J2   ·   ·   ·   ·  U1  XX   ·  U1  R2   ·   ·   ·   ·   ·   ·   ·  J1    NC     | RX
   K    J2   ·  R1   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·    IN4
 ```
 
@@ -143,8 +143,8 @@ Textfassung (Bestückungsseite):
 | Reihe | Spalte | Zweck |
 |---|---|---|
 | H | 7 | trennt U1 Pin 1 (A) von Pin 6 (VCC) |
-| I | 7 | trennt U1 Pin 2 (K) von Pin 5 (VO) |
-| J | 7 | trennt U1 Pin 3 (n.c.) von Pin 4 (GND) |
+| I | 7 | trennt U1 Pin 2 (K) von Pin 5 (GND) |
+| J | 7 | trennt U1 Pin 3 (n.c.) von Pin 4 (VO) |
 
 Von der Lötseite gesehen liegt Spalte 7 spiegelbildlich (12. Loch von links bei 18 Spalten). Loch mit einem 3–4-mm-Bohrer von Hand aufdrehen und mit Lupe oder Durchgangsprüfer kontrollieren.
 
@@ -155,19 +155,19 @@ Von der Lötseite gesehen liegt Spalte 7 spiegelbildlich (12. Loch von links bei
 | J3 | Stiftleiste 1×3, MIDI OUT | B/1 – D/1 | Pin 4 oben (B), 5 (C), 2 unten (D) |
 | R4 | 33 Ω ½ W | A/4 – B/4 | stehend |
 | R5 | 10 Ω | C/6 – F/6 | stehend |
-| Q1 | BC547B | D/8, E/8, F/8 | E oben (D), B Mitte (E), C unten (F) |
+| Q1 | BC547B | D/8, E/8, F/8 | E oben (D), B Mitte (E), C unten (F); flache Seite nach rechts |
 | R7 | 10 kΩ | D/10 – E/10 | stehend |
 | R6 | 1 kΩ | E/12 – G/12 | stehend |
 | U1 | H11L1 in Fassung | H/6 – J/9 | Pin 1 oben links (H/6), Kerbe nach oben |
 | J2 | Stiftleiste 1×3, MIDI IN | I/1 – K/1 | Pin 5 oben (I), 2 (J), 4 unten (K) |
 | R1 | 220 Ω | H/3 – K/3 | stehend |
 | D1 | 1N4148 | H/4 – I/4 | Ring (Kathode) oben in H |
-| R2 | 1 kΩ | H/10 – I/10 | stehend |
-| C1 | 100 nF | H/12 – J/12 | |
-| C2 | 10 µF / 16 V | H/14 – J/14 | Plus oben in H |
-| J1 | Stiftleiste 1×4, ESP32 | G/18 – J/18 | von oben: TX, 3V3, RX, GND |
+| R2 | 1 kΩ | H/10 – J/10 | stehend |
+| C1 | 100 nF | H/12 – I/12 | |
+| C2 | 10 µF / 16 V | H/14 – I/14 | Plus oben in H |
+| J1 | Stiftleiste 1×4, ESP32 | G/18 – J/18 | von oben: TX, 3V3, GND, RX |
 | W1 | Drahtbrücke 3V3 | A/16 – H/16 | isolierter Draht |
-| W2 | Drahtbrücke GND | D/17 – J/17 | isolierter Draht |
+| W2 | Drahtbrücke GND | D/17 – I/17 | isolierter Draht |
 
 ---
 
@@ -186,7 +186,7 @@ Auch als [midi/bom.csv](midi/bom.csv).
 | R4 | 1 | Widerstand 33 Ω | ½ W | kurzschlussfest |
 | R5 | 1 | Widerstand 10 Ω | ¼ W | |
 | R7 | 1 | Widerstand 10 kΩ | ¼ W | Boot-Schutz |
-| C1 | 1 | Keramikkondensator 100 nF | RM 5,08 | |
+| C1 | 1 | Keramikkondensator 100 nF | RM 2,54 | |
 | C2 | 1 | Elko 10 µF / 16 V | radial | |
 | J1 | 1 | Stiftleiste 1×4 | RM 2,54 | oder JST-XH 4-polig |
 | J2, J3 | 2 | Stiftleiste 1×3 | RM 2,54 | Kabel zu den Gehäusebuchsen |
@@ -222,8 +222,8 @@ Alles bedrahtete Standardteile (z. B. Reichelt, Conrad, BerryBase).
 |---|---|---|
 | 1 | TX | GPIO17 |
 | 2 | 3V3 | 3V3 |
-| 3 | RX | GPIO18 |
-| 4 | GND | GND |
+| 3 | GND | GND |
+| 4 | RX | GPIO18 |
 
 GPIO17/18 sind die üblichen UART1-Pins und kollidieren nicht mit 8Encoder (GPIO1/2), Display (GPIO9–14), LEDs (GPIO38/48) und dem [CV/Gate-Modul](CV-GATE.de.md) (GPIO4–7, 15/16).
 
@@ -294,7 +294,7 @@ Das Modul funktioniert am ESP32-P4 **ohne Änderung an der Platine**:
 ### 11.1 Reihenfolge beim Löten
 
 1. Platine auf 18 × 11 Löcher zuschneiden, Trennstellen H/7, I/7, J/7 bohren und prüfen.
-2. Drahtbrücken W1 (A/16 → H/16) und W2 (D/17 → J/17).
+2. Drahtbrücken W1 (A/16 → H/16) und W2 (D/17 → I/17).
 3. Widerstände stehend, dann D1 (Ring nach oben), dann IC-Fassung.
 4. C1, C2 (Plus nach oben), Q1 (Basis in der Mitte, Reihe E).
 5. Stiftleisten J1–J3, dann H11L1 in die Fassung (Pin 1 oben links).
@@ -302,7 +302,7 @@ Das Modul funktioniert am ESP32-P4 **ohne Änderung an der Platine**:
 
 ### 11.2 Test
 
-1. **Ohne IC messen:** 3,3 V zwischen Fassung Pin 6 und Pin 4; J3 Pin 4 liegt über 33 Ω an 3,3 V.
+1. **Ohne IC messen:** 3,3 V zwischen Fassung Pin 6 und Pin 5; J3 Pin 4 liegt über 33 Ω an 3,3 V.
 2. **Ruhepegel:** mit IC und ohne MIDI-Kabel liegt RX bei ca. 3,3 V. Q1 ist aus, J3 Pin 5 hat keine Verbindung zu GND.
 3. **Loopback:** MIDI OUT per Kabel mit MIDI IN verbinden, Firmware sendet Noten – sie müssen auf RX wieder ankommen.
 4. **Mit echtem Gerät:** Keyboard an IN, Synth an OUT. Kommt nichts an, zuerst TRS Typ A/B und die TX-Invertierung prüfen.

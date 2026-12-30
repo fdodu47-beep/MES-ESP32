@@ -107,6 +107,7 @@ The two ports have different jobs:
 |---|---|
 | [docs/BASEBOARD.md](docs/BASEBOARD.md) | Prototype base board for ESP32-S3 and ESP32-P4 that all add-on boards plug into |
 | [docs/MIDI.md](docs/MIDI.md) | MIDI in/out as DIN or TRS (3.3 V) |
+| [docs/PROTOBOARD.md](docs/PROTOBOARD.md) | Solder plan 4 × 6 cm perfboard: MIDI in/out and audio distribution for the console |
 | [docs/CV-GATE.md](docs/CV-GATE.md) | CV/gate module: 4 CV out, 4 gate out, 2 CV in, 2 gate in |
 | [docs/AUDIO-EXTENSION.md](docs/AUDIO-EXTENSION.md) | Line out and line in for MES pro (ESP32-P4) |
 | [docs/RACK.md](docs/RACK.md) | Concept: modular box with plug-in ESP32 compute cards (not planned yet) |

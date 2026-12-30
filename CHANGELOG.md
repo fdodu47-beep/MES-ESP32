@@ -9,6 +9,10 @@ Scheme: **major.minor.patch**. New features increase the middle number, pure bug
 The major number stays 0 until the hardware (panel, enclosure) is fully built and tested.
 
 ## Unreleased
+- **Prototype board MIDI + audio:** solder plan for a 4 × 6 cm perfboard with corner mounting, see
+  [docs/PROTOBOARD.md](docs/PROTOBOARD.md).
+- **MIDI circuit corrected:** pin 4 (output) and pin 5 (GND) of the H11L1 optocoupler were swapped, and Q1 was drawn
+  mirrored in the stripboard picture. J1 on the MIDI module and J_MIDI on the base board are now TX, 3V3, GND, RX.
 - **Rotate display by 180° (MES pro and MES mini):** new setting "Rotate display by 180°" in the web interface under
   "Arpeggiator & play aids", stored on the device. On the MES pro it rotates the image together with the touch bar (e.g. so
   that the USB cables come out at the top); the rotation costs no extra processing time. On the MES mini it applies on top
