@@ -105,6 +105,16 @@ module wall_print() translate([0, 0, t]) wall();                     // outer fa
 if (part == "plate") plate_print();
 else if (part == "wall") wall_print();
 else if (part == "all") { plate_print(); translate([0, FH + 20, 0]) wall_print(); }
+else if (part == "plate_in_place") plate();
+else if (part == "wall_in_place") wall();
+else if (part == "mockups") {
+  translate([board_x - board[0] / 2, -board[1] / 2, pt + post_h]) cube([board[0], board[1], 1.6]);
+  if (show_usb) translate([usb_x, jack_y, pt]) {
+    translate([-usb_fl[0] / 2, -usb_fl[1] / 2, 0]) cube([usb_fl[0], usb_fl[1], usb_fl_t]);
+    translate([-usb_body[0] / 2, -usb_body[1] / 2, usb_fl_t]) cube(usb_body);
+  }
+  for (x = jack_x) translate([x, jack_y, pt]) cylinder(d = 9, h = post_h);
+}
 else {
   color([0.2, 0.2, 0.22]) wall();
   color([0.35, 0.35, 0.38]) plate();
