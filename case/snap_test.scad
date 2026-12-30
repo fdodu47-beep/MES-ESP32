@@ -19,6 +19,7 @@ enc_body = 8.0;      // unit height without shafts and knobs (maker's drawing: 8
 gap   = 0.3;         // clearance around the unit
 T     = 3;           // panel thickness
 lip   = 1.3;         // width of the stop lip around the top of the cut-out
+enc_r = 4.0;         // corner radius of the unit (maker's drawing)
 lip_t = 1.0;         // thickness of the lip (the top of the unit sits this much below the panel surface)
 
 /* [Hooks for the 8Encoder] */
@@ -44,6 +45,7 @@ tc     = 0.15;       // clearance of the catch in the notch
 inset  = 0.2;        // gap between the tongue and the inner face of the wall
 
 $fn = 32;
+module rbox(w, d, h, r) linear_extrude(h) offset(r = r) offset(delta = -r) square([w, d], center = true);
 cw = enc_w + 2 * gap;  cd = enc_d + 2 * gap;     // cut-out
 SW = cw + 2 * 12;      SD = cd + 2 * 10;         // strip size
 z_bot = T - lip_t - enc_body;                    // bottom of the unit (panel frame, z = 0 underside, z = T top)
@@ -58,11 +60,11 @@ module hook() {      // arm along -z on the outside of the cut-out wall, catch p
 
 module strip() difference() {
   union() {
-    translate([-SW / 2, -SD / 2, 0]) cube([SW, SD, T]);
+    rbox(SW, SD, T, 4);
     for (x = hook_x, s = [-1, 1]) translate([x, s * cd / 2, 0]) mirror([0, s > 0 ? 1 : 0, 0]) hook();
   }
-  translate([-cw / 2, -cd / 2, -1]) cube([cw, cd, 1 + T - lip_t]);                       // body cut-out
-  translate([-cw / 2 + lip, -cd / 2 + lip, -1]) cube([cw - 2 * lip, cd - 2 * lip, T + 2]);  // opening in the lip
+  translate([0, 0, -1]) rbox(cw, cd, 1 + T - lip_t, enc_r + gap);                          // body cut-out
+  translate([0, 0, -1]) rbox(cw - 2 * lip, cd - 2 * lip, T + 2, enc_r + gap - lip);        // opening in the lip
   translate([-cw / 2 - grove_l + 0.01, -grove_w / 2, -1]) cube([grove_l, grove_w, grove_d + 1]);   // Grove plug
   for (x = hook_x, s = [-1, 1]) translate([x, s * cd / 2, 0]) mirror([0, s > 0 ? 1 : 0, 0])     // arm reliefs
     difference() {
@@ -86,7 +88,7 @@ module wall() difference() {
 
 // panel corner: lies on the wall, tongue hangs down just inside the wall and its catch points outwards (+y)
 module corner() {
-  translate([0, -27, wall_h]) cube([40, 30, T]);
+  translate([20, -12, wall_h]) rbox(40, 30, T, 3);
   translate([(40 - tw) / 2, -inset - tt, wall_h - tl]) cube([tw, tt, tl + 0.01]);
   translate([(40 - tw) / 2, -inset, notch_z]) rotate([90, 0, 90]) linear_extrude(tw)
     polygon([[0, 0], [th + inset, -(th + inset) * tan(lock)], [th + inset, -0.6], [0, -0.6 - (th + inset) / tan(lead)]]);
@@ -105,6 +107,6 @@ else if (part == "all") {
 }
 else {
   color([0.2, 0.2, 0.22]) strip();
-  color([0.4, 0.4, 0.45]) translate([-enc_w / 2, -enc_d / 2, z_bot]) cube([enc_w, enc_d, enc_body]);
+  color([0.4, 0.4, 0.45]) translate([0, 0, z_bot]) rbox(enc_w, enc_d, enc_body, enc_r);
   translate([0, 60, 0]) { color([0.15, 0.15, 0.16]) wall(); color([0.25, 0.25, 0.28]) corner(); }
 }

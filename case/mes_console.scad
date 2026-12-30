@@ -42,6 +42,7 @@ enc_w = 128; enc_d = 24;
 enc_x = 84;                  // centre across (left end 20 mm from the edge: room for the Grove plug, which is on the left)
 enc_u = 25;                  // centre along the slope
 enc_body = 8;                // height of the unit without shafts and knobs (maker's drawing: 8 mm, 25 with knobs)
+enc_r = 4;                   // corner radius of the unit (maker's drawing)
 enc_foam = 1.5;              // foam pad between the unit and the holder bars
 enc_post_h = enc_body - T + enc_foam;   // holder posts under the panel (top of the unit flush with the panel)
 enc_post_x = 40;             // posts at enc_x +- this (clear of the display posts)
@@ -185,7 +186,7 @@ module panel() difference() {
     // display: four posts beyond the glass, the bars hang the board from them
     for (x = dbar_x) for (u = dpost_u) translate([x, u, 0]) post(-z_so);
   }
-  translate([enc_x, enc_u, -30]) linear_extrude(40) square([enc_w + 2*gap, enc_d + 2*gap], center = true);
+  translate([enc_x, enc_u, -30]) linear_extrude(40) offset(r = enc_r + gap) offset(delta = -enc_r - gap) square([enc_w + 2*gap, enc_d + 2*gap], center = true);
   // display window, glass flush with the top, small bevel
   translate([0, 0, -1]) linear_extrude(T + 2) rr(gx0 - c, win_u0, glass_l + 2*c, glass_w + 2*c, 1);
   translate([0, 0, T - 0.5]) linear_extrude(1) offset(delta = 0.5) rr(gx0 - c, win_u0, glass_l + 2*c, glass_w + 2*c, 1);
