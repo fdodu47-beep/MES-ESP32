@@ -17,7 +17,8 @@
 //   AUDIO IN: TRRS breakout (jack on the board), board 14 x 17, jack as above                    – ESTIMATE, to measure
 //     the PCM1808 module (34 x 27.2) goes elsewhere in the console, wired to this jack
 //   perfboard 60 x 40 (MIDI circuit), holes 2.0 at 2.4 from the edges (similar board, picture) – Frank's board to measure
-//   USB-C panel extensions, two (USB and UART), stacked: flange 24 x 10.2, 5 thick, body 35 – maker's picture
+//   USB-C panel extensions, three (USB and UART stacked, HOST upright): flange 24 x 10.2, 5 thick, body 35 – maker's picture
+//     screwed from inside with 2 x M3 x 8 each into blind core holes (flange thickness 5 ESTIMATE: measure before printing)
 //     holes 3.2 (Frank), 13.4 between them (picture, Frank) -> 16.6 centre to centre; slotted +-0.6
 //   wall 3.0                           as in mes_console.scad                                  – fixed
 
@@ -40,8 +41,10 @@ function mod_y(m) = jack_y - (m[3] + mod_bt);   // module underside
 usb_x = 40;
 usb_y = [6.6, -6.6];             // USB (data) above, UART (flashing) below
 usb_fl = [24, 10.2]; usb_fl_t = 5; usb_body = [14, 8, 30];
-usb_pitch = 16.6; usb_hole = 3.4;  // M3 countersunk from outside, nuts behind the flange
-usb_slot = 0.6;                  // slots take up the pitch tolerance
+usb_pitch = 16.6;                // flange holes 3.2 (Frank), 13.4 between them
+// screwed from inside (Frank 31.12.): 2 x M3 x 8 through each flange into blind 2.6 core holes; nothing shows outside.
+// A 1.5 mm pad behind the plate gives the screws 4 mm of thread (0.5 mm skin left on the outer face).
+usb_pad = 1.5; usb_skin = 0.5;
 usb_open = [13.2, 8.2];          // the plug's grip goes in this far, up to the socket face
 // power switch: miniature toggle (MTS-102 type, 1 pole, 3 A), bushing M6, body 13 x 8, 10 deep + 5 lugs – ESTIMATE
 // wired into VBUS of the USB extension (the UART port also powers the board: then the switch does not cut it)
@@ -135,24 +138,16 @@ module plate() difference() {
     translate([-PW / 2, -PH / 2, 0]) cube([PW, PH, pt]);
     for (m = [0, 1]) mirror([m, 0, 0]) translate([0, ear_h / 2, 0]) rotate([90, 0, 0]) linear_extrude(ear_h) end_profile();
     shelf();
+    translate([usb_x, 0, pt - 0.01]) linear_extrude(usb_pad + 0.01) square([usb_fl[0], 2 * usb_y[0] + usb_fl[1]], center = true);   // as big as the flanges: clear of the switch
+    translate([host_x, 0, pt - 0.01]) linear_extrude(usb_pad + 0.01) square([usb_fl[1], usb_fl[0]], center = true);
   }
   shelf_holes();
   for (x = din_x) translate([x, 0, -1]) cylinder(d = din_hole, h = pt + 2);
   for (m = mods) translate([m[0], jack_y, -1]) cylinder(d = m[5] + 1.2, h = pt + 2);
   translate([sw_pos[0], sw_pos[1], -1]) cylinder(d = sw_hole, h = pt + 2);
-  translate([host_x, 0, 0]) rotate([0, 0, 90]) {
-    translate([0, 0, -1]) linear_extrude(pt + 2) offset(r = 1.5) square(usb_open - [3, 3], center = true);
-    for (sx = [-1, 1]) translate([sx * usb_pitch / 2, 0, -1]) hull() for (dx = [-usb_slot, usb_slot]) translate([dx, 0, 0]) {
-      cylinder(d = usb_hole, h = pt + 2);
-      cylinder(d1 = 6.6, d2 = usb_hole, h = 1 + 1.6);
-    }
-  }
-  for (y = usb_y) {
-    translate([usb_x, y, -1]) linear_extrude(pt + 2) offset(r = 1.5) square(usb_open - [3, 3], center = true);
-    for (sx = [-1, 1]) translate([usb_x + sx * usb_pitch / 2, y, -1]) hull() for (dx = [-usb_slot, usb_slot]) translate([dx, 0, 0]) {
-      cylinder(d = usb_hole, h = pt + 2);
-      cylinder(d1 = 6.6, d2 = usb_hole, h = 1 + 1.6);       // countersink for M3 flat head
-    }
+  for (q = [[host_x, 0, 90], [usb_x, usb_y[0], 0], [usb_x, usb_y[1], 0]]) translate([q[0], q[1], 0]) rotate([0, 0, q[2]]) {
+    translate([0, 0, -1]) linear_extrude(pt + usb_pad + 2) offset(r = 1.5) square(usb_open - [3, 3], center = true);
+    for (sx = [-1, 1]) translate([sx * usb_pitch / 2, 0, usb_skin]) cylinder(d = core_m3, h = pt + usb_pad);
   }
   for (sx = [-1, 1]) translate([sx * scr_x, 0, -1]) cylinder(d = 3.4, h = 10);
   translate([0, 0, -0.01]) linear_extrude(lab_inlay + 0.01) labels();
@@ -199,7 +194,7 @@ module mockups() {
     translate([x - din_face[0] / 2, din_y + din_bt, pt]) difference() { cube([din_face[0], din_face[1], 20]); translate([din_face[0] / 2, din_cz, -1]) cylinder(d = 15, h = 9); }
   }
   color([0.1, 0.45, 0.2]) translate([board_x - board[0] / 2, sh_top + bd_stand, pt + board_z0]) cube([board[0], 1.6, board[1]]);
-  color([0.1, 0.1, 0.1]) for (y = usb_y) translate([usb_x, y, pt]) {
+  color([0.1, 0.1, 0.1]) for (y = usb_y) translate([usb_x, y, pt + usb_pad]) {
     translate([-usb_fl[0] / 2, -usb_fl[1] / 2, 0]) cube([usb_fl[0], usb_fl[1], usb_fl_t]);
     translate([-usb_body[0] / 2, -usb_body[1] / 2, usb_fl_t]) cube(usb_body);
   }
@@ -207,7 +202,7 @@ module mockups() {
     color([0.6, 0.12, 0.3]) translate([m[0] - m[1] / 2, mod_y(m), pt + m[4]]) cube([m[1], mod_bt, m[2]]);
     color([0.1, 0.1, 0.1]) translate([m[0] - 3, mod_y(m) + mod_bt, pt]) cube([6, 5, 12]);
   }
-  color([0.1, 0.1, 0.1]) translate([host_x, 0, pt]) rotate([0, 0, 90]) {
+  color([0.1, 0.1, 0.1]) translate([host_x, 0, pt + usb_pad]) rotate([0, 0, 90]) {
     translate([-usb_fl[0] / 2, -usb_fl[1] / 2, 0]) cube([usb_fl[0], usb_fl[1], usb_fl_t]);
     translate([-usb_body[0] / 2, -usb_body[1] / 2, usb_fl_t]) cube(usb_body);
   }

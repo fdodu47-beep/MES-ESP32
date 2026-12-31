@@ -9,6 +9,9 @@ Scheme: **major.minor.patch**. New features increase the middle number, pure bug
 The major number stays 0 until the hardware (panel, enclosure) is fully built and tested.
 
 ## Unreleased
+- **Connector plate: USB sockets screwed from inside:** the three USB-C panel extensions (USB, UART, HOST) are held by
+  2 × M3 × 8 each from inside through their flanges into blind core holes; a 1.5 mm pad behind the plate gives the thread
+  room, and no screw heads show at the rear any more.
 - **Console version 7, look "C" (draft, not for printing yet):** lower and lighter, 186 × 132 mm, 26 mm high at the front and
   53 at the rear (was 34/57); the eight 8Encoder knobs sit centred under the display, so on-screen labels can stand right above
   each knob; floating base set back 6 mm at the front and sides; crisp corners; orange side cheeks (separate parts, 2 × M3

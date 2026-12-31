@@ -9,6 +9,9 @@ Schema: **Haupt.Neben.Korrektur**. Neue Funktionen erhöhen die mittlere Zahl, r
 Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die Hauptnummer 0.
 
 ## Unveröffentlicht
+- **Anschlussplatte: USB-Buchsen von innen verschraubt:** Die drei USB-C-Einbauverlängerungen (USB, UART, HOST) halten mit
+  je 2 × M3 × 8 von innen durch ihre Flansche in Sacklöcher; ein 1,5-mm-Polster hinter der Platte gibt dem Gewinde Platz,
+  hinten sind keine Schraubenköpfe mehr zu sehen.
 - **Pult Version 7, Variante „C“ (Entwurf, noch nicht drucken):** flacher und leichter, 186 × 132 mm, vorn 26 mm und hinten
   53 mm hoch (bisher 34/57); die acht 8Encoder-Knöpfe sitzen mittig unter dem Display, so können Beschriftungen auf dem
   Bildschirm direkt über jedem Knopf stehen; schwebender Sockel, vorn und seitlich 6 mm zurückgesetzt; klare Kanten; orange
