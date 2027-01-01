@@ -107,7 +107,7 @@ Reihenfolge wie am Kabel des Waveshare-1,3"-Moduls: **1 VCC (3V3), 2 GND, 3 DIN,
 
 ### J_P4 – ESP32-P4 (Wannenstecker 2×20)
 
-Pinbelegung identisch mit der 40-poligen Stiftleiste des Waveshare-Boards. Verbunden wird mit einem Raspberry-Pi-GPIO-Flachkabel (Buchse–Buchse). Das Waveshare-Board hat laut Hersteller eine Buchsenleiste; dort steckt eine Stiftleiste 2×20 Stecker–Stecker als Adapter. **Pin 1 = rote Ader**, an beiden Enden prüfen.
+Die Pinnummern in der Tabelle oben sind die des Waveshare-Boards. **Achtung: Waveshare zählt die beiden Reihen andersherum als ein Flachbandstecker (und der Raspberry Pi).** Ein durchgehendes Kabel vertauscht deshalb jedes Paar: Ader 1 trifft auf P4-Pin 2 (3V3), Ader 2 auf P4-Pin 1 (5V), Ader 3 auf Pin 4 und so weiter. J_P4 entsprechend verdrahten: Kontakt 1 des Wannensteckers bekommt das Signal von P4-Pin 2, Kontakt 2 das von Pin 1 und so weiter. Nach Nummern 1:1 verdrahtet wären 5 V und 3,3 V vertauscht. Verbunden wird mit einem Raspberry-Pi-GPIO-Flachkabel (Buchse–Buchse). Das Waveshare-Board hat laut Hersteller eine Buchsenleiste; dort steckt eine Stiftleiste 2×20 Stecker–Stecker als Adapter. **Rote Ader = Kontakt 1 = Aufdruck 3V3 am P4**, an beiden Enden prüfen.
 
 ### J_5V – externe 5 V (USB-C-Breakout, optional)
 

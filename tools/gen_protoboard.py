@@ -12,9 +12,9 @@ ISO = {"IN4", "IN5", "OPTO_A"}          # galvanically isolated MIDI IN side
 
 # Circuit: independent of the layout (MIDI: docs/MIDI.md, audio: docs/AUDIO-EXTENSION.md, bus: docs/BASEBOARD.md)
 NETLIST = {
- "3V3": "J1.3V3 U1.6 R2.1 R4.1 C1.1 C2.+ J5.3V3",
- "5V": "J1.5V C3.+ C4.1 J4.VIN J5.5V",
- "GND": "J1.GND J1.GND2 U1.5 Q1.E R7.2 C1.2 C2.- C3.- C4.2 J3.2 J4.GND J4.SCK J5.GND",
+ "3V3": "J6.3V3 U1.6 R2.1 R4.1 C1.1 C2.+ J5.3V3",
+ "5V": "J6.5V C3.+ C4.1 J4.VIN J5.5V",
+ "GND": "J1.GND J1.GND2 J7.GND U1.5 Q1.E R7.2 C1.2 C2.- C3.- C4.2 J3.2 J4.GND J4.SCK J5.GND",
  "IN4": "J2.4 R1.1", "OPTO_A": "R1.2 D1.K U1.1", "IN5": "J2.5 D1.A U1.2",
  "RX": "U1.4 R2.2 J1.RX", "TX": "J1.TX R6.2", "BASE": "R6.1 R7.1 Q1.B", "COLL": "Q1.C R5.2",
  "OUT5": "R5.1 J3.5", "OUT4": "R4.2 J3.4",
@@ -22,36 +22,39 @@ NETLIST = {
  "BCLK_I": "J1.BCLK R9.1", "BCLK": "R9.2 J4.BCK J5.BCK",
  "WS_I": "J1.WS R10.1", "WS": "R10.2 J4.LCK J5.LRC",
  "DOUT": "J1.DOUT J4.DIN", "DIN": "J1.DIN J5.OUT",
- "NC1": "J2.2", "NC2": "J2.3", "NC3": "J3.3", "NC4": "U1.3",
+ "NC1": "J2.2", "NC2": "J2.3", "NC3": "J3.3", "NC4": "U1.3", "NC5": "J1.IO32",
 }
 PARTS = {   # ref: {pin: hole}
  "J2": {"2": "B1", "3": "C1", "4": "D1", "5": "E1"},
  "J3": {"2": "I1", "3": "J1", "4": "K1", "5": "L1"},
  "J4": {"SCK": "N1", "BCK": "O1", "DIN": "P1", "LCK": "Q1", "GND": "R1", "VIN": "S1"},
- "J5": {"BCK": "T5", "OUT": "T6", "LRC": "T7", "SCK": "T8", "GND": "T9", "3V3": "T10", "5V": "T11"},
- "J1": {"TX": "C14", "RX": "D14", "3V3": "E14", "GND": "F14", "5V": "G14", "GND2": "H14", "DIN": "I14",
-        "DOUT": "J14", "WS": "K14", "BCLK": "L14", "MCLK": "M14"},
- "U1": {"1": "C8", "2": "C9", "3": "C10", "4": "F10", "5": "F9", "6": "F8"},
- "Q1": {"C": "M7", "B": "M6", "E": "M5"},
- "D1": {"K": "B7", "A": "B10"},
- "R1": {"1": "C3", "2": "C7"}, "R2": {"1": "E13", "2": "A13"}, "R4": {"1": "G4", "2": "L4"},
- "R5": {"1": "L3", "2": "P3"}, "R6": {"1": "K6", "2": "K10"}, "R7": {"1": "O6", "2": "O10"},
- "R8": {"1": "R12", "2": "R8"}, "R9": {"1": "O5", "2": "S5"}, "R10": {"1": "L12", "2": "L8"},
- "C1": {"1": "G8", "2": "G10"}, "C2": {"+": "H6", "-": "H7"}, "C3": {"+": "Q11", "-": "P11"},
- "C4": {"1": "M12", "2": "M10"},
+ "J5": {"5V": "J14", "3V3": "K14", "GND": "L14", "SCK": "M14", "LRC": "N14", "OUT": "O14", "BCK": "P14"},
+ "J6": {"3V3": "H14", "5V": "I14"}, "J7": {"GND": "L13"},      # three power wires, J7 is shown as part of J6
+ # 2 x 5 box header, right angle: odd contacts S7-S11, even contacts T7-T11. Contact n = ribbon wire n. The P4 header
+ # counts its two rows the other way round, so wire 1 meets P4 pin 32, wire 2 pin 31, wire 3 pin 34 and so on.
+ "J1": {"TX": "S7", "IO32": "T7", "RX": "S8", "GND": "T8", "DOUT": "S9", "MCLK": "T9", "DIN": "S10", "BCLK": "T10",
+        "GND2": "S11", "WS": "T11"},
+ "U1": {"1": "D7", "2": "D8", "3": "D9", "4": "G9", "5": "G8", "6": "G7"},
+ "Q1": {"C": "L6", "B": "L7", "E": "L8"},
+ "D1": {"K": "C7", "A": "C4"},
+ "R1": {"1": "D2", "2": "D6"}, "R2": {"1": "H13", "2": "H9"}, "R4": {"1": "J7", "2": "J2"},
+ "R5": {"1": "M1", "2": "M5"}, "R6": {"1": "N7", "2": "R7"}, "R7": {"1": "N6", "2": "N2"},
+ "R8": {"1": "Q13", "2": "M13"}, "R9": {"1": "O6", "2": "O2"}, "R10": {"1": "R12", "2": "N12"},
+ "C1": {"1": "H6", "2": "H8"}, "C2": {"+": "H4", "-": "H3"}, "C3": {"+": "S3", "-": "R3"},
+ "C4": {"1": "I13", "2": "I11"},
 }
 VAL = {"U1": "H11L1", "Q1": "BC547B", "D1": "1N4148", "R1": "220", "R2": "1k", "R4": "33 ½W", "R5": "10", "R6": "1k",
        "R7": "10k", "R8": "33", "R9": "33", "R10": "33", "C1": "100n", "C2": "10µ", "C3": "10µ", "C4": "100n"}
 TRACKS = [  # bare wire on the solder side, soldered to every pad it crosses
- "B7-C7-C8", "C3-C2-D2-D1", "B10-B9-D9-D3-E3-E1",                         # MIDI IN, isolated
- "A13-D13-D14", "D13-D12-F12-F10", "E13-E14", "F8-G8-G4", "G6-H6",         # RX, 3V3
- "F9-M9-M10-S10-S9-T9", "F14-F13-H13-H7-I7-I1", "G9-G10", "H13-H14", "I5-N5-N1", "N2-R2-R1", "P10-P11",   # GND
- "K1-K4-L4", "L1-L3", "K6-O6", "M7-P7-P3",                                # MIDI OUT
- "M12-Q12-Q11-T11", "S5-T5", "R8-T8", "M14-R14-R12", "L8-Q8-Q7-T7", "K14-K13-L13-L12",                     # 5V, clocks
+ "D1-D2", "D6-D7-C7", "E1-E3-C3-C4-B4-B8-D8",                              # MIDI IN, isolated
+ "G9-H9", "K14-K13-J13-J12-F12-F7-H7-H4", "H7-J7", "H12-H14",              # RX, 3V3
+ "R1-R3-K3-K8-L8-L11-S11", "I1-H1-H3-K3", "N1-N3", "G8-I8-K8", "I8-I11", "L11-L14",                       # GND
+ "K1-K2-J2", "L1-M1", "M5-M6-L6", "L7-N7-N6", "R7-S7",                     # MIDI OUT
+ "S1-S3", "I13-I14-J14", "M13-M14", "O1-O2", "N12-N14", "R12-T12-T11",     # 5V, clocks
 ]
 WIRES = [   # insulated wire on the solder side: number, from, to
- ("C14", "K10"), ("F8", "E13"), ("G8", "T10"), ("G14", "M12"), ("T11", "S1"),
- ("J14", "P1"), ("I14", "T6"), ("L14", "O5"), ("S5", "O1"), ("T7", "Q1"),
+ ("S8", "H9"), ("S3", "I13"), ("S11", "T8"), ("S9", "P1"), ("S10", "O14"),
+ ("T9", "Q13"), ("T10", "O6"), ("O2", "P14"), ("Q1", "N12"),
 ]
 COL = {"3V3": "#d1342f", "5V": "#e07b00", "GND": "#1d2330", "IN": "#7a3fb0", "RX": "#1565c0", "TX": "#0b8f6a",
        "OUT": "#0b8f6a", "I2S": "#1565c0"}
@@ -108,15 +111,15 @@ def col(n):
     return COL["IN"] if n in ISO else COL["OUT"] if n in ("OUT4", "OUT5", "COLL", "BASE") else COL.get(n, COL["I2S"])
 T = {"de": {"top": "Bestückungsseite (von oben, Vorderkante = Buchsenseite oben)",
             "bot": "Lötseite (Platine wie eine Buchseite umgedreht, Spalte A ist rechts)",
-            "leg": ["blanker Draht", "isolierter Draht mit Nummer", "MIDI IN, galvanisch getrennt"], "from": "vom P4"},
+            "leg": ["blanker Draht", "isolierter Draht mit Nummer", "MIDI IN, galvanisch getrennt"], "from": "Flachband vom P4", "pw": "J6 Strom"},
      "en": {"top": "Component side (from above, front edge = socket side at the top)",
             "bot": "Solder side (board turned over like a page, column A is on the right)",
-            "leg": ["bare wire", "insulated wire with number", "MIDI IN, galvanically isolated"], "from": "from the P4"}}
+            "leg": ["bare wire", "insulated wire with number", "MIDI IN, galvanically isolated"], "from": "ribbon from the P4", "pw": "J6 power"}}
 
 def draw(side, lang, net):
     bot = side == "bot"; ox, oy = 90, 120
     def P(p): x = X0 + p[0] * S; return (ox + (BW - x if bot else x), oy + Y0 + p[1] * S)
-    o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {ox*2+BW:.0f} {oy+BH+120:.0f}" font-family="Helvetica,Arial,sans-serif" role="img" aria-label="{T[lang][side]}">',
+    o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {ox*2+BW+(0 if bot else 190):.0f} {oy+BH+120:.0f}" font-family="Helvetica,Arial,sans-serif" role="img" aria-label="{T[lang][side]}">',
          '<rect width="100%" height="100%" fill="#fff"/>',
          f'<text x="{ox}" y="32" font-size="20" font-weight="700" fill="#1d2330">{T[lang][side]}</text>',
          f'<rect x="{ox}" y="{oy}" width="{BW:.1f}" height="{BH:.1f}" rx="8" fill="#e3f0e6" stroke="#4d8a5e" stroke-width="2"/>']
@@ -153,36 +156,45 @@ def draw(side, lang, net):
             o.append(f'<circle cx="{a:.1f}" cy="{b:.1f}" r="12" fill="#fff" stroke="{c}" stroke-width="2.5"/>'); tx(a, b + 5, i, 14, c, w=700)
         for r in PARTS:                                         # part names small, for orientation
             ps = [P(xy(h)) for h in PARTS[r].values()]
-            if r[0] == "J":
+            if r[0] == "J" and r != "J7":
                 x = sum(p[0] for p in ps) / len(ps); y = ps[0][1]
-                if r == "J5": tx(ox - 38, sum(p[1] for p in ps) / len(ps) + 5, r, 15, w=700)
+                if r == "J1": tx(ox - 38, sum(p[1] for p in ps) / len(ps) + 5, r, 15, w=700)
                 else: tx(x, oy - 28 if y < oy + BH / 2 else oy + BH + 40, r, 15, w=700)
     else:
         for r, ps in PARTS.items():
             q = {n: P(xy(h)) for n, h in ps.items()}; v = list(q.values())
             xs, ys = [p[0] for p in v], [p[1] for p in v]; x1, x2, y1, y2 = min(xs), max(xs), min(ys), max(ys); cx, cy = (x1 + x2) / 2, (y1 + y2) / 2
             hor = y1 == y2
+            if r == "J7":
+                o.append(f'<circle cx="{x1}" cy="{y1}" r="17" fill="#2b2f3a"/><circle cx="{x1}" cy="{y1}" r="7" fill="#e8c55a"/>'); tx(x1 - 20, y1 + 5, "J6 GND", 12, a="end", w=700); continue
             if r[0] == "J":
-                o.append(f'<rect x="{x1-18}" y="{y1-18}" width="{x2-x1+36}" height="{y2-y1+36}" rx="4" fill="#2b2f3a"/>')
+                if r == "J1":                                   # right-angle box header, overhangs the right edge, notch on top
+                    bx = x2 + 28; o.append(f'<rect x="{bx}" y="{cy-px(10.1):.1f}" width="{px(9):.1f}" height="{px(20.2):.1f}" rx="4" fill="#2b2f3a"/><rect x="{bx+px(4):.1f}" y="{cy-px(2.2):.1f}" width="{px(5):.1f}" height="{px(4.4):.1f}" fill="#6b7280"/>')
+                    for p in v: o.append(f'<line x1="{p[0]}" y1="{p[1]}" x2="{bx}" y2="{p[1]}" stroke="#c9a53f" stroke-width="5"/>')
+                    o.append(f'<path d="M{bx+8} {y1-9}l14 9l-14 9z" fill="#fff"/>')
+                else: o.append(f'<rect x="{x1-18}" y="{y1-18}" width="{x2-x1+36}" height="{y2-y1+36}" rx="4" fill="#2b2f3a"/>')
                 for n, (a, b) in q.items():
                     c = "#9ca3af" if NETLIST_PIN[f"{r}.{n}"].startswith("NC") else "#e8c55a"
                     o.append(f'<circle cx="{a:.1f}" cy="{b:.1f}" r="7" fill="{c}"/>'); s = n.replace("GND2", "GND")
-                    if r == "J5": tx(a + 44, b + 5, s, 13, a="start")
+                    if r == "J1":
+                        k = list(ps).index(n); s = "–" if n == "IO32" else s
+                        tx(bx + px(9) + (8 if k % 2 == 0 else 74), b + 5, f"{k+1} {s}", 13, a="start")
                     else:
                         up = y1 < oy + BH / 2; yy = oy - 8 if up else oy + BH + 10
                         o.append(f'<text x="{a:.1f}" y="{yy:.1f}" font-size="13" font-weight="600" fill="#1d2330" text-anchor="{"start" if up else "end"}" transform="rotate(-90 {a:.1f} {yy:.1f}) translate(0 4)">{s}</text>')
-                nm = {"J1": f"J1 {T[lang]['from']}", "J2": "J2 MIDI IN", "J3": "J3 MIDI OUT", "J4": "J4 PCM5102 (AUDIO OUT)", "J5": "J5 PCM1808"}[r]
-                if r == "J5": tx(0, 0, nm, 15, w=700, extra=f'transform="translate({ox+BW+74:.0f} {cy:.0f}) rotate(90)"')
+                nm = {"J1": f"J1 {T[lang]['from']}", "J2": "J2 MIDI IN", "J3": "J3 MIDI OUT", "J4": "J4 PCM5102 (AUDIO OUT)", "J5": "J5 PCM1808 (AUDIO IN)", "J6": T[lang]["pw"]}[r]
+                if r == "J1": tx(bx + px(4.5), cy - px(10.1) - 12, nm, 15, w=700)
                 else: tx(cx, oy - 68 if y1 < oy + BH / 2 else oy + BH + 84, nm, 15, w=700)
                 continue
             if r == "U1":
                 o.append(f'<rect x="{x1-14}" y="{y1-20}" width="{x2-x1+28}" height="{y2-y1+40}" rx="4" fill="#2b2f3a"/><path d="M{cx-10} {y1-20}a10 10 0 0 0 20 0" fill="#e3f0e6"/><circle cx="{x1+18}" cy="{y1}" r="4" fill="#fff"/>')
                 for n, (a, b) in q.items(): o.append(f'<circle cx="{a}" cy="{b}" r="7" fill="#c9ced8"/>'); tx(a, b + 4, n, 10)
                 tx(cx, cy + 2, r, 15, "#fff"); tx(cx, cy + 18, VAL[r], 12, "#fff"); continue
-            if r == "Q1":       # pins C, B, E upwards; flat side faces right (towards J5)
-                o.append(f'<path d="M{cx+16} {cy-46}V{cy+46}H{cx}A46 46 0 0 1 {cx} {cy-46}Z" fill="#2b2f3a" opacity=".92"/>')
+            if r == "Q1":       # pins C, B, E downwards: flat side faces left (towards U1)
+                assert q["C"][1] < q["E"][1]
+                o.append(f'<path d="M{cx-16} {cy-46}V{cy+46}H{cx}A46 46 0 0 0 {cx} {cy-46}Z" fill="#2b2f3a" opacity=".92"/>')
                 for n, (a, b) in q.items(): o.append(f'<circle cx="{a}" cy="{b}" r="8" fill="#c9ced8"/>'); tx(a, b + 4, n, 11)
-                tx(cx - 26, cy + 5, "Q1", 13, "#fff"); continue
+                tx(cx + 26, cy + 5, "Q1", 13, "#fff"); continue
             o.append(f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="#777" stroke-width="3"/>')
             if r in ("C2", "C3"):
                 o.append(f'<circle cx="{cx}" cy="{cy}" r="39" fill="#2c4f8a" opacity=".9"/>')
@@ -194,7 +206,7 @@ def draw(side, lang, net):
             w, h = (bl, bw) if hor else (bw, bl)
             o.append(f'<rect x="{cx-w/2}" y="{cy-h/2}" width="{w}" height="{h}" rx="6" fill="{f}" stroke="#6b5427"/>')
             if r == "D1":
-                o.append(f'<rect x="{cx-w/2}" y="{cy-h/2+6}" width="{w}" height="7" fill="#111"/>')      # cathode ring, K is on top
+                o.append(f'<rect x="{cx-w/2}" y="{cy-h/2+6 if q["K"][1] < q["A"][1] else cy+h/2-13}" width="{w}" height="7" fill="#111"/>')      # cathode ring
             for a, b in v: o.append(f'<circle cx="{a}" cy="{b}" r="7" fill="#c0c0c0" stroke="#666"/>')
             t = f"{r} {VAL[r]}" if r[0] != "D" else "D1"
             tx(0, 0, t, 13 if len(t) < 9 else 12, tcol, extra=f'transform="translate({cx} {cy}){"" if hor else " rotate(-90)"} translate(0 4.5)"')
