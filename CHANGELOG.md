@@ -9,6 +9,13 @@ Scheme: **major.minor.patch**. New features increase the middle number, pure bug
 The major number stays 0 until the hardware (panel, enclosure) is fully built and tested.
 
 ## Unreleased
+- **Prototype board MIDI + audio:** solder plan for a 4 × 6 cm perfboard with corner mounting, see
+  [docs/PROTOBOARD.md](docs/PROTOBOARD.md). All signals come from the P4 through a
+  10-way ribbon cable.
+- **Base board, ribbon cable to the P4:** the docs now say that Waveshare counts the two header rows the other way round;
+  wired 1:1 by number, 5 V and 3.3 V would have been swapped.
+- **MIDI circuit corrected:** pin 4 (output) and pin 5 (GND) of the H11L1 optocoupler were swapped, and Q1 was drawn
+  mirrored in the stripboard picture. J1 on the MIDI module and J_MIDI on the base board are now TX, 3V3, GND, RX.
 - **Connector plate: USB sockets screwed from inside:** the three USB-C panel extensions (USB, UART, HOST) are held by
   2 × M3 × 8 each from inside through their flanges into blind core holes; a 1.5 mm pad behind the plate gives the thread
   room, and no screw heads show at the rear any more.

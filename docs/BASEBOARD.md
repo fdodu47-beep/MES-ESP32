@@ -27,7 +27,7 @@ Each bus signal is wired three times: S3 socket, P4 box header J_P4 and the modu
 | GATE_IN1 | GPIO15 | GPIO30 | pin 22 | J_CVG-11 |
 | GATE_IN2 | GPIO16 | GPIO31 | pin 24 | J_CVG-12 |
 | MIDI_TX | GPIO17 | GPIO49 | pin 32 | J_MIDI-1 |
-| MIDI_RX | GPIO18 | GPIO50 | pin 34 | J_MIDI-3 |
+| MIDI_RX | GPIO18 | GPIO50 | pin 34 | J_MIDI-4 |
 | I2S_MCLK | GPIO21 | GPIO46 | pin 35 | J_AUD-5 |
 | I2S_BCLK | GPIO40 | GPIO47 | pin 37 | J_AUD-6 |
 | I2S_WS | GPIO41 | GPIO48 | pin 39 | J_AUD-7 |
@@ -87,7 +87,7 @@ For a small audio add-on board with PCM5102A (line out) and PCM1808 (line in); m
 
 ### J_MIDI – MIDI module (pin header 1×4)
 
-1:1 like J1 on the [MIDI module](MIDI.md): **1 TX, 2 3V3, 3 RX, 4 GND**. Female–female Dupont wires.
+1:1 like J1 on the [MIDI module](MIDI.md): **1 TX, 2 3V3, 3 GND, 4 RX**. Female–female Dupont wires.
 
 ### J_ENC – M5Stack 8Encoder (Grove HY2.0-4P)
 
@@ -107,7 +107,7 @@ Same order as the Waveshare 1.3" module cable: **1 VCC (3V3), 2 GND, 3 DIN, 4 CL
 
 ### J_P4 – ESP32-P4 (box header 2×20)
 
-Same pinout as the 40-pin header of the Waveshare board. Connect with a Raspberry Pi GPIO ribbon cable (female–female). According to Waveshare the board has a female header; plug a 2×20 male–male pin header into it as an adapter. **Pin 1 = red wire**; check at both ends.
+The pin numbers in the table above are those of the Waveshare board. **Careful: Waveshare counts the two rows the other way round than a ribbon connector (and the Raspberry Pi).** A straight cable therefore swaps every pair: ribbon wire 1 meets P4 pin 2 (3V3), wire 2 meets P4 pin 1 (5V), wire 3 pin 4 and so on. Wire J_P4 accordingly: contact 1 of the box header gets the signal of P4 pin 2, contact 2 that of pin 1, and so on. Wired 1:1 by number, 5 V and 3.3 V would be swapped. Connect with a Raspberry Pi GPIO ribbon cable (female–female). According to Waveshare the board has a female header; plug a 2×20 male–male pin header into it as an adapter. **Red wire = contact 1 = print 3V3 on the P4**; check at both ends.
 
 ### J_5V – external 5 V (USB-C breakout, optional)
 

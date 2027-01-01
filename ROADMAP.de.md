@@ -146,6 +146,7 @@ Punkte in Priorität 2 und 3 sind Vorschläge.
 |---|---|
 | [docs/BASEBOARD.de.md](docs/BASEBOARD.de.md) | Prototyp-Basisboard für ESP32-S3 und ESP32-P4, an das alle Zusatzplatinen passen |
 | [docs/MIDI.de.md](docs/MIDI.de.md) | MIDI In/Out als DIN oder TRS (3,3 V) |
+| [docs/PROTOBOARD.de.md](docs/PROTOBOARD.de.md) | Lötplan 4 × 6 cm Lochraster: MIDI In/Out und Audio-Verteilung fürs Pult |
 | [docs/CV-GATE.de.md](docs/CV-GATE.de.md) | CV/Gate-Modul: 4 CV out, 4 Gate out, 2 CV in, 2 Gate in |
 | [docs/AUDIO-EXTENSION.de.md](docs/AUDIO-EXTENSION.de.md) | Line-Out und Line-In für MES pro (ESP32-P4) |
 | [docs/RACK.de.md](docs/RACK.de.md) | Konzept: Box mit steckbaren ESP32-Rechenkarten (geringe Priorität) |

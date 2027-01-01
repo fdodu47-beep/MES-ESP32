@@ -9,6 +9,13 @@ Schema: **Haupt.Neben.Korrektur**. Neue Funktionen erhöhen die mittlere Zahl, r
 Bis zur fertig aufgebauten und getesteten Hardware (Panel, Gehäuse) bleibt die Hauptnummer 0.
 
 ## Unveröffentlicht
+- **Prototyp-Platine MIDI + Audio:** Lötplan für eine 4 × 6 cm Lochrasterplatine mit Eckbefestigung, siehe
+  [docs/PROTOBOARD.de.md](docs/PROTOBOARD.de.md). Alle Signale kommen über ein
+  10-poliges Flachbandkabel vom P4.
+- **Basisboard, Flachkabel zum P4:** Die Doku weist jetzt darauf hin, dass Waveshare die beiden Reihen der Stiftleiste
+  andersherum zählt; nach Nummern 1:1 verdrahtet wären 5 V und 3,3 V vertauscht gewesen.
+- **MIDI-Schaltung korrigiert:** Beim Optokoppler H11L1 waren Pin 4 (Ausgang) und Pin 5 (GND) vertauscht, und Q1 war im
+  Streifenraster-Bild spiegelverkehrt gezeichnet. J1 am MIDI-Modul und J_MIDI am Basisboard heißen jetzt TX, 3V3, GND, RX.
 - **Anschlussplatte: USB-Buchsen von innen verschraubt:** Die drei USB-C-Einbauverlängerungen (USB, UART, HOST) halten mit
   je 2 × M3 × 8 von innen durch ihre Flansche in Sacklöcher; ein 1,5-mm-Polster hinter der Platte gibt dem Gewinde Platz,
   hinten sind keine Schraubenköpfe mehr zu sehen.

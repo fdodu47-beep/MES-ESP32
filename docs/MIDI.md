@@ -97,7 +97,7 @@ Part pins: resistors/capacitors 1 = top, 2 = bottom (as placed); Q1: 1 = E, 2 = 
 | Net | Connections |
 |---|---|
 | 3V3 | J1.2, R4.1, U1.6, R2.1, C1.1, C2.+ |
-| GND | J1.4, J3.pin2, Q1.E, R7.1, U1.4, C1.2, C2.− |
+| GND | J1.3, J3.pin2, Q1.E, R7.1, U1.5, C1.2, C2.− |
 | OUT4 | J3.pin4, R4.2 |
 | OUT5 | J3.pin5, R5.1 |
 | COLL | R5.2, Q1.C |
@@ -107,7 +107,7 @@ Part pins: resistors/capacitors 1 = top, 2 = bottom (as placed); Q1: 1 = E, 2 = 
 | IN5 | J2.pin5, D1.A, U1.2 |
 | NC | J2.pin2, U1.3 (both unconnected) |
 | IN4 | J2.pin4, R1.2 |
-| RX | U1.5, R2.2, J1.3 |
+| RX | U1.4, R2.2, J1.4 |
 
 The stripboard layout was checked against this netlist by script: all 12 nets match, no stray connections.
 
@@ -131,8 +131,8 @@ Text version (component side):
   F     ·   ·   ·   ·   ·  R5   ·  Q1   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·    COLL
   G     ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·  R6   ·   ·   ·   ·   ·  J1    TX
   H     ·   ·  R1  D1   ·  U1  XX   ·  U1  R2   ·  C1   ·  C2   ·  W1   ·  J1    OPTO_A | 3V3
-  I    J2   ·   ·  D1   ·  U1  XX   ·  U1  R2   ·   ·   ·   ·   ·   ·   ·  J1    IN5    | RX
-  J    J2   ·   ·   ·   ·  U1  XX   ·  U1   ·   ·  C1   ·  C2   ·   ·  W2  J1    NC     | GND
+  I    J2   ·   ·  D1   ·  U1  XX   ·  U1   ·   ·  C1   ·  C2   ·   ·  W2  J1    IN5    | GND
+  J    J2   ·   ·   ·   ·  U1  XX   ·  U1  R2   ·   ·   ·   ·   ·   ·   ·  J1    NC     | RX
   K    J2   ·  R1   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·    IN4
 ```
 
@@ -143,8 +143,8 @@ Text version (component side):
 | Row | Column | Purpose |
 |---|---|---|
 | H | 7 | separates U1 pin 1 (A) from pin 6 (VCC) |
-| I | 7 | separates U1 pin 2 (K) from pin 5 (VO) |
-| J | 7 | separates U1 pin 3 (n.c.) from pin 4 (GND) |
+| I | 7 | separates U1 pin 2 (K) from pin 5 (GND) |
+| J | 7 | separates U1 pin 3 (n.c.) from pin 4 (VO) |
 
 Seen from the solder side, column 7 is mirrored (12th hole from the left with 18 columns). Turn a 3–4 mm drill bit by hand in the hole and check with a magnifier or continuity tester.
 
@@ -155,19 +155,19 @@ Seen from the solder side, column 7 is mirrored (12th hole from the left with 18
 | J3 | pin header 1×3, MIDI OUT | B/1 – D/1 | pin 4 top (B), 5 (C), 2 bottom (D) |
 | R4 | 33 Ω ½ W | A/4 – B/4 | standing |
 | R5 | 10 Ω | C/6 – F/6 | standing |
-| Q1 | BC547B | D/8, E/8, F/8 | E top (D), B middle (E), C bottom (F) |
+| Q1 | BC547B | D/8, E/8, F/8 | E top (D), B middle (E), C bottom (F); flat side to the right |
 | R7 | 10 kΩ | D/10 – E/10 | standing |
 | R6 | 1 kΩ | E/12 – G/12 | standing |
 | U1 | H11L1 in socket | H/6 – J/9 | pin 1 top left (H/6), notch up |
 | J2 | pin header 1×3, MIDI IN | I/1 – K/1 | pin 5 top (I), 2 (J), 4 bottom (K) |
 | R1 | 220 Ω | H/3 – K/3 | standing |
 | D1 | 1N4148 | H/4 – I/4 | band (cathode) up in H |
-| R2 | 1 kΩ | H/10 – I/10 | standing |
-| C1 | 100 nF | H/12 – J/12 | |
-| C2 | 10 µF / 16 V | H/14 – J/14 | plus up in H |
-| J1 | pin header 1×4, ESP32 | G/18 – J/18 | from top: TX, 3V3, RX, GND |
+| R2 | 1 kΩ | H/10 – J/10 | standing |
+| C1 | 100 nF | H/12 – I/12 | |
+| C2 | 10 µF / 16 V | H/14 – I/14 | plus up in H |
+| J1 | pin header 1×4, ESP32 | G/18 – J/18 | from top: TX, 3V3, GND, RX |
 | W1 | wire link 3V3 | A/16 – H/16 | insulated wire |
-| W2 | wire link GND | D/17 – J/17 | insulated wire |
+| W2 | wire link GND | D/17 – I/17 | insulated wire |
 
 ---
 
@@ -186,7 +186,7 @@ Also as [midi/bom.csv](midi/bom.csv) (German).
 | R4 | 1 | Resistor 33 Ω | ½ W | short-circuit proof |
 | R5 | 1 | Resistor 10 Ω | ¼ W | |
 | R7 | 1 | Resistor 10 kΩ | ¼ W | boot protection |
-| C1 | 1 | Ceramic capacitor 100 nF | 5.08 mm pitch | |
+| C1 | 1 | Ceramic capacitor 100 nF | 2.54 mm pitch | |
 | C2 | 1 | Electrolytic 10 µF / 16 V | radial | |
 | J1 | 1 | Pin header 1×4 | 2.54 mm | or JST-XH 4-pin |
 | J2, J3 | 2 | Pin header 1×3 | 2.54 mm | cable to the case sockets |
@@ -222,8 +222,8 @@ All standard through-hole parts (e.g. Reichelt, Conrad, BerryBase).
 |---|---|---|
 | 1 | TX | GPIO17 |
 | 2 | 3V3 | 3V3 |
-| 3 | RX | GPIO18 |
-| 4 | GND | GND |
+| 3 | GND | GND |
+| 4 | RX | GPIO18 |
 
 GPIO17/18 are the usual UART1 pins and do not clash with the 8Encoder (GPIO1/2), display (GPIO9–14), LEDs (GPIO38/48) or the [CV/gate module](CV-GATE.md) (GPIO4–7, 15/16).
 
@@ -294,7 +294,7 @@ The module works on the ESP32-P4 **without any change to the board**:
 ### 11.1 Soldering order
 
 1. Cut the board to 18 × 11 holes, drill the cuts at H/7, I/7, J/7 and check them.
-2. Wire links W1 (A/16 → H/16) and W2 (D/17 → J/17).
+2. Wire links W1 (A/16 → H/16) and W2 (D/17 → I/17).
 3. Resistors standing, then D1 (band up), then the IC socket.
 4. C1, C2 (plus up), Q1 (base in the middle, row E).
 5. Pin headers J1–J3, then the H11L1 in its socket (pin 1 top left).
@@ -302,7 +302,7 @@ The module works on the ESP32-P4 **without any change to the board**:
 
 ### 11.2 Test
 
-1. **Measure without the IC:** 3.3 V between socket pin 6 and pin 4; J3 pin 4 is at 3.3 V through 33 Ω.
+1. **Measure without the IC:** 3.3 V between socket pin 6 and pin 5; J3 pin 4 is at 3.3 V through 33 Ω.
 2. **Idle levels:** with the IC fitted and no MIDI cable, RX is at about 3.3 V. Q1 is off, J3 pin 5 has no connection to GND.
 3. **Loopback:** connect MIDI OUT to MIDI IN with a cable, let the firmware send notes – they must arrive on RX.
 4. **With a real device:** keyboard to IN, synth to OUT. If nothing arrives, check TRS type A/B and the TX inversion first.
