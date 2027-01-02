@@ -2,7 +2,7 @@
 
 **Deutsch** · [English](ROADMAP.md)
 
-Stand: 15.12.2026 · aktuelle Version: 0.26.0
+Stand: 30.12.2026 · aktuelle Version: 0.26.0
 
 Geplante Funktionen, gruppiert nach Nutzen. Die Reihenfolge innerhalb der Prioritäten ist ein Vorschlag.
 Erledigte Punkte werden abgehakt und mit der Version vermerkt, in der sie umgesetzt wurden.
@@ -68,6 +68,13 @@ Punkte in Priorität 2 und 3 sind Vorschläge.
      der Taktraten zwischen Rechner und Synth.
   2. Analoger Ein- und Ausgang mit einem Codec-Board (WM8960 oder ES8388) statt getrennter DAC- und ADC-Module.
   3. Später: Vocoder (8–12 Bänder) und Sampler (Aufnahmen im PSRAM als Oszillator oder Granular-Quelle).
+     Teil des Samplers: ein USB-Laufwerk-Modus, am Gerät oder in der Weboberfläche einschaltbar, in dem sich der MES
+     am Rechner als Laufwerk meldet, um Samples (optional auch Patches und Firmware) draufzukopieren. Beginn auf dem
+     MES pro mit dem microSD-Steckplatz (die Karte lässt sich notfalls direkt in den Rechner stecken); beim MES mini
+     wären nur rund 9 MB Flash frei (geschätzt). Ein eigener Modus, weil Schreiben den Ton kurz aussetzen lassen kann
+     und Rechner und MES nicht gleichzeitig schreiben dürfen; Audio und MIDI bleiben im Normalbetrieb unverändert.
+     Braucht eine geänderte Speicheraufteilung, also einmal per Kabel flashen. Firmware-Update und Bank-Export/-Import
+     gehen schon heute über WLAN.
 - [ ] **MIDI-In/Out über UART1** (GPIO 17/18, 31 250 Baud), als 5-polige DIN-Buchse oder 3,5-mm-Klinke TRS Typ A –
   gleiche Schaltung, nur andere Buchse. Eingehende Noten wie USB-MIDI; ausgehend Sequencer- und Arp-Noten; optional
   Software-Thru. Hardware-Entwurf (Schaltplan, Streifenraster, Teileliste): [docs/MIDI.de.md](docs/MIDI.de.md).

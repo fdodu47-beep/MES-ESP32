@@ -2,7 +2,7 @@
 
 [Deutsch](ROADMAP.de.md) · **English**
 
-As of: 2026-12-15 · current version: 0.26.0
+As of: 2026-12-30 · current version: 0.26.0
 
 Planned features, grouped by benefit. The order within each priority is a suggestion.
 Finished items are ticked and marked with the version in which they were implemented.
@@ -66,6 +66,12 @@ Items in priorities 2 and 3 are suggestions.
      and synth.
   2. Analogue in/out with a codec board (WM8960 or ES8388) instead of separate DAC and ADC modules.
   3. Later: vocoder (8–12 bands) and a sampler (recordings in PSRAM as oscillator or granular source).
+     Part of the sampler: a USB drive mode, switched on at the device or in the web interface, in which the MES
+     appears on the computer as a drive for copying samples (and optionally patches and firmware). Start on the
+     MES pro with the microSD slot (the card can also go straight into the computer); on the MES mini only about
+     9 MB of flash would be free (estimated). A separate mode because writing can interrupt the sound briefly and
+     computer and MES must not write at the same time; normal audio and MIDI stay unchanged. Needs a changed
+     partition layout, so one flash over cable. Firmware updates and bank export/import already work over Wi-Fi.
 - [ ] **MIDI in/out via UART1** (GPIO 17/18, 31 250 baud), as 5-pin DIN or 3.5 mm TRS type A – same circuit, choice of
   socket only. Incoming notes like USB MIDI; outgoing sequencer/arpeggiator notes; optional software thru.
   Hardware draft (schematic, stripboard, parts list): [docs/MIDI.md](docs/MIDI.md).
